@@ -1,0 +1,93 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { openDb, type Db } from '../src/main/db'
+import { ProjectService, WorktreeService, parseStatusV2, slugify } from '../src/main/services/git'
+import { claudeCommand, cleanEnv } from '../src/main/services/pty'
+import { stateFor } from '../src/main/services/hookBridge'
+
+let tmp: string
+let repo: string
+let db: Db
+
+const sh = (cwd: string, ...args: string[]): string => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' })
+
+beforeEach(() => {
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'iaide-git-')))
+  repo = path.join(tmp, 'demo')
+  fs.mkdirSync(repo)
+  sh(repo, 'init', '-q', '-b', 'main')
+  sh(repo, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init')
+  db = openDb(':memory:')
+})
+
+afterEach(() => {
+  db.close()
+  fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+describe('worktrees', () => {
+  it('slugifies titles with accents', () => {
+    expect(slugify('Correção do Login!')).toBe('correcao-do-login')
+    expect(slugify('feat/novo fluxo')).toBe('feat/novo-fluxo')
+  })
+
+  it('creates, lists, reports status and removes a worktree', async () => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects)
+    const p = await projects.add(path.join(repo))
+    expect(p.name).toBe('demo')
+
+    const wt = await wts.create(p.id, 'Nova demanda', 'main')
+    expect(wt.branch).toBe('nova-demanda')
+    expect(wt.title).toBe('Nova demanda')
+    expect(wt.path).toBe(path.join(tmp, '.iaide-worktrees', 'demo', 'nova-demanda'))
+
+    const list = await wts.list(p.id)
+    expect(list.map((w) => w.isMain)).toEqual([true, false])
+    expect(wts.locate(path.join(wt.path, 'src'))?.path).toBe(wt.path)
+
+    fs.writeFileSync(path.join(wt.path, 'a.txt'), 'x')
+    expect((await wts.status(wt.path)).dirty).toBe(1)
+
+    await expect(wts.remove(wt.path, false)).rejects.toThrow()
+    await wts.remove(wt.path, true)
+    expect(await wts.list(p.id)).toHaveLength(1)
+  })
+
+  it('registers the main repo when a linked worktree is picked', async () => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects)
+    const p = await projects.add(repo)
+    const wt = await wts.create(p.id, 'x')
+    const again = await projects.add(wt.path)
+    expect(again.id).toBe(p.id)
+  })
+
+  it('parses porcelain v2 status', () => {
+    const s = parseStatusV2('# branch.oid abc\n# branch.head x\n# branch.upstream origin/x\n# branch.ab +2 -1\n1 .M N... a\n? b\n')
+    expect(s).toEqual({ dirty: 2, ahead: 2, behind: 1, upstream: 'origin/x' })
+  })
+})
+
+describe('pty + hooks', () => {
+  it('builds claude commands with quoted args', () => {
+    expect(claudeCommand({ mode: 'new' }, 'abc', "/tmp/it's.json")).toBe("claude --session-id 'abc' --settings '/tmp/it'\\''s.json'")
+    expect(claudeCommand({ mode: 'resume' }, 'abc', null)).toBe("claude --resume 'abc'")
+    expect(claudeCommand({ mode: 'shell' }, 'abc', null)).toBeNull()
+  })
+
+  it('strips inherited Claude Code session markers but keeps user config', () => {
+    const env = cleanEnv({ CLAUDECODE: '1', CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_SESSION_ID: 'x', CLAUDE_CODE_USE_BEDROCK: '1', PATH: '/bin' })
+    expect(env).toEqual({ CLAUDE_CODE_USE_BEDROCK: '1', PATH: '/bin' })
+  })
+
+  it('maps hook events to live states', () => {
+    expect(stateFor('PreToolUse', 'idle')).toBe('running')
+    expect(stateFor('Notification', 'running')).toBe('waiting')
+    expect(stateFor('Stop', 'running')).toBe('idle')
+    expect(stateFor('Weird', 'waiting')).toBe('waiting')
+  })
+})

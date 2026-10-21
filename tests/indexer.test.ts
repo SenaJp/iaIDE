@@ -1,0 +1,161 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_PRICING, costOf, normalizeModel } from '@shared/pricing'
+import { openDb, type Db } from '../src/main/db'
+import { Queries } from '../src/main/services/queries'
+import { Indexer, classifyFile, listTranscriptFiles } from '../src/main/services/transcripts/indexer'
+import { cleanUserText, parseLine } from '../src/main/services/transcripts/parser'
+
+const FIXTURE = path.join(__dirname, 'fixtures', 'projects')
+
+let tmp: string
+let root: string
+let db: Db
+
+beforeEach(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'iaide-test-'))
+  root = path.join(tmp, 'projects')
+  fs.cpSync(FIXTURE, root, { recursive: true })
+  db = openDb(path.join(tmp, 'index.db'))
+})
+
+afterEach(() => {
+  db.close()
+  fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+function indexAll(): Indexer {
+  const ix = new Indexer(db, root, () => DEFAULT_PRICING)
+  for (const f of listTranscriptFiles(root)) ix.indexFile(f)
+  return ix
+}
+
+describe('pricing', () => {
+  it('normalizes provider prefixes and suffixes', () => {
+    expect(normalizeModel('us.anthropic.claude-opus-4-5-20251101-v1:0')).toBe('claude-opus-4-5')
+    expect(normalizeModel('claude-opus-5-5[1m]')).toBe('claude-opus-5-5')
+  })
+
+  it('matches a real CLI cost-state for Opus 5.5 with 1h cache writes', () => {
+    // Numbers from a real `cost-state` line: totalCostUSD 11.0808106 for claude-opus-5-5.
+    const c = costOf(
+      'claude-opus-5-5',
+      { input: 546, output: 93413, cacheWrite5m: 0, cacheWrite1h: 605143, cacheRead: 21846113 },
+      DEFAULT_PRICING
+    )
+    expect(c).toBeCloseTo(11.0808106, 4)
+  })
+})
+
+describe('parser', () => {
+  it('strips command wrappers from prompts', () => {
+    expect(cleanUserText('<command-name>/foo</command-name>\n<command-args>bar baz</command-args>')).toBe('/foo bar baz')
+    expect(cleanUserText('<system-reminder>x</system-reminder>')).toBe('')
+  })
+
+  it('detects commits in Bash tool uses', () => {
+    const p = parseLine({
+      type: 'assistant',
+      timestamp: '2026-10-20T10:00:00Z',
+      message: { id: 'm', model: 'claude-opus-5-5', content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: "git commit -m 'fix: x'" } }] }
+    })
+    expect(p.decisions[0]).toMatchObject({ kind: 'commit', title: 'fix: x' })
+  })
+})
+
+describe('indexer', () => {
+  it('classifies main and subagent files', () => {
+    expect(classifyFile(root, path.join(root, '-tmp-demo', 's1.jsonl'))).toMatchObject({ sessionId: 's1', agentId: null })
+    expect(classifyFile(root, path.join(root, '-tmp-demo', 's1', 'subagents', 'agent-ag1.jsonl'))).toMatchObject({
+      sessionId: 's1',
+      agentId: 'ag1'
+    })
+    expect(classifyFile(root, path.join(root, '-tmp-demo', 's1', 'subagents', 'agent-ag1.meta.json'))).toBeNull()
+  })
+
+  it('aggregates tokens with message-id dedupe, including subagents', () => {
+    indexAll()
+    const q = new Queries(db)
+    const s = q.getSession('s1')!
+    expect(s.title).toBe('Login com OAuth')
+    expect(s.cwd).toBe('/tmp/demo')
+    expect(s.input).toBe(16 + 1000)
+    expect(s.output).toBe(270 + 200)
+    expect(s.cacheWrite).toBe(1000)
+    expect(s.cacheRead).toBe(26000)
+    expect(s.costUsd).toBeCloseTo(0.018664 + 0.0002, 9)
+    expect(s.cliCostUsd).toBe(0.1234)
+    expect(s.prUrl).toBe('https://github.com/acme/demo/pull/7')
+    expect(s.messageCount).toBe(1)
+    expect(s.subagentCount).toBe(1)
+  })
+
+  it('extracts decisions with resolved statuses', () => {
+    indexAll()
+    const ds = new Queries(db).decisions(null, 's1')
+    const byKind = Object.fromEntries(ds.map((d) => [d.kind, d]))
+    expect(byKind.plan).toMatchObject({ title: 'Plano de login', status: 'approved' })
+    expect(byKind.question.status).toBe('answered')
+    expect(byKind.question.body).toContain('OAuth')
+    expect(byKind.commit).toMatchObject({ title: 'feat: login via OAuth', status: 'done' })
+    expect(byKind.pr.body).toBe('https://github.com/acme/demo/pull/7')
+  })
+
+  it('links subagents to the spawning tool use with their own usage', () => {
+    indexAll()
+    const [a] = new Queries(db).subagents('s1')
+    expect(a).toMatchObject({ id: 'ag1', agentType: 'Explore', description: 'Explorar auth', parentToolUseId: 'toolu_agent' })
+    expect(a.input).toBe(1000)
+    expect(a.tools).toEqual({ Grep: 1 })
+  })
+
+  it('is incremental and idempotent', () => {
+    const ix = indexAll()
+    const file = path.join(root, '-tmp-demo', 's1.jsonl')
+    const f = classifyFile(root, file)!
+    expect(ix.indexFile(f)).toBe(false)
+    // Append a partial line: must not be consumed until completed.
+    const line = JSON.stringify({
+      type: 'assistant',
+      uuid: 'a9',
+      timestamp: '2026-10-20T11:00:00Z',
+      message: { id: 'msg_9', model: 'claude-opus-5-5', content: [], usage: { input_tokens: 5, output_tokens: 5 } }
+    })
+    fs.appendFileSync(file, line.slice(0, 20))
+    ix.indexFile(f)
+    expect(new Queries(db).getSession('s1')!.input).toBe(1016)
+    fs.appendFileSync(file, line.slice(20) + '\n')
+    ix.indexFile(f)
+    expect(new Queries(db).getSession('s1')!.input).toBe(1021)
+  })
+
+  it('filters sessions by worktree root', () => {
+    indexAll()
+    const q = new Queries(db)
+    expect(q.listSessions(['/tmp/demo'])).toHaveLength(1)
+    expect(q.listSessions(['/tmp/dem'])).toHaveLength(0)
+    expect(q.listSessions(['/tmp'])).toHaveLength(1)
+  })
+
+  it('builds a timeline with tool names and agent links', () => {
+    indexAll()
+    const t = new Queries(db).timeline('s1')
+    expect(t[0]).toMatchObject({ kind: 'user', text: 'Crie um plano para o login' })
+    const agentUse = t.find((i) => i.kind === 'tool_use' && i.toolName === 'Agent')!
+    expect(agentUse.agentId).toBe('ag1')
+    const res = t.find((i) => i.kind === 'tool_result' && i.toolUseId === 'toolu_git')!
+    expect(res.toolName).toBe('Bash')
+    expect(new Queries(db).timeline('s1', 'ag1').map((i) => i.kind)).toEqual(['user', 'tool_use'])
+  })
+
+  it('reprices stored usage when the table changes', () => {
+    const table = { ...DEFAULT_PRICING }
+    const ix = new Indexer(db, root, () => table)
+    for (const f of listTranscriptFiles(root)) ix.indexFile(f)
+    table['claude-haiku-5-5'] = { input: 1, output: 1, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 }
+    ix.repriceAll()
+    expect(new Queries(db).subagents('s1')[0].costUsd).toBeCloseTo(0.0012, 9)
+  })
+})

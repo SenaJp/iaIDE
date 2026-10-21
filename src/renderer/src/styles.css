@@ -1,0 +1,162 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ground: #141a21;
+  --color-panel: #1a222b;
+  --color-raised: #222c37;
+  --color-line: #2c3845;
+  --color-line-soft: #232d38;
+  --color-ink: #d7dee6;
+  --color-ink-muted: #8593a3;
+  --color-ink-faint: #5d6b7b;
+  --color-wait: #f2b84b;
+  --color-run: #5cc8d6;
+  --color-err: #f07167;
+  --color-ok: #7fc99a;
+  --color-focus: #8ea2ff;
+
+  /* Token-mix categorical slots, fixed order (validated dark, surface #1a222b). */
+  --color-tok-read: #3987e5;
+  --color-tok-write: #199e70;
+  --color-tok-input: #9085e9;
+  --color-tok-output: #c98500;
+
+  --font-sans: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+  --font-cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+
+  --text-2xs: 0.6875rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.selectable {
+  user-select: text;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Live "waiting" strips pulse once per 2s; respect reduced motion. */
+@keyframes wait-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.pulse-wait {
+  animation: wait-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-wait {
+    animation: none;
+  }
+}
+
+.xterm {
+  padding: 8px 0 0 10px;
+  height: 100%;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-weight: 600;
+  margin: 0.9em 0 0.35em;
+}
+.markdown h1 {
+  font-size: 1.15em;
+}
+.markdown h2 {
+  font-size: 1.05em;
+}
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0.4em 0;
+}
+.markdown ul {
+  list-style: disc;
+  padding-left: 1.2em;
+}
+.markdown ol {
+  list-style: decimal;
+  padding-left: 1.2em;
+}
+.markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--color-raised);
+  padding: 0 0.3em;
+  border-radius: 3px;
+}
+.markdown pre {
+  background: var(--color-ground);
+  padding: 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+.markdown table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+}
+.markdown td,
+.markdown th {
+  border: 1px solid var(--color-line);
+  padding: 2px 6px;
+}

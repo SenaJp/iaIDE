@@ -1,0 +1,23 @@
+appId: dev.iaide.app
+productName: iaIDE
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  - '!**/node_modules/node-pty/{src,deps,scripts,third_party}/**'
+asarUnpack:
+  - '**/node_modules/node-pty/**'
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  # Unsigned by default. With CSC_LINK/CSC_KEY_PASSWORD it signs; with APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD
+  # and APPLE_TEAM_ID it also notarizes.
+linux:
+  target: [AppImage]
+  category: Development
+npmRebuild: false

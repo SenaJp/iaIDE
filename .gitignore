@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+*.log
+.DS_Store
+
+# Local agent tooling (skills installed per machine)
+.agents/
+.claude/
+.cursor/
+.windsurf/
