@@ -12,6 +12,7 @@ import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQ
 import { kvGet, kvSet, openDb } from './db'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { readClaudeConfig } from './services/claudeConfig'
+import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService } from './services/git'
 import { HookBridge } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
@@ -217,15 +218,11 @@ app.whenReady().then(async () => {
       else execFile('open', ['-a', appName === 'vscode' ? 'Visual Studio Code' : 'Cursor', p])
     },
     'menu:popup': (items) =>
-      new Promise((resolve) => {
-        const menu = Menu.buildFromTemplate(
-          items.map((it) =>
-            'separator' in it ? { type: 'separator' as const } : { label: it.label, enabled: it.enabled ?? true, click: () => resolve(it.id) }
-          )
-        )
-        // The close callback can fire before the item's click; defer so a click always wins.
-        menu.popup({ window: win ?? undefined, callback: () => setTimeout(() => resolve(null), 0) })
-      }),
+      popupMenu(items, (template, onClose) => Menu.buildFromTemplate(template).popup({ window: win ?? undefined, callback: onClose })),
+    'dialog:confirm': async (message, detail, confirmLabel) => {
+      const { response } = await dialog.showMessageBox(win!, { type: 'warning', buttons: [confirmLabel, 'Cancelar'], defaultId: 1, cancelId: 1, message, detail })
+      return response === 0
+    },
     'shell:openUrl': (url) => {
       if (/^https?:\/\//.test(url)) shell.openExternal(url)
     },

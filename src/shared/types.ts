@@ -203,7 +203,8 @@ export interface Preferences {
   background: BackgroundPref
 }
 
-export type MenuItem = { id: string; label: string; enabled?: boolean } | { separator: true }
+/** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */
+export type MenuItem = { id: string; label: string; enabled?: boolean; checked?: boolean; submenu?: MenuItem[] } | { separator: true }
 
 export type PtyMode = 'new' | 'resume' | 'shell'
 
@@ -249,6 +250,8 @@ export interface IpcApi {
   'shell:openUrl': (url: string) => void
   /** Show a native context menu at the cursor; resolves with the clicked item's id, or null if dismissed. */
   'menu:popup': (items: MenuItem[]) => string | null
+  /** Native warning dialog; true when the user confirms. */
+  'dialog:confirm': (message: string, detail: string, confirmLabel: string) => boolean
 
   'pty:spawn': (req: PtySpawnRequest) => PtyInfo
   'pty:write': (ptyId: string, data: string) => void
