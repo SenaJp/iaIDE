@@ -11,6 +11,7 @@ import { kvGet, kvSet, openDb } from './db'
 import { readClaudeConfig } from './services/claudeConfig'
 import { ProjectService, WorktreeService } from './services/git'
 import { HookBridge } from './services/hookBridge'
+import { PomodoroService } from './services/pomodoro'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
 import { Indexer } from './services/transcripts/indexer'
@@ -146,6 +147,15 @@ app.whenReady().then(async () => {
         })
         .catch((e) => console.error('[worktrees] sweep failed', e))
     ))
+
+  const pomodoro = new PomodoroService({
+    now: () => Date.now(),
+    settings: () => prefs().pomodoro,
+    load: () => kvGet(db, 'pomodoro'),
+    save: (state) => kvSet(db, 'pomodoro', state),
+    notify: (title, body, silent) => void notify(title, body, silent),
+    broadcast: (state) => send('pomodoro:state', state)
+  })
 
   await worktrees.refreshAll()
   await sweepWorktrees()
@@ -298,8 +308,12 @@ app.whenReady().then(async () => {
     'preferences:set': (p) => {
       kvSet(db, 'preferences', p)
       applyNativeTheme(p.theme)
+      pomodoro.settingsChanged()
     },
     'notifications:test': () => notify('IAide', 'As notificações estão funcionando 🎉', !prefs().notifications.sound),
+
+    'pomodoro:get': () => pomodoro.state,
+    'pomodoro:command': (cmd) => pomodoro.command(cmd),
 
     'index:status': () => watcher.status,
     'index:rebuild': () => {
@@ -327,6 +341,7 @@ app.whenReady().then(async () => {
   })
   app.on('before-quit', () => {
     ptys.killAll()
+    pomodoro.dispose()
     watcher.stop()
     bridge.stop()
   })

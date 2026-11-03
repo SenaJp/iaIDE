@@ -1,5 +1,5 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
-import type { PomodoroSettings } from './pomodoro'
+import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 
 export interface Project {
   id: string
@@ -284,6 +284,9 @@ export interface IpcApi {
   'preferences:set': (prefs: Preferences) => void
   'notifications:test': () => boolean
 
+  'pomodoro:get': () => PomodoroState
+  'pomodoro:command': (cmd: PomodoroCommand) => PomodoroState
+
   'index:status': () => IndexStatus
   'index:rebuild': () => void
 
@@ -301,6 +304,7 @@ export interface IpcEvents {
   'live:status': LiveStatus
   /** Worktrees of a project changed outside a renderer request (e.g. an ephemeral one was cleaned up). */
   'worktrees:changed': { projectId: string; removed: string[] }
+  'pomodoro:state': PomodoroState
 }
 
 export type IpcChannel = keyof IpcApi
