@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 8,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::put renderer visibility display rules in a pure shared view function with a unit test react components have no dom tests here so rules left in them survive mutation",
+      "text": "Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.",
+      "signal": "surviving_mutant",
+      "scope": "renderer",
+      "status": "confirmed",
+      "features": [
+        "pomodoro",
+        "background",
+        "context-menus"
+      ],
+      "recurrence": 3,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C18 (renderer)",
+        "mutations.json C2 (renderer)",
+        "mutations.json C20 (renderer)"
+      ],
+      "created": "2026-11-03T21:20:51Z",
+      "last_seen": "2026-11-03T21:47:05Z"
+    },
+    {
+      "id": "L-002",
+      "key": "surviving_mutant::test threshold comparisons with a counter already past the threshold settings lowered mid cycle not only at the exact boundary",
+      "text": "Test threshold comparisons with a counter already past the threshold (settings lowered mid-cycle), not only at the exact boundary.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "pomodoro"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C3 (shared)"
+      ],
+      "created": "2026-11-03T21:20:51Z",
+      "last_seen": "2026-11-03T21:20:51Z"
+    },
+    {
+      "id": "L-003",
+      "key": "ac_gap::sanitizers of stored state must reject negative durations and timestamps with a test per rejected shape",
+      "text": "Sanitizers of stored state must reject negative durations and timestamps, with a test per rejected shape.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "pomodoro"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "sanitizeState pomodoro.ts (shared)"
+      ],
+      "created": "2026-11-03T21:20:51Z",
+      "last_seen": "2026-11-03T21:20:51Z"
+    },
+    {
+      "id": "L-004",
+      "key": "ac_gap::when a rule restricts urls https only check the final response url after redirects not only the input",
+      "text": "When a rule restricts URLs (https only), check the final response URL after redirects, not only the input.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "background"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "downloadImage redirect (main)"
+      ],
+      "created": "2026-11-03T21:33:52Z",
+      "last_seen": "2026-11-03T21:33:52Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::validate file names with one anchored regex including the dot and extension split pop accepts names with no dot",
+      "text": "Validate file names with one anchored regex including the dot and extension; split('.').pop() accepts names with no dot.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "background"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "isImageName (shared)"
+      ],
+      "created": "2026-11-03T21:33:52Z",
+      "last_seen": "2026-11-03T21:33:52Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::mapping a path to its worktree must pick the longest matching prefix worktrees can be nested inside the main checkout",
+      "text": "Mapping a path to its worktree must pick the longest matching prefix; worktrees can be nested inside the main checkout.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "context-menus"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "sessionMenu.worktreeOf (renderer)"
+      ],
+      "created": "2026-11-03T21:47:05Z",
+      "last_seen": "2026-11-03T21:47:05Z"
+    },
+    {
+      "id": "L-007",
+      "key": "surviving_mutant::test enablement thresholds at the boundary value 1 not only at 0 and a value well above",
+      "text": "Test enablement thresholds at the boundary value (1), not only at 0 and a value well above.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "context-menus"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C13 (shared)"
+      ],
+      "created": "2026-11-03T21:47:05Z",
+      "last_seen": "2026-11-03T21:47:05Z"
+    }
+  ]
+}
