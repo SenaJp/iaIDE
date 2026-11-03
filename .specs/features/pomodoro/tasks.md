@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-que-tenha-a-eager-rain.md` (Feature 1)
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-03 - user: "User has approved your plan." (plan-mode approval; the plan lists these tasks)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -130,7 +130,7 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Walk: start, pause, resume, skip, reset from the widget
+- [x] Walk: start, pause, resume, skip, reset from the widget
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -148,7 +148,7 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Walk: change focus to 10 and see "10:00" in the idle widget
+- [x] Walk: change focus to 10 and see "10:00" in the idle widget
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -224,4 +224,4 @@ Proof: `npx vitest run tests/pomodoro.test.ts -t "sanitizes stored state"`
 
 **Settled mid-build:** 2026-11-03 - user chose "Commit base do WIP (Recomendado)": pending work committed as `91b3c51` before T1.
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-11-03, built app (`npm run build`) launched with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script clicking the widget's aria-labelled buttons. P1 ciclo: idle "25:00 Foco" → Iniciar → "24:58" after 2 s → Pausar holds "24:58" for 2 s → Retomar continues → Pular "05:00 Pausa" → Resetar "25:00 Foco". P1 config: Preferências › Pomodoro › Foco = 1 → widget "01:00 Foco"; Pausa longa = 999 → field shows 180. Iniciar 1 min → after 61 s widget "05:00 Pausa" idle (notification fired; not capturable by the driver). Relaunch with a running focus → "00:44 Foco" still counting. Unchecking "Mostrar o Pomodoro" hides the widget; re-checking shows "01:00 Foco" idle. Walk found a stale-clock frame ("25:03" right after Iniciar) - fixed in `fix(pomodoro): read clock at render time`.

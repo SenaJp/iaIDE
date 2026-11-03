@@ -10,7 +10,7 @@ import { useStore } from '../../store'
 export function PomodoroWidget(): ReactNode {
   const settings = useStore((s) => s.prefs?.pomodoro)
   const [state, setState] = useState<PomodoroState | null>(null)
-  const [now, setNow] = useState(() => Date.now())
+  const [, setTick] = useState(0)
 
   useEffect(() => {
     call('pomodoro:get').then(setState)
@@ -19,14 +19,14 @@ export function PomodoroWidget(): ReactNode {
 
   const running = state?.status === 'running'
   useEffect(() => {
-    setNow(Date.now())
     if (!running) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
+    const id = setInterval(() => setTick((n) => n + 1), 1000)
     return () => clearInterval(id)
-  }, [running, state])
+  }, [running])
 
   if (!settings?.enabled || !state) return null
-  const v = pomodoroView(state, settings, now)
+  // Read the clock at render time: a just-started phase must not show a stale `now`.
+  const v = pomodoroView(state, settings, Date.now())
   const send = (cmd: PomodoroCommand): void => {
     call('pomodoro:command', cmd).then(setState)
   }
