@@ -131,7 +131,7 @@ T1 → T2 → T3 → T4 → T5 → T6
 **Done when**:
 
 - [ ] Walk: start, pause, resume, skip, reset from the widget
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
