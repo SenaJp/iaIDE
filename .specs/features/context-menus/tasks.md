@@ -96,7 +96,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 **Done when**:
 
 - [ ] Walk: copy, paste, interrupt, clear in a shell
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

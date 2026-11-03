@@ -2,12 +2,13 @@ import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { Bot, SquareTerminal, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { terminalMenu } from '@shared/menus'
 import type { PtyInfo } from '@shared/types'
 import { Button, Empty, IconButton, stateColor } from '../../components/ui'
 import { call } from '../../lib/api'
 import { useStore } from '../../store'
 import { closeTerminals, openTerminal } from './actions'
-import { attachTerm } from './registry'
+import { attachTerm, focusTerm, getTerm } from './registry'
 
 export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
   const terminals = useStore(useShallow((s) => s.terminals.filter((t) => t.cwd === cwd)))
@@ -38,7 +39,7 @@ export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
       </div>
       <div className="relative min-h-0 flex-1">
         {active ? (
-          <TerminalView key={active.ptyId} ptyId={active.ptyId} />
+          <TerminalView key={active.ptyId} t={active} />
         ) : (
           <Empty
             title="Nenhum terminal aberto nesta demanda"
@@ -119,8 +120,35 @@ function TerminalTab({
   )
 }
 
-function TerminalView({ ptyId }: { ptyId: string }): ReactNode {
+function TerminalView({ t }: { t: PtyInfo }): ReactNode {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => (ref.current ? attachTerm(ptyId, ref.current) : undefined), [ptyId])
-  return <div ref={ref} className="absolute inset-0" />
+  useEffect(() => (ref.current ? attachTerm(t.ptyId, ref.current) : undefined), [t.ptyId])
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0"
+      onContextMenu={(e) => {
+        e.preventDefault()
+        void contentMenu(t)
+      }}
+    />
+  )
+}
+
+/** Right-click inside a terminal: clipboard, clear, interrupt, its folder, close. */
+async function contentMenu(t: PtyInfo): Promise<void> {
+  const { term } = getTerm(t.ptyId)
+  const exited = useStore.getState().exited[t.ptyId] !== undefined
+  const choice = await call('menu:popup', terminalMenu({ hasSelection: term.hasSelection(), exited }))
+  if (choice === 'copy') await navigator.clipboard.writeText(term.getSelection())
+  else if (choice === 'paste') {
+    const text = await navigator.clipboard.readText().catch(() => '')
+    if (text) term.paste(text)
+  } else if (choice === 'selectAll') term.selectAll()
+  else if (choice === 'clear') term.clear()
+  else if (choice === 'interrupt') await call('pty:write', t.ptyId, '\x03')
+  else if (choice === 'copyPath') await navigator.clipboard.writeText(t.cwd)
+  else if (choice === 'finder') await call('shell:open', t.cwd, 'finder')
+  else if (choice === 'close') closeTerminals([t.ptyId])
+  if (choice && choice !== 'close') focusTerm(t.ptyId)
 }
