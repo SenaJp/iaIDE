@@ -185,7 +185,7 @@ function Timeline({ sessionId, agentId, onOpenAgent }: { sessionId: string; agen
       {q.error && <div className="p-3"><ErrorNote>{q.error}</ErrorNote></div>}
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         {items.map((i) => (
-          <TimelineRow key={i.uuid} item={i} sessionId={sessionId} onOpenAgent={onOpenAgent} />
+          <TimelineRow key={i.uuid} item={i} sessionId={sessionId} agentId={agentId} onOpenAgent={onOpenAgent} />
         ))}
         <div ref={bottom} />
       </div>
@@ -193,7 +193,17 @@ function Timeline({ sessionId, agentId, onOpenAgent }: { sessionId: string; agen
   )
 }
 
-function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; sessionId: string; onOpenAgent?: (id: string) => void }): ReactNode {
+function TimelineRow({
+  item,
+  sessionId,
+  agentId,
+  onOpenAgent
+}: {
+  item: TimelineItem
+  sessionId: string
+  agentId?: string
+  onOpenAgent?: (id: string) => void
+}): ReactNode {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const pin = (): void => {
@@ -204,7 +214,8 @@ function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; ses
     e.preventDefault()
     void (async () => {
       const choice = await call('menu:popup', timelineMenu({ kind: item.kind, hasAgent: !!(item.agentId && onOpenAgent) }))
-      if (choice === 'copy') await copyText(item.text)
+      // The timeline clips long texts; copy the whole one from the transcript.
+      if (choice === 'copy') await copyText((await call('sessions:itemText', sessionId, item.uuid, agentId).catch(() => null)) ?? item.text)
       else if (choice === 'pinDecision') pin()
       else if (choice === 'agent' && item.agentId) onOpenAgent?.(item.agentId)
     })()

@@ -121,6 +121,7 @@ No iaIDE o botão direito só funciona na aba do terminal (fechar) e na conversa
 ## Edge Cases
 
 - WHEN o usuário fecha o menu sem escolher THEN o sistema SHALL resolver a escolha como nenhuma e não executar ação.
+- WHEN uma ação de conversa (abrir, detalhes, copiar comando, apagar) roda para uma conversa dentro de uma worktree aninhada na principal THEN o sistema SHALL usar a worktree mais profunda que contém a pasta da conversa.
 - WHEN o usuário escolhe um item de submenu THEN o sistema SHALL resolver a escolha com o id desse item.
 
 ---

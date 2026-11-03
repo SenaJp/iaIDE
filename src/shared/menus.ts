@@ -134,6 +134,18 @@ export function chatMenu(o: { hasTab: boolean; indexed: boolean; pinned: boolean
   ]
 }
 
+/** The conversation menu for a list: "Renomear…" only when the list can edit the title inline. */
+export function chatMenuFor(c: { hasTab: boolean; indexed: boolean; pinned: boolean }, opts: { onRename?: () => void }): MenuItem[] {
+  return chatMenu({ ...c, canRename: !!opts.onRename })
+}
+
+/** The deepest worktree containing `cwd` (worktrees can be nested inside the main checkout), or `cwd` itself. */
+export function worktreeContaining(paths: string[], cwd: string): string {
+  let best: string | null = null
+  for (const p of paths) if ((cwd === p || cwd.startsWith(p + '/')) && (!best || p.length > best.length)) best = p
+  return best ?? cwd
+}
+
 export function decisionMenu(o: { canOpen: boolean; kind: DecisionKind }): MenuItem[] {
   return [
     ...(o.canOpen ? [{ id: 'open', label: 'Abrir conversa' }] : []),

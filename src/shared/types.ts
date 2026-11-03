@@ -266,6 +266,8 @@ export interface IpcApi {
   'sessions:get': (sessionId: string) => SessionSummary | null
   'sessions:timeline': (sessionId: string, agentId?: string) => TimelineItem[]
   'sessions:subagents': (sessionId: string) => SubagentSummary[]
+  /** Full (unclipped) text of one timeline item; null if not found. */
+  'sessions:itemText': (sessionId: string, itemUuid: string, agentId?: string) => string | null
   'sessions:pin': (sessionId: string, pinned: boolean) => void
   'sessions:rename': (sessionId: string, title: string | null) => void
   /** Asks for confirmation, ends its terminals and moves the transcript to the Trash. False = cancelled. */

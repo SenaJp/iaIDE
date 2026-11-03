@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   PROJECT_COLORS,
   chatMenu,
+  chatMenuFor,
   decisionMenu,
   projectMenu,
   restartPlan,
   terminalMenu,
   terminalTabMenu,
   timelineMenu,
+  worktreeContaining,
   worktreeMenu
 } from '../src/shared/menus'
 import type { MenuItem } from '../src/shared/types'
@@ -75,6 +77,7 @@ describe('sidebar menus', () => {
     expect(['copyBranch', 'closeTerminals', 'removeWorktree'].map((id) => enabled(all, id))).toEqual([true, true, true])
     expect(enabled(worktreeMenu({ isMain: false, hasBranch: false, terminals: 2 }), 'copyBranch')).toBe(false)
     expect(enabled(worktreeMenu({ isMain: false, hasBranch: true, terminals: 0 }), 'closeTerminals')).toBe(false)
+    expect(enabled(worktreeMenu({ isMain: false, hasBranch: true, terminals: 1 }), 'closeTerminals')).toBe(true)
     expect(enabled(worktreeMenu({ isMain: true, hasBranch: true, terminals: 2 }), 'removeWorktree')).toBe(false)
   })
 })
@@ -127,10 +130,21 @@ describe('list menus', () => {
   it('chat menu without rename for session rows and live cards', () => {
     const m = chatMenu({ hasTab: false, indexed: true, pinned: false, canRename: false })
     expect(labels(m)).not.toContain('Renomear…')
+    const c = { hasTab: false, indexed: true, pinned: false }
+    expect(labels(chatMenuFor(c, {}))).not.toContain('Renomear…')
+    expect(labels(chatMenuFor(c, { onRename: () => {} }))).toContain('Renomear…')
     expect(labels(m)).toEqual([
       'Retomar conversa', 'Ver detalhes', '—', 'Fixar no topo', '—',
       'Copiar ID da sessão', 'Copiar comando para retomar', 'Mostrar transcript no Finder', '—', 'Fechar aba', 'Apagar conversa…'
     ])
+  })
+
+  it('chat actions target the deepest worktree containing the conversation', () => {
+    const paths = ['/r/app', '/r/app/.claude/worktrees/feat', '/r/other']
+    expect(worktreeContaining(paths, '/r/app/.claude/worktrees/feat')).toBe('/r/app/.claude/worktrees/feat')
+    expect(worktreeContaining(paths, '/r/app/.claude/worktrees/feat/src')).toBe('/r/app/.claude/worktrees/feat')
+    expect(worktreeContaining(paths, '/r/app/src')).toBe('/r/app')
+    expect(worktreeContaining(paths, '/r/app-2')).toBe('/r/app-2')
   })
 
   it('decision menu by kind and context', () => {

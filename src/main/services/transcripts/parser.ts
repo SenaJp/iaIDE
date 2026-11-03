@@ -322,7 +322,9 @@ export function summarizeToolInput(name: string, input: Json): string {
   return clip(JSON.stringify(input), 600)
 }
 
-export function timelineFrom(d: Json, toolNames: Map<string, string>): TimelineItem[] {
+/** `full` keeps texts whole (for copying); the timeline view clips them. */
+export function timelineFrom(d: Json, toolNames: Map<string, string>, full = false): TimelineItem[] {
+  const cut = (t: string, n?: number): string => (full ? t : clip(t, n))
   const items: TimelineItem[] = []
   if (!d || typeof d !== 'object') return items
   const ts = tsOf(d)
@@ -332,11 +334,11 @@ export function timelineFrom(d: Json, toolNames: Map<string, string>): TimelineI
     const blocks = Array.isArray(m.content) ? m.content : []
     blocks.forEach((c: Json, i: number) => {
       const base = { uuid: `${uuid}:${i}`, ts, model: m.model }
-      if (c.type === 'text' && c.text?.trim()) items.push({ ...base, kind: 'assistant', text: clip(c.text) })
-      else if (c.type === 'thinking' && c.thinking?.trim()) items.push({ ...base, kind: 'thinking', text: clip(c.thinking) })
+      if (c.type === 'text' && c.text?.trim()) items.push({ ...base, kind: 'assistant', text: cut(c.text) })
+      else if (c.type === 'thinking' && c.thinking?.trim()) items.push({ ...base, kind: 'thinking', text: cut(c.thinking) })
       else if (c.type === 'tool_use') {
         toolNames.set(c.id, c.name)
-        items.push({ ...base, kind: 'tool_use', toolName: c.name, toolUseId: c.id, text: clip(summarizeToolInput(c.name, c.input)) })
+        items.push({ ...base, kind: 'tool_use', toolName: c.name, toolUseId: c.id, text: cut(summarizeToolInput(c.name, c.input)) })
       }
     })
     if (items.length && m.usage) {
@@ -348,7 +350,7 @@ export function timelineFrom(d: Json, toolNames: Map<string, string>): TimelineI
   if (d.type === 'user') {
     const prompt = userPromptText(d)
     if (prompt) {
-      items.push({ uuid, kind: 'user', ts, text: clip(prompt) })
+      items.push({ uuid, kind: 'user', ts, text: cut(prompt) })
       return items
     }
     const content = Array.isArray(d.message?.content) ? d.message.content : []
@@ -362,7 +364,7 @@ export function timelineFrom(d: Json, toolNames: Map<string, string>): TimelineI
         toolUseId: c.tool_use_id,
         toolName: toolNames.get(c.tool_use_id),
         isError: c.is_error === true,
-        text: clip(resultText(c.content), 2000),
+        text: cut(resultText(c.content), 2000),
         agentId: tur && typeof tur === 'object' && tur.agentId ? tur.agentId : undefined
       })
     })
@@ -372,4 +374,17 @@ export function timelineFrom(d: Json, toolNames: Map<string, string>): TimelineI
     items.push({ uuid, kind: 'system', ts, text: 'Contexto compactado' })
   }
   return items
+}
+
+/** Unclipped text of one timeline item (by its uuid) from a transcript's JSONL, or null when absent. */
+export function fullItemText(jsonl: string, itemUuid: string): string | null {
+  const lineUuid = itemUuid.replace(/:\d+$/, '')
+  for (const line of jsonl.split('\n')) {
+    if (!line.includes(lineUuid)) continue
+    const d = safeJson(line)
+    if (!d) continue
+    const hit = timelineFrom(d, new Map(), true).find((it) => it.uuid === itemUuid)
+    if (hit) return hit.text
+  }
+  return null
 }

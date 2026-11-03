@@ -239,6 +239,7 @@ app.whenReady().then(async () => {
     'sessions:get': (id) => queries.getSession(id),
     'sessions:timeline': (id, agentId) => queries.timeline(id, agentId),
     'sessions:subagents': (id) => queries.subagents(id),
+    'sessions:itemText': (id, uuid, agentId) => queries.itemText(id, uuid, agentId),
     'sessions:pin': (id, pinned) => {
       queries.setPinned(id, pinned)
       send('index:changed', { sessionIds: [id] })

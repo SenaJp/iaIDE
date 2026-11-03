@@ -250,7 +250,10 @@ Proof: `npx vitest run tests/menus.test.ts -t "timeline assistant menu"`
 Proof: `npx vitest run tests/menus.test.ts -t "timeline other menu"`
 
 **C25** - Copiar texto copies the item's full text (MENU-04, AC 6)
-Proof: walk - right-click an assistant message › Copiar texto, clipboard holds its full markdown
+Proof: `npx vitest run tests/timeline-text.test.ts -t "copy text gets the full text"`
+
+**C28** - Conversation actions target the deepest worktree containing the chat (edge case)
+Proof: `npx vitest run tests/menus.test.ts -t "deepest worktree"`
 
 **C26** - Dismissing the menu resolves to no choice (edge case)
 Proof: `npx vitest run tests/menu-template.test.ts -t "dismiss resolves null"`
@@ -263,5 +266,5 @@ Proof: `npx vitest run tests/menu-template.test.ts -t "submenu click resolves it
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier at `4922ec8` (feature commits `0720dbd..4922ec8`) - returned FAIL, 4 findings
 **Walked:** 2026-11-03, built app with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` that replaces the main `menu:popup` handler (records the items the renderer sends, returns a chosen id) and `dialog:confirm` (returns Cancelar); contextmenu events dispatched on the real elements. Projects: this repo (read-only use) and a scratch git repo with a `feature-x` worktree. P1 terminal: empty spot → "Copiar" off; Selecionar tudo → "Copiar" on; Copiar → clipboard starts with the shell's first line; Colar with "echo pasted-ok" → prompt shows it; `sleep 30` + Interromper → `^C` and a new prompt; Limpar → 7 rows to 1; Copiar caminho → repo path. P1 sidebar: project menu with Abrir em▸[Finder, VS Code, Cursor] and Cor▸ with "Sem cor(✓)"; picking Azul sets `#0090ff` and the next menu shows "Azul(✓)"; Remover do IAide… → confirm shown once, cancel keeps 2 projects; main worktree → "Remover worktree…(off)", Copiar branch → "main"; scratch main worktree without terminals → "Fechar terminais(off)"; `feature-x` › Remover worktree… → dialog "Remover worktree" shown. P2 tab: shell tab menu without session items, Reiniciar replaces the pty with a new shell. P2 lists: inspector session row → chat menu without "Renomear…"; assistant message › Copiar texto → clipboard holds the message; Agent tool row → "Copiar texto, Ver subagent"; decision → "Abrir conversa, Copiar texto". Walk found clipboard writes/reads failing without window focus (navigator.clipboard) - fixed in `fix(menus): use the main-process clipboard`.

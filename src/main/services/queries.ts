@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Decision, SessionSummary, SubagentSummary, TimelineItem, UsageGroupBy, UsageRow } from '@shared/types'
 import type { Db } from '../db'
-import { isSlashCommand, safeJson, timelineFrom } from './transcripts/parser'
+import { fullItemText, isSlashCommand, safeJson, timelineFrom } from './transcripts/parser'
 
 type Row = Record<string, unknown>
 
@@ -99,6 +99,18 @@ export class Queries {
   sessionFile(id: string): string | null {
     const r = this.db.prepare('SELECT file_path FROM sessions WHERE id = ?').get(id) as { file_path: string } | undefined
     return r?.file_path ?? null
+  }
+
+  /** Unclipped text of a timeline item (the timeline itself clips long texts). */
+  itemText(sessionId: string, itemUuid: string, agentId?: string): string | null {
+    let file = this.sessionFile(sessionId)
+    if (!file) return null
+    if (agentId) file = path.join(file.replace(/\.jsonl$/, ''), 'subagents', `agent-${agentId}.jsonl`)
+    try {
+      return fullItemText(fs.readFileSync(file, 'utf8'), itemUuid)
+    } catch {
+      return null
+    }
   }
 
   timeline(sessionId: string, agentId?: string): TimelineItem[] {

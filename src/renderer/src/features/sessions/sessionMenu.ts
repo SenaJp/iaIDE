@@ -1,4 +1,4 @@
-import { chatMenu } from '@shared/menus'
+import { chatMenuFor, worktreeContaining } from '@shared/menus'
 import { call, copyText } from '../../lib/api'
 import { useStore } from '../../store'
 import { savePrefs } from '../settings/PreferencesView'
@@ -17,10 +17,7 @@ export interface ChatRef {
 
 /** The worktree that contains `cwd`, so a chat started in a subfolder still opens its demand. */
 function worktreeOf(cwd: string): string {
-  for (const list of Object.values(useStore.getState().worktrees)) {
-    for (const w of list) if (cwd === w.path || cwd.startsWith(w.path + '/')) return w.path
-  }
-  return cwd
+  return worktreeContaining(Object.values(useStore.getState().worktrees).flatMap((l) => l.map((w) => w.path)), cwd)
 }
 
 export function shellQuote(s: string): string {
@@ -65,7 +62,7 @@ export async function deleteChat(c: ChatRef): Promise<boolean> {
 export async function openChatMenu(c: ChatRef, opts: { onRename?: () => void; onChanged?: () => void } = {}): Promise<void> {
   const ptyId = c.ptyId ?? useStore.getState().terminals.find((t) => t.sessionId === c.sessionId)?.ptyId ?? null
   const chat = { ...c, ptyId }
-  const choice = await call('menu:popup', chatMenu({ hasTab: ptyId !== null, indexed: c.indexed, pinned: c.pinned, canRename: !!opts.onRename }))
+  const choice = await call('menu:popup', chatMenuFor({ hasTab: ptyId !== null, indexed: c.indexed, pinned: c.pinned }, opts))
   if (choice === 'open') openChat(chat)
   else if (choice === 'details') showChatDetails(chat)
   else if (choice === 'pin') {
