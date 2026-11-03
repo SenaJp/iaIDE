@@ -282,6 +282,11 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
     if (ids.includes(s.openSession[wt.path] ?? '')) s.setOpenSession(wt.path, null)
   }
 
+  /** Open the header's "Remover worktree" dialog, with the uncommitted-changes count it guards on. */
+  async function startRemove(): Promise<void> {
+    setRemoving((await call('worktrees:status', wt.path).catch(() => null))?.dirty ?? 0)
+  }
+
   async function menu(): Promise<void> {
     const choice = await call('menu:popup', worktreeMenu({ isMain: wt.isMain, hasBranch: wt.branch !== null, terminals: termCount }))
     if (!choice) return
@@ -292,7 +297,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
     else if (choice === 'copyPath') await copyText(wt.path)
     else if (choice === 'closeTerminals') closeTerminals(useStore.getState().terminals.filter((t) => t.cwd === wt.path).map((t) => t.ptyId))
     else if (choice === 'deleteChats') await deleteChats()
-    else if (choice === 'removeWorktree') setRemoving((await call('worktrees:status', wt.path).catch(() => null))?.dirty ?? 0)
+    else if (choice === 'removeWorktree') await startRemove()
   }
 
   return (
@@ -332,15 +337,17 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
             )}
           </span>
         </span>
-        {termCount > 0 && <span className="num self-center text-2xs text-ink-faint group-hover/strip:invisible">{termCount}</span>}
+        {termCount > 0 && <span className={clsx('num self-center text-2xs text-ink-faint', !wt.isMain && 'group-hover/strip:invisible')}>{termCount}</span>}
       </button>
-      <IconButton
-        label="Apagar todas as conversas"
-        className="absolute top-1.5 right-1 opacity-0 group-hover/strip:opacity-100 hover:text-err focus-visible:opacity-100"
-        onClick={() => void deleteChats()}
-      >
-        <Trash2 size={12} />
-      </IconButton>
+      {!wt.isMain && (
+        <IconButton
+          label="Remover worktree"
+          className="absolute top-1.5 right-1 opacity-0 group-hover/strip:opacity-100 hover:text-err focus-visible:opacity-100"
+          onClick={() => void startRemove()}
+        >
+          <Trash2 size={12} />
+        </IconButton>
+      )}
       <ChatList path={wt.path} active={active} />
       {removing !== null && <RemoveDialog wt={wt} dirty={removing} onClose={() => setRemoving(null)} />}
     </div>
