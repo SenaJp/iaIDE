@@ -96,8 +96,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Every catalog id has `<id>.jpg` and `<id>-thumb.jpg`
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Every catalog id has `<id>.jpg` and `<id>-thumb.jpg`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
