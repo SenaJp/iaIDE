@@ -1,3 +1,4 @@
+import { DEFAULT_BACKGROUND, clampBackground } from './backgrounds'
 import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_THEME } from './themes'
 import type { Preferences } from './types'
@@ -8,7 +9,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   terminalFontSize: 12.5,
   openClaudeOnCreate: true,
   showInspector: true,
-  pomodoro: DEFAULT_POMODORO
+  pomodoro: DEFAULT_POMODORO,
+  background: DEFAULT_BACKGROUND
 }
 
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */
@@ -17,6 +19,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     ...DEFAULT_PREFERENCES,
     ...stored,
     notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications },
-    pomodoro: clampSettings(stored?.pomodoro)
+    pomodoro: clampSettings(stored?.pomodoro),
+    background: clampBackground(stored?.background)
   }
 }

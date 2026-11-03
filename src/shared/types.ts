@@ -1,4 +1,5 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
+import type { BackgroundPref } from './backgrounds'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 
 export interface Project {
@@ -199,6 +200,7 @@ export interface Preferences {
   /** Right-hand inspector (conversations, usage, ...) in the worktree view. */
   showInspector: boolean
   pomodoro: PomodoroSettings
+  background: BackgroundPref
 }
 
 export type MenuItem = { id: string; label: string; enabled?: boolean } | { separator: true }
