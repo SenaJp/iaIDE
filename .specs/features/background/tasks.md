@@ -114,8 +114,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Every error message of BG-02 is produced by its condition
-- [ ] Gate check passes: `npm test`
+- [x] Every error message of BG-02 is produced by its condition
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
