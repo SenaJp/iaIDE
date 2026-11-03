@@ -232,3 +232,27 @@ describe('chat meta', () => {
     }
   })
 })
+
+describe('deleting a session', () => {
+  it('forgotten session is not re-indexed when claude appends to it on exit', () => {
+    const ix = indexAll()
+    const q = new Queries(db)
+    const f = listTranscriptFiles(root).find((x) => path.basename(x.path) === `${x.sessionId}.jsonl`)!
+    ix.forget(f.sessionId)
+    expect(q.getSession(f.sessionId)).toBeNull()
+    const last = fs.readFileSync(f.path, 'utf8').trim().split('\n').pop()!
+    fs.appendFileSync(f.path, last.replace(/"uuid":"[^"]+"/, '"uuid":"late-write"') + '\n')
+    expect(ix.indexFile(f)).toBe(false)
+    expect(q.getSession(f.sessionId)).toBeNull()
+  })
+
+  it('a full reindex brings forgotten sessions back', () => {
+    const ix = indexAll()
+    const q = new Queries(db)
+    const f = listTranscriptFiles(root).find((x) => path.basename(x.path) === `${x.sessionId}.jsonl`)!
+    ix.forget(f.sessionId)
+    ix.resetAll()
+    ix.indexFile(f)
+    expect(q.getSession(f.sessionId)).not.toBeNull()
+  })
+})

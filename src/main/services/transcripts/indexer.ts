@@ -87,6 +87,9 @@ interface Batch {
 }
 
 export class Indexer {
+  /** Sessions deleted in this run: claude may still append to the transcript while it exits, and that must not bring them back. */
+  private forgotten = new Set<string>()
+
   constructor(
     private db: Db,
     readonly projectsRoot: string,
@@ -95,6 +98,7 @@ export class Indexer {
 
   /** Index new bytes of one file. Returns true if anything changed. */
   indexFile(f: TranscriptFile): boolean {
+    if (this.forgotten.has(f.sessionId)) return false
     let st: fs.Stats
     try {
       st = fs.statSync(f.path)
@@ -298,6 +302,7 @@ export class Indexer {
 
   /** Drop everything indexed for one session (its transcript was deleted). */
   forget(sessionId: string): void {
+    this.forgotten.add(sessionId)
     tx(this.db, () => {
       for (const t of ['files', 'usage', 'tool_calls', 'subagents', 'decisions', 'chat_meta']) {
         this.db.prepare(`DELETE FROM ${t} WHERE session_id = ?`).run(sessionId)
@@ -307,6 +312,7 @@ export class Indexer {
   }
 
   resetAll(): void {
+    this.forgotten.clear()
     tx(this.db, () => {
       for (const t of ['files', 'sessions', 'usage', 'tool_calls', 'subagents']) this.db.exec(`DELETE FROM ${t}`)
       this.db.exec("DELETE FROM decisions WHERE kind != 'pinned'")

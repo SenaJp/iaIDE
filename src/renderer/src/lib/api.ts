@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { leadingThrottle } from '@shared/throttle'
 import type { IpcApi, IpcChannel, IpcEventName, IpcEvents } from '@shared/types'
 
 export const api = window.iaide
@@ -33,7 +34,6 @@ export function useQuery<T>(
   const [loading, setLoading] = useState(false)
   const enabled = opts.enabled ?? true
   const seq = useRef(0)
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const reload = useCallback(() => {
     if (!enabled) return
@@ -55,12 +55,12 @@ export function useQuery<T>(
     reload()
   }, [reload])
 
+  // First change refreshes at once (a deleted chat disappears right away); bursts while indexing collapse to one run per 800 ms.
+  const reloadRef = useRef(reload)
+  reloadRef.current = reload
+  const [throttled] = useState(() => leadingThrottle(() => reloadRef.current(), 800))
   useEvent('index:changed', () => {
-    if (opts.refreshOn !== 'index' || pending.current) return
-    pending.current = setTimeout(() => {
-      pending.current = null
-      reload()
-    }, 800)
+    if (opts.refreshOn === 'index') throttled()
   })
 
   return { data, error, loading, reload }

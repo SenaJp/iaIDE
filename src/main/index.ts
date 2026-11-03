@@ -180,14 +180,25 @@ app.whenReady().then(async () => {
   await worktrees.refreshAll()
   await sweepWorktrees()
 
-  const trashSession = async (id: string): Promise<void> => {
-    await ptys.killSession(id)
-    const file = queries.sessionFile(id)
-    // The transcript and its sibling folder (subagent transcripts, tool results).
-    for (const p of file ? [file, file.replace(/\.jsonl$/, '')] : []) {
-      if (fs.existsSync(p)) await shell.trashItem(p)
-    }
-    indexer.forget(id)
+  /**
+   * Drop sessions from the index at once (lists update right away), then end their terminals and move
+   * the transcripts to the Trash in the background: claude takes ~1 s to exit, and it may still write
+   * while it does, so trashing waits for it.
+   */
+  const trashSessions = (ids: string[]): void => {
+    const files = ids.map((id) => queries.sessionFile(id))
+    for (const id of ids) indexer.forget(id)
+    send('index:changed', { sessionIds: ids })
+    void Promise.all(
+      ids.map(async (id, i) => {
+        await ptys.killSession(id)
+        const file = files[i]
+        // The transcript and its sibling folder (subagent transcripts, tool results).
+        for (const p of file ? [file, file.replace(/\.jsonl$/, '')] : []) {
+          if (fs.existsSync(p)) await shell.trashItem(p).catch((e) => console.error('[sessions] trash failed', p, e))
+        }
+      })
+    )
   }
 
   const rootsFor = (f: { projectId?: string; worktreePath?: string }): string[] | null =>
@@ -259,8 +270,7 @@ app.whenReady().then(async () => {
         detail: 'O terminal dela é encerrado e o transcript vai para a Lixeira (dá para restaurar de lá).'
       })
       if (response !== 0) return false
-      await trashSession(id)
-      send('index:changed', { sessionIds: [id] })
+      trashSessions([id])
       return true
     },
     'sessions:deleteAll': async (wtPath) => {
@@ -275,8 +285,7 @@ app.whenReady().then(async () => {
         detail: 'Os terminais delas são encerrados e os transcripts vão para a Lixeira (dá para restaurar de lá). A pasta e a branch não são tocadas.'
       })
       if (response !== 0) return []
-      for (const id of ids) await trashSession(id)
-      send('index:changed', { sessionIds: ids })
+      trashSessions(ids)
       return ids
     },
     'sessions:reveal': (id) => {
