@@ -6,8 +6,7 @@ import { call, useQuery } from '../../lib/api'
 import { ago } from '../../lib/format'
 import { useStore } from '../../store'
 import { stateColor } from '../../components/ui'
-import { savePrefs } from '../settings/PreferencesView'
-import { closeTerminals, openTerminal } from '../terminal/actions'
+import { type ChatRef, deleteChat, openChat, openChatMenu } from '../sessions/sessionMenu'
 
 const RECENT_MS = 15 * 60_000
 const LIMIT = 6
@@ -49,15 +48,8 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastAt - a.lastAt)
   if (!chats.length) return null
 
-  function select(c: Chat): void {
-    const s = useStore.getState()
-    if (c.ptyId) {
-      s.setView({ kind: 'worktree', path })
-      s.setActivePty(path, c.ptyId)
-    } else {
-      void openTerminal(path, 'resume', c.sessionId)
-    }
-  }
+  const ref = (c: Chat): ChatRef => ({ sessionId: c.sessionId, cwd: path, ptyId: c.ptyId, indexed: c.indexed, pinned: c.pinned })
+  const select = (c: Chat): void => openChat(ref(c))
 
   async function pin(c: Chat, pinned: boolean): Promise<void> {
     await call('sessions:pin', c.sessionId, pinned)
@@ -65,11 +57,7 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
   }
 
   async function remove(c: Chat): Promise<void> {
-    if (!(await call('sessions:delete', c.sessionId))) return
-    const s = useStore.getState()
-    closeTerminals(s.terminals.filter((t) => t.sessionId === c.sessionId).map((t) => t.ptyId))
-    if (s.openSession[path] === c.sessionId) s.setOpenSession(path, null)
-    q.reload()
+    if (await deleteChat(ref(c))) q.reload()
   }
 
   async function rename(c: Chat, title: string): Promise<void> {
@@ -79,39 +67,7 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
     q.reload()
   }
 
-  function details(c: Chat): void {
-    const s = useStore.getState()
-    s.setView({ kind: 'worktree', path })
-    s.setOpenSession(path, c.sessionId)
-    s.setInspectorTab('sessions')
-    if (!s.prefs.showInspector) void savePrefs({ ...s.prefs, showInspector: true })
-  }
-
-  async function menu(c: Chat): Promise<void> {
-    const choice = await call('menu:popup', [
-      { id: 'open', label: c.ptyId ? 'Ir para a aba' : 'Retomar conversa' },
-      { id: 'details', label: 'Ver detalhes', enabled: c.indexed },
-      { separator: true },
-      { id: 'pin', label: c.pinned ? 'Desafixar' : 'Fixar no topo', enabled: c.indexed },
-      { id: 'rename', label: 'Renomear…', enabled: c.indexed },
-      { separator: true },
-      { id: 'copyId', label: 'Copiar ID da sessão' },
-      { id: 'copyResume', label: 'Copiar comando para retomar' },
-      { id: 'reveal', label: 'Mostrar transcript no Finder', enabled: c.indexed },
-      { separator: true },
-      { id: 'close', label: 'Fechar aba', enabled: c.ptyId !== null },
-      { id: 'delete', label: 'Apagar conversa…', enabled: c.indexed }
-    ])
-    if (choice === 'open') select(c)
-    else if (choice === 'details') details(c)
-    else if (choice === 'pin') await pin(c, !c.pinned)
-    else if (choice === 'rename') setEditing(c.sessionId)
-    else if (choice === 'copyId') await navigator.clipboard.writeText(c.sessionId)
-    else if (choice === 'copyResume') await navigator.clipboard.writeText(`cd ${shellQuote(path)} && claude --resume ${c.sessionId}`)
-    else if (choice === 'reveal') await call('sessions:reveal', c.sessionId)
-    else if (choice === 'close' && c.ptyId) closeTerminals([c.ptyId])
-    else if (choice === 'delete') await remove(c)
-  }
+  const menu = (c: Chat): Promise<void> => openChatMenu(ref(c), { onRename: () => setEditing(c.sessionId), onChanged: q.reload })
 
   return (
     <ul className="mt-px mb-1 ml-[11px] border-l border-line-soft pl-1.5">
@@ -197,8 +153,4 @@ function ChatAction({ label, danger, onClick, children }: { label: string; dange
       {children}
     </button>
   )
-}
-
-function shellQuote(s: string): string {
-  return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`
 }

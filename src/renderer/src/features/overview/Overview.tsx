@@ -3,12 +3,14 @@ import clsx from 'clsx'
 import { type ReactNode, useState } from 'react'
 import type { LiveStatus } from '@shared/types'
 import { Dialog, STATE_LABEL, Tabs, stateColor } from '../../components/ui'
+import { call } from '../../lib/api'
 import { ago, basename } from '../../lib/format'
 import { useStore } from '../../store'
 import { PageHeader } from '../config/ConfigPanel'
 import { DecisionsPanel } from '../decisions/DecisionsPanel'
 import { SessionDetail } from '../sessions/SessionDetail'
 import { SessionsList } from '../sessions/SessionsList'
+import { openChatMenu } from '../sessions/sessionMenu'
 import { UsagePanel } from '../usage/UsagePanel'
 
 type Side = 'recent' | 'decisions'
@@ -60,7 +62,15 @@ function LiveNow({ list, onOpen }: { list: LiveStatus[]; onOpen: (id: string) =>
           .sort((a, b) => Number(b.state === 'waiting') - Number(a.state === 'waiting') || b.at - a.at)
           .map((l) => (
             <li key={l.sessionId}>
-              <button onClick={() => onOpen(l.sessionId)} className="flex w-full items-stretch gap-2 rounded-[4px] bg-raised py-2 pr-3 text-left hover:bg-line">
+              <button
+                onClick={() => onOpen(l.sessionId)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  void call('sessions:get', l.sessionId)
+                    .catch(() => null)
+                    .then((s) => openChatMenu({ sessionId: l.sessionId, cwd: l.cwd, ptyId: null, indexed: s !== null, pinned: s?.pinnedAt != null }))
+                }}
+                className="flex w-full items-stretch gap-2 rounded-[4px] bg-raised py-2 pr-3 text-left hover:bg-line">
                 <span className={clsx('w-[3px] rounded-full', stateColor(l.state), l.state === 'waiting' && 'pulse-wait')} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-cond text-[13px] font-medium">{basename(l.cwd)}</span>
