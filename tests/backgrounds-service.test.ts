@@ -30,6 +30,8 @@ describe('resolveBackgroundPath', () => {
       'iaide-bg://user/a%5Cb.jpg',
       'iaide-bg://user/notes.txt',
       'iaide-bg://user/script.svg',
+      'iaide-bg://user/png',
+      'iaide-bg://user/jpg',
       'iaide-bg://other/x.jpg',
       'file:///etc/passwd',
       'iaide-bg://user/',
@@ -57,6 +59,14 @@ describe('downloadImage', () => {
     await expect(downloadImage('http://img.example/a.png', f)).rejects.toThrow('Use um link https://')
     await expect(downloadImage('ftp://x/a.png', f)).rejects.toThrow('Use um link https://')
     expect(called).toBe(false)
+  })
+
+  it('rejects non-https redirects', async () => {
+    const redirected = (): Promise<Response> =>
+      respond(png(4), { type: 'image/png' }).then((r) => Object.defineProperties(r, { url: { value: 'http://evil.example/a.png' }, redirected: { value: true } }))
+    await expect(downloadImage('https://x/a', redirected)).rejects.toThrow('Use um link https://')
+    const safe = (): Promise<Response> => respond(png(4), { type: 'image/png' }).then((r) => Object.defineProperty(r, 'url', { value: 'https://cdn.example/a.png' }))
+    expect((await downloadImage('https://x/a', safe)).ext).toBe('png')
   })
 
   it('http error status names the status', async () => {
@@ -94,6 +104,23 @@ describe('downloadImage', () => {
     await Promise.resolve()
     expect(done).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
+    await settled
+  })
+
+  it('timeout when the body stalls after the headers', async () => {
+    vi.useFakeTimers()
+    const stall = (_u: string, init: { signal: AbortSignal }): Promise<Response> => {
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(png(10))
+          init.signal.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')))
+        }
+      })
+      return Promise.resolve(new Response(body, { headers: { 'content-type': 'image/png' } }))
+    }
+    const p = downloadImage('https://x/a', stall)
+    const settled = expect(p).rejects.toThrow('O download demorou mais de 15 s')
+    await vi.advanceTimersByTimeAsync(15_000)
     await settled
   })
 })

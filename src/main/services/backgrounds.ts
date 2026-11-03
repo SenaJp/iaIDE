@@ -56,6 +56,8 @@ export async function downloadImage(
     } catch (e) {
       throw new Error(timedOut ? ERR.timeout : ERR.network(e instanceof Error ? e.message : String(e)))
     }
+    // A redirect may leave https; only the typed link was checked so far.
+    if (res.url && !/^https:\/\//i.test(res.url)) throw new Error(ERR.https)
     if (!res.ok) throw new Error(ERR.status(res.status))
     const ext = TYPE_EXT[(res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()]
     if (!ext) throw new Error(ERR.type)

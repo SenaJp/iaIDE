@@ -231,6 +231,9 @@ Proof: `npx vitest run tests/backgrounds.test.ts -t "no background keeps solid t
 **C18** - Missing user file or unknown preset id → no background (edge cases)
 Proof: `npx vitest run tests/backgrounds.test.ts -t "sanitize"`
 
+**C21** - A redirect away from https fails with "Use um link https://" (edge cases)
+Proof: `npx vitest run tests/backgrounds-service.test.ts -t "rejects non-https redirects"`
+
 **C20** - With a background, the terminal viewport is transparent so the image shows through the term surface (BG-01, AC 2)
 Proof: walk - worktree view › Abrir shell with a preset active: `.xterm-viewport` computes `rgba(0, 0, 0, 0)` and the photo shows behind the prompt
 
@@ -242,5 +245,5 @@ Proof: `npx vitest run tests/backgrounds-service.test.ts -t "resolveBackgroundPa
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier at `c07ed09` (diff `df53fe3..c07ed09`, feature commits from `62c3f2b`) - returned FAIL, 4 findings
 **Walked:** 2026-11-03, built app with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script. P1 preset: Preferências › Fundo › "Via Láctea" → `<html data-bg="on">`, `--bg-image: url("iaide-bg://preset/via-lactea.jpg")`, ground `color-mix(in srgb, #141a21 80%, transparent)`; photo visible behind sidebar and page. Relaunch with "Nebulosa" saved → at `did-finish-load`, before preferences arrive, `data-bg="on"` and the nebulosa URL are already set. P1 own image: link `http://example.com/a.jpg` → "Use um link https://"; `https://example.com/` → "O link não aponta para uma imagem png, jpg, webp ou gif"; an Unsplash https JPEG → tile "Sua imagem" appears and the window shows `iaide-bg://user/bg-….jpg`. "Escolher arquivo…" opens the native dialog, which the driver cannot drive (covered by `imports a picked file`). P1 ajustes: Escurecer 80 → `--bg-dim: 0.8`; Desfoque 12 → `--bg-blur: 12px`; Opacidade 40 → tokens at 40%. Terminal: project added through IPC, worktree view › "Abrir shell" → viewport was opaque black (xterm.css `#000`); fixed in `fix(background): let the image show through the terminal`, rerun shows `rgba(0, 0, 0, 0)` and the photo behind the prompt. "Remover fundo" → no `data-bg`, ground `#141a21`.

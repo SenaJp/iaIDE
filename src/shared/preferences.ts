@@ -13,6 +13,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   background: DEFAULT_BACKGROUND
 }
 
+/** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
+export function prefsEffects(prev: Preferences, next: Preferences): { repaint: boolean; fontSize: boolean } {
+  return { repaint: next.theme !== prev.theme || next.background !== prev.background, fontSize: next.terminalFontSize !== prev.terminalFontSize }
+}
+
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   return {

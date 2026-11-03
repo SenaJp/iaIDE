@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { BACKGROUND_PRESETS, clampBackground, presetUrl, userImageUrl } from '@shared/backgrounds'
 import { clampSettings } from '@shared/pomodoro'
-import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import { DEFAULT_PREFERENCES, prefsEffects } from '@shared/preferences'
 import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
 import { Button } from '../../components/ui'
@@ -16,8 +16,9 @@ import { setTerminalFontSize, setTerminalTheme } from '../terminal/registry'
 export async function savePrefs(next: Preferences): Promise<void> {
   const prev = useStore.getState().prefs
   useStore.getState().setPrefs(next)
-  if (next.terminalFontSize !== prev.terminalFontSize) setTerminalFontSize(next.terminalFontSize)
-  if (next.theme !== prev.theme || next.background !== prev.background) {
+  const fx = prefsEffects(prev, next)
+  if (fx.fontSize) setTerminalFontSize(next.terminalFontSize)
+  if (fx.repaint) {
     applyTheme(themeById(next.theme))
     applyBackground(next.background, next.theme)
     setTerminalTheme(next.theme)

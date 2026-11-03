@@ -8,7 +8,7 @@ import {
   sanitizeBackground,
   type BackgroundPref
 } from '../src/shared/backgrounds'
-import { withDefaults } from '../src/shared/preferences'
+import { DEFAULT_PREFERENCES, prefsEffects, withDefaults } from '../src/shared/preferences'
 import { themeById } from '../src/shared/themes'
 import type { Preferences } from '../src/shared/types'
 
@@ -33,6 +33,14 @@ describe('background model', () => {
     expect(withDefaults(stored).background).toEqual({ ...DEFAULT_BACKGROUND, kind: 'preset', preset: 'floresta', dim: 50 })
     expect(withDefaults({}).background).toEqual(DEFAULT_BACKGROUND)
     expect(DEFAULT_BACKGROUND).toEqual({ kind: 'none', preset: null, userFile: null, dim: 35, blur: 0, panelOpacity: 80 })
+  })
+
+  it('preset url and merge: a background-only change repaints the window', () => {
+    const prev = DEFAULT_PREFERENCES
+    expect(prefsEffects(prev, { ...prev, background: on({ kind: 'preset', preset: 'ondas' }) })).toEqual({ repaint: true, fontSize: false })
+    expect(prefsEffects(prev, { ...prev, theme: 'nord' }).repaint).toBe(true)
+    expect(prefsEffects(prev, { ...prev, showInspector: false })).toEqual({ repaint: false, fontSize: false })
+    expect(prefsEffects(prev, { ...prev, terminalFontSize: 14 })).toEqual({ repaint: false, fontSize: true })
   })
 
   it('clamps dim 0–80, blur 0–20, opacity 40–100, rounded', () => {

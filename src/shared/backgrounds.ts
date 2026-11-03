@@ -54,8 +54,7 @@ export function isImageName(name: unknown): name is string {
   return (
     typeof name === 'string' &&
     !name.includes('..') &&
-    /^[a-z0-9][a-z0-9._-]*$/i.test(name) &&
-    IMAGE_EXTENSIONS.includes(name.split('.').pop()!.toLowerCase())
+    /^[a-z0-9][a-z0-9._-]*\.(png|jpe?g|webp|gif)$/i.test(name)
   )
 }
 

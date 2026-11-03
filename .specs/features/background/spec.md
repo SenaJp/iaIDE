@@ -100,6 +100,7 @@ O iaIDE só tem fundos de cor sólida. O usuário quer personalizar o ambiente c
 
 - IF o arquivo da imagem própria salva não existe mais THEN o sistema SHALL tratar o fundo como "sem fundo", sem mensagem de erro.
 - IF o id de preset salvo não existe no catálogo THEN o sistema SHALL tratar o fundo como "sem fundo".
+- IF o link https redireciona para um endereço que não é `https://` THEN o sistema SHALL mostrar "Use um link https://" e manter o fundo atual.
 - IF o protocolo `iaide-bg://` recebe um nome com `..`, `/`, `\` ou extensão fora de png/jpg/jpeg/webp/gif, ou um host diferente de `preset`/`user` THEN o sistema SHALL responder 404 sem ler o disco.
 
 ---
