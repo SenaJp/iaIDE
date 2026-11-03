@@ -124,7 +124,7 @@ export function sanitizeState(raw: unknown): PomodoroState {
   if (!r || typeof r !== 'object' || !(r.phase && r.phase in PHASE_LABEL)) return initialPomodoro()
   const completedFocus = num(r.completedFocus) && r.completedFocus >= 0 ? Math.floor(r.completedFocus) : 0
   if (r.status === 'running' && num(r.endsAt)) return { phase: r.phase, status: 'running', endsAt: r.endsAt, pausedRemainingMs: null, completedFocus }
-  if (r.status === 'paused' && num(r.pausedRemainingMs)) return { phase: r.phase, status: 'paused', endsAt: null, pausedRemainingMs: r.pausedRemainingMs, completedFocus }
+  if (r.status === 'paused' && num(r.pausedRemainingMs) && r.pausedRemainingMs >= 0) return { phase: r.phase, status: 'paused', endsAt: null, pausedRemainingMs: r.pausedRemainingMs, completedFocus }
   if (r.status === 'idle') return { ...initialPomodoro(), phase: r.phase, completedFocus }
   return initialPomodoro()
 }

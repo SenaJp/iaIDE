@@ -114,4 +114,11 @@ describe('PomodoroService', () => {
     vi.advanceTimersByTime(60 * MIN)
     expect(t.notes).toEqual([])
   })
+  it('disabling resets a saved running timer at boot', () => {
+    const t = setup({ settings: { enabled: false }, stored: { phase: 'focus', status: 'running', endsAt: T0 + MIN, pausedRemainingMs: null, completedFocus: 2 } })
+    expect(t.svc.state).toEqual({ phase: 'focus', status: 'idle', endsAt: null, pausedRemainingMs: null, completedFocus: 0 })
+    expect(t.saved()).toEqual(t.svc.state)
+    vi.advanceTimersByTime(60 * MIN)
+    expect(t.notes).toEqual([])
+  })
 })

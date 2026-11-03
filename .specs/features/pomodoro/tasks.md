@@ -212,6 +212,9 @@ Proof: `npx vitest run tests/pomodoro-service.test.ts -t "overdue phase complete
 **C18** - Disabling resets the timer; widget hidden (POMO-03, AC 6)
 Proof: `npx vitest run tests/pomodoro-service.test.ts -t "disabling resets"`
 
+**C21** - With Pomodoro off the sidebar shows no widget; turning it on shows "Foco" idle (POMO-03, AC 6)
+Proof: walk - Preferências › Pomodoro › uncheck "Mostrar o Pomodoro na barra lateral": widget gone; check it: "01:00 Foco" idle
+
 **C19** - Pause when idle and resume when not paused leave state unchanged (edge cases)
 Proof: `npx vitest run tests/pomodoro.test.ts -t "invalid commands are no-ops"`
 
@@ -223,5 +226,5 @@ Proof: `npx vitest run tests/pomodoro.test.ts -t "sanitizes stored state"`
 ## Handoff
 
 **Settled mid-build:** 2026-11-03 - user chose "Commit base do WIP (Recomendado)": pending work committed as `91b3c51` before T1.
-**Dispatched:** none
+**Dispatched:** Verifier at `5d6b37f` (diff `91b3c51..5d6b37f`) - returned FAIL, 4 findings
 **Walked:** 2026-11-03, built app (`npm run build`) launched with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script clicking the widget's aria-labelled buttons. P1 ciclo: idle "25:00 Foco" → Iniciar → "24:58" after 2 s → Pausar holds "24:58" for 2 s → Retomar continues → Pular "05:00 Pausa" → Resetar "25:00 Foco". P1 config: Preferências › Pomodoro › Foco = 1 → widget "01:00 Foco"; Pausa longa = 999 → field shows 180. Iniciar 1 min → after 61 s widget "05:00 Pausa" idle (notification fired; not capturable by the driver). Relaunch with a running focus → "00:44 Foco" still counting. Unchecking "Mostrar o Pomodoro" hides the widget; re-checking shows "01:00 Foco" idle. Walk found a stale-clock frame ("25:03" right after Iniciar) - fixed in `fix(pomodoro): read clock at render time`.

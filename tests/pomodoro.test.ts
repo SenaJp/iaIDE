@@ -50,6 +50,8 @@ describe('pomodoro state machine', () => {
     expect(fourth).toMatchObject({ phase: 'longBreak', completedFocus: 4 })
     const two = { ...s, cyclesBeforeLong: 2 }
     expect(finish({ ...initialPomodoro(), completedFocus: 1 }, two)).toMatchObject({ phase: 'longBreak' })
+    // Cycles lowered below a counter already past it still lead to a long break.
+    expect(finish({ ...initialPomodoro(), completedFocus: 3 }, two)).toMatchObject({ phase: 'longBreak', completedFocus: 4 })
   })
 
   it('break end returns to focus', () => {
@@ -123,6 +125,7 @@ describe('pomodoro state machine', () => {
     expect(sanitizeState(null)).toEqual(initialPomodoro())
     expect(sanitizeState({ phase: 'nap', status: 'running' })).toEqual(initialPomodoro())
     expect(sanitizeState({ phase: 'focus', status: 'running', endsAt: null, completedFocus: 1 })).toEqual(initialPomodoro())
+    expect(sanitizeState({ phase: 'shortBreak', status: 'paused', endsAt: null, pausedRemainingMs: -60_000, completedFocus: 2 })).toEqual(initialPomodoro())
     const ok: PomodoroState = { phase: 'shortBreak', status: 'paused', endsAt: null, pausedRemainingMs: 120_000, completedFocus: 2 }
     expect(sanitizeState(ok)).toEqual(ok)
   })
