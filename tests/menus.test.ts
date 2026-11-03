@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import {
+  PROJECT_COLORS,
+  chatMenu,
+  decisionMenu,
+  projectMenu,
+  restartPlan,
+  terminalMenu,
+  terminalTabMenu,
+  timelineMenu,
+  worktreeMenu
+} from '../src/shared/menus'
+import type { MenuItem } from '../src/shared/types'
+
+/** Labels in order, separators as '—', submenu parents as 'Label ▸'. */
+const labels = (items: MenuItem[]): string[] => items.map((i) => ('separator' in i ? '—' : i.submenu ? `${i.label} ▸` : i.label))
+type Entry = Extract<MenuItem, { id: string }>
+const find = (items: MenuItem[], id: string): Entry | undefined => {
+  for (const i of items) {
+    if ('separator' in i) continue
+    if (i.id === id) return i
+    const inner = i.submenu && find(i.submenu, id)
+    if (inner) return inner
+  }
+  return undefined
+}
+const item = (items: MenuItem[], id: string): Entry => find(items, id) ?? (() => { throw new Error(`no item ${id}`) })()
+const enabled = (items: MenuItem[], id: string): boolean => item(items, id).enabled ?? true
+
+describe('terminal content menu', () => {
+  it('terminal menu order', () => {
+    expect(labels(terminalMenu({ hasSelection: true, exited: false }))).toEqual([
+      'Copiar', 'Colar', 'Selecionar tudo', 'Limpar', '—', 'Interromper (Ctrl+C)', '—', 'Copiar caminho', 'Abrir pasta no Finder', '—', 'Fechar terminal'
+    ])
+  })
+
+  it('copy needs a selection', () => {
+    expect(enabled(terminalMenu({ hasSelection: false, exited: false }), 'copy')).toBe(false)
+    expect(enabled(terminalMenu({ hasSelection: true, exited: false }), 'copy')).toBe(true)
+    expect(enabled(terminalMenu({ hasSelection: false, exited: false }), 'paste')).toBe(true)
+  })
+
+  it('interrupt needs a live process', () => {
+    expect(enabled(terminalMenu({ hasSelection: false, exited: true }), 'interrupt')).toBe(false)
+    expect(enabled(terminalMenu({ hasSelection: false, exited: false }), 'interrupt')).toBe(true)
+  })
+})
+
+describe('sidebar menus', () => {
+  it('project menu items in order with Abrir em and Cor submenus', () => {
+    const m = projectMenu({ expanded: true, color: null })
+    expect(labels(m)).toEqual(['Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', '—', 'Recolher', '—', 'Remover do IAide…'])
+    expect(labels(item(m, 'openIn').submenu!)).toEqual(['Finder', 'VS Code', 'Cursor'])
+    expect(labels(item(m, 'color').submenu!)).toEqual([...PROJECT_COLORS.map((c) => c.name), '—', 'Sem cor'])
+    expect(PROJECT_COLORS).toHaveLength(8)
+    expect(item(projectMenu({ expanded: false, color: null }), 'toggle').label).toBe('Expandir')
+  })
+
+  it('project color is checked, or Sem cor when none', () => {
+    const azul = projectMenu({ expanded: true, color: '#0090ff' })
+    const checked = (m: MenuItem[]): string[] => item(m, 'color').submenu!.filter((i) => !('separator' in i) && i.checked).map((i) => (i as { label: string }).label)
+    expect(checked(azul)).toEqual(['Azul'])
+    expect(checked(projectMenu({ expanded: true, color: null }))).toEqual(['Sem cor'])
+    expect(checked(projectMenu({ expanded: true, color: '#123456' }))).toEqual([])
+  })
+
+  it('worktree menu items in order', () => {
+    expect(labels(worktreeMenu({ isMain: false, hasBranch: true, terminals: 1 }))).toEqual([
+      'Novo Claude', 'Novo shell', '—', 'Abrir em ▸', 'Copiar branch', 'Copiar caminho', '—', 'Fechar terminais', 'Apagar conversas…', 'Remover worktree…'
+    ])
+  })
+
+  it('worktree menu enablement: branch, terminals, main worktree', () => {
+    const all = worktreeMenu({ isMain: false, hasBranch: true, terminals: 2 })
+    expect(['copyBranch', 'closeTerminals', 'removeWorktree'].map((id) => enabled(all, id))).toEqual([true, true, true])
+    expect(enabled(worktreeMenu({ isMain: false, hasBranch: false, terminals: 2 }), 'copyBranch')).toBe(false)
+    expect(enabled(worktreeMenu({ isMain: false, hasBranch: true, terminals: 0 }), 'closeTerminals')).toBe(false)
+    expect(enabled(worktreeMenu({ isMain: true, hasBranch: true, terminals: 2 }), 'removeWorktree')).toBe(false)
+  })
+})
+
+describe('terminal tab menu', () => {
+  const close = ['Fechar', 'Fechar os outros', '—', 'Fechar os da esquerda', 'Fechar os da direita', '—', 'Fechar todos']
+
+  it('tab menu items: new, restart, clear, session items, close actions', () => {
+    expect(labels(terminalTabMenu({ index: 0, count: 1, session: { pinned: false, indexed: true } }))).toEqual([
+      'Novo Claude', 'Novo shell', '—', 'Reiniciar', 'Limpar', '—',
+      'Copiar ID da sessão', 'Ver detalhes', 'Fixar no topo', 'Mostrar transcript no Finder', '—',
+      ...close
+    ])
+    expect(item(terminalTabMenu({ index: 0, count: 1, session: { pinned: true, indexed: true } }), 'pin').label).toBe('Desafixar')
+  })
+
+  it('tab session items only on Claude tabs with a session', () => {
+    expect(labels(terminalTabMenu({ index: 0, count: 1, session: null }))).toEqual(['Novo Claude', 'Novo shell', '—', 'Reiniciar', 'Limpar', '—', ...close])
+  })
+
+  it('restart plan keeps the kind of terminal and the conversation', () => {
+    expect(restartPlan({ mode: 'shell', sessionId: null })).toEqual({ mode: 'shell' })
+    expect(restartPlan({ mode: 'new', sessionId: 'abc' })).toEqual({ mode: 'resume', sessionId: 'abc' })
+    expect(restartPlan({ mode: 'resume', sessionId: 'abc' })).toEqual({ mode: 'resume', sessionId: 'abc' })
+    expect(restartPlan({ mode: 'new', sessionId: null })).toEqual({ mode: 'new' })
+  })
+
+  it('tab close enablement follows position and count', () => {
+    const only = terminalTabMenu({ index: 0, count: 1, session: null })
+    expect(['others', 'left', 'right'].map((id) => enabled(only, id))).toEqual([false, false, false])
+    const middle = terminalTabMenu({ index: 1, count: 3, session: null })
+    expect(['others', 'left', 'right'].map((id) => enabled(middle, id))).toEqual([true, true, true])
+    const last = terminalTabMenu({ index: 2, count: 3, session: null })
+    expect(['left', 'right'].map((id) => enabled(last, id))).toEqual([true, false])
+  })
+})
+
+describe('list menus', () => {
+  it('sidebar chat menu keeps its items', () => {
+    expect(labels(chatMenu({ hasTab: true, indexed: true, pinned: false, canRename: true }))).toEqual([
+      'Ir para a aba', 'Ver detalhes', '—', 'Fixar no topo', 'Renomear…', '—',
+      'Copiar ID da sessão', 'Copiar comando para retomar', 'Mostrar transcript no Finder', '—', 'Fechar aba', 'Apagar conversa…'
+    ])
+    const old = chatMenu({ hasTab: false, indexed: false, pinned: true, canRename: true })
+    expect(item(old, 'open').label).toBe('Retomar conversa')
+    expect(item(old, 'pin').label).toBe('Desafixar')
+    expect(['details', 'pin', 'rename', 'reveal', 'close', 'delete', 'copyId'].map((id) => enabled(old, id))).toEqual([false, false, false, false, false, false, true])
+  })
+
+  it('chat menu without rename for session rows and live cards', () => {
+    const m = chatMenu({ hasTab: false, indexed: true, pinned: false, canRename: false })
+    expect(labels(m)).not.toContain('Renomear…')
+    expect(labels(m)).toEqual([
+      'Retomar conversa', 'Ver detalhes', '—', 'Fixar no topo', '—',
+      'Copiar ID da sessão', 'Copiar comando para retomar', 'Mostrar transcript no Finder', '—', 'Fechar aba', 'Apagar conversa…'
+    ])
+  })
+
+  it('decision menu by kind and context', () => {
+    expect(labels(decisionMenu({ canOpen: true, kind: 'plan' }))).toEqual(['Abrir conversa', 'Copiar texto'])
+    expect(labels(decisionMenu({ canOpen: false, kind: 'pr' }))).toEqual(['Copiar texto', 'Abrir link'])
+    expect(labels(decisionMenu({ canOpen: true, kind: 'pinned' }))).toEqual(['Abrir conversa', 'Copiar texto', '—', 'Desafixar'])
+  })
+
+  it('timeline assistant menu', () => {
+    expect(labels(timelineMenu({ kind: 'assistant', hasAgent: false }))).toEqual(['Copiar texto', 'Fixar como decisão'])
+  })
+
+  it('timeline other menu', () => {
+    for (const kind of ['user', 'thinking', 'tool_result', 'system'] as const) {
+      expect(labels(timelineMenu({ kind, hasAgent: false }))).toEqual(['Copiar texto'])
+    }
+    expect(labels(timelineMenu({ kind: 'tool_use', hasAgent: true }))).toEqual(['Copiar texto', 'Ver subagent'])
+    expect(labels(timelineMenu({ kind: 'tool_use', hasAgent: false }))).toEqual(['Copiar texto'])
+  })
+})
