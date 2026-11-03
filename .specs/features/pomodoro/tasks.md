@@ -149,7 +149,7 @@ T1 → T2 → T3 → T4 → T5 → T6
 **Done when**:
 
 - [ ] Walk: change focus to 10 and see "10:00" in the idle widget
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { clampSettings } from '@shared/pomodoro'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
@@ -26,6 +27,8 @@ export function PreferencesView(): ReactNode {
   const [test, setTest] = useState<'sent' | 'unsupported' | null>(null)
   const n = prefs.notifications
   const setN = (patch: Partial<Preferences['notifications']>): void => void savePrefs({ ...prefs, notifications: { ...n, ...patch } })
+  const pomo = prefs.pomodoro
+  const setPomo = (patch: Partial<Preferences['pomodoro']>): void => void savePrefs({ ...prefs, pomodoro: clampSettings({ ...pomo, ...patch }) })
 
   return (
     <div className="flex h-full flex-col">
@@ -69,6 +72,19 @@ export function PreferencesView(): ReactNode {
                 <span className="text-2xs text-ink-faint">Não apareceu? Libere o IAide em Ajustes do Sistema › Notificações.</span>
               )}
               {test === 'unsupported' && <span className="text-2xs text-err">Este sistema não suporta notificações.</span>}
+            </div>
+          </Section>
+
+          <Section title="Pomodoro">
+            <Toggle checked={pomo.enabled} onChange={(v) => setPomo({ enabled: v })} label="Mostrar o Pomodoro na barra lateral" />
+            <div className={pomo.enabled ? 'flex flex-col gap-2.5 pl-6' : 'pointer-events-none flex flex-col gap-2.5 pl-6 opacity-40'}>
+              <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+                <NumberField label="Foco" unit="min" value={pomo.focusMin} onCommit={(v) => setPomo({ focusMin: v })} />
+                <NumberField label="Pausa" unit="min" value={pomo.shortBreakMin} onCommit={(v) => setPomo({ shortBreakMin: v })} />
+                <NumberField label="Pausa longa" unit="min" value={pomo.longBreakMin} onCommit={(v) => setPomo({ longBreakMin: v })} />
+                <NumberField label="Focos até a pausa longa" value={pomo.cyclesBeforeLong} onCommit={(v) => setPomo({ cyclesBeforeLong: v })} />
+              </div>
+              <Toggle checked={pomo.sound} onChange={(v) => setPomo({ sound: v })} label="Tocar som no fim de cada fase" />
             </div>
           </Section>
 
@@ -173,6 +189,33 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
     <label className="flex items-center gap-2 text-xs text-ink-muted">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
+    </label>
+  )
+}
+
+/** Number input that saves on blur or Enter, so half-typed values are not persisted (and clamped) mid-edit. */
+function NumberField({ label, unit, value, onCommit }: { label: string; unit?: string; value: number; onCommit: (v: number) => void }): ReactNode {
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => setDraft(String(value)), [value])
+  const commit = (): void => {
+    const v = Number(draft)
+    if (draft.trim() !== '' && Number.isFinite(v) && v !== value) onCommit(v)
+    // A clamped commit may leave `value` unchanged; show the saved value either way.
+    setDraft(String(value))
+  }
+  return (
+    <label className="flex items-center gap-2 text-xs text-ink-muted">
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        className="num h-6 w-14 rounded-[4px] border border-line bg-ground px-1.5 text-ink outline-none focus:border-focus"
+      />
+      {unit && <span className="text-ink-faint">{unit}</span>}
     </label>
   )
 }
