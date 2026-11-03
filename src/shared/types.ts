@@ -286,6 +286,11 @@ export interface IpcApi {
   'preferences:set': (prefs: Preferences) => void
   'notifications:test': () => boolean
 
+  /** Copy a picked image into the profile; returns its file name, or null if cancelled. Throws a user-facing message. */
+  'background:pickFile': () => string | null
+  /** Download an https image into the profile; returns its file name. Throws a user-facing message. */
+  'background:fromUrl': (url: string) => string
+
   'pomodoro:get': () => PomodoroState
   'pomodoro:command': (cmd: PomodoroCommand) => PomodoroState
 

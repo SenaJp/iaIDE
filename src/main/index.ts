@@ -2,12 +2,15 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
+import { pathToFileURL } from 'node:url'
+import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
+import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
+import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { readClaudeConfig } from './services/claudeConfig'
 import { ProjectService, WorktreeService } from './services/git'
 import { HookBridge } from './services/hookBridge'
@@ -26,6 +29,9 @@ let win: BrowserWindow | null = null
 // Dev/test hooks: isolated profile and an optional automation driver (used for screenshots / e2e).
 // The profile folder keeps its original name so renaming the product never orphans existing data.
 app.setPath('userData', process.env.IAIDE_USER_DATA || path.join(app.getPath('appData'), 'iaIDE'))
+
+// Background images reach the renderer only through this scheme, so the CSP never has to allow file: or remote hosts.
+protocol.registerSchemesAsPrivileged([{ scheme: BACKGROUND_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
 function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (win && !win.isDestroyed()) win.webContents.send(event, payload)
@@ -92,6 +98,19 @@ app.whenReady().then(async () => {
   const db = openDb(path.join(userData, 'index.db'))
   const pricing = (): PricingTable => ({ ...DEFAULT_PRICING, ...(kvGet<PricingTable>(db, 'pricing') ?? {}) })
   const prefs = (): Preferences => withDefaults(kvGet<Preferences>(db, 'preferences'))
+
+  const bgDirs = {
+    preset: app.isPackaged
+      ? path.join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'backgrounds')
+      : path.join(app.getAppPath(), 'resources', 'backgrounds'),
+    user: path.join(userData, 'backgrounds')
+  }
+  const userBackgrounds = new UserBackgrounds(bgDirs.user)
+  protocol.handle(BACKGROUND_SCHEME, (req) => {
+    const file = resolveBackgroundPath(req.url, bgDirs)
+    if (!file || !fs.existsSync(file)) return new Response(null, { status: 404 })
+    return net.fetch(pathToFileURL(file).toString())
+  })
 
   const projects = new ProjectService(db)
   const worktrees = new WorktreeService(db, projects)
@@ -304,13 +323,29 @@ app.whenReady().then(async () => {
       return { table, added, changed }
     },
 
-    'preferences:get': () => prefs(),
+    'preferences:get': () => {
+      const p = prefs()
+      return { ...p, background: sanitizeBackground(p.background, (name) => userBackgrounds.exists(name)) }
+    },
     'preferences:set': (p) => {
       kvSet(db, 'preferences', p)
       applyNativeTheme(p.theme)
       pomodoro.settingsChanged()
     },
     'notifications:test': () => notify('IAide', 'As notificações estão funcionando 🎉', !prefs().notifications.sound),
+
+    'background:pickFile': async () => {
+      const r = await dialog.showOpenDialog(win!, {
+        properties: ['openFile'],
+        message: 'Escolha uma imagem de fundo',
+        filters: [{ name: 'Imagens', extensions: IMAGE_EXTENSIONS }]
+      })
+      return r.canceled ? null : userBackgrounds.importFile(r.filePaths[0])
+    },
+    'background:fromUrl': async (url) => {
+      const { bytes, ext } = await downloadImage(url, (u, init) => net.fetch(u, init))
+      return userBackgrounds.save(bytes, ext)
+    },
 
     'pomodoro:get': () => pomodoro.state,
     'pomodoro:command': (cmd) => pomodoro.command(cmd),
