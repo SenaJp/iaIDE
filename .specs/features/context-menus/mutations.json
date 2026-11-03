@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/menus.ts",
+    "old": "enabled: o.terminals > 0",
+    "new": "enabled: o.terminals > 1",
+    "proof": "npx vitest run tests/menus.test.ts -t \"worktree menu enablement\"",
+    "label": "C13 Fechar terminais disabled on a worktree with exactly one terminal"
+  },
+  {
+    "file": "src/shared/menus.ts",
+    "old": "canRename: !!opts.onRename",
+    "new": "canRename: true",
+    "proof": "npx vitest run tests/menus.test.ts -t \"chat menu without rename\"",
+    "label": "C20 session rows and live cards show Renomear (wiring in openChatMenu) (rule moved from sessionMenu.ts to chatMenuFor in src/shared/menus.ts)"
+  },
+  {
+    "file": "src/main/services/menu.ts",
+    "old": "() => setTimeout(() => resolve(null), 0)",
+    "new": "() => resolve(null)",
+    "proof": "npx vitest run tests/menu-template.test.ts -t \"submenu click resolves its id\"",
+    "label": "C27 close callback before the click resolves null instead of the picked id"
+  }
+]

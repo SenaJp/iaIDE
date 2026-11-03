@@ -130,10 +130,10 @@ No iaIDE o botão direito só funciona na aba do terminal (fechar) e na conversa
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| MENU-01 | P1: Conteúdo do terminal | Tasks | Pending |
-| MENU-02 | P1: Projeto e worktree | Tasks | Pending |
-| MENU-03 | P2: Aba de terminal | Tasks | Pending |
-| MENU-04 | P2: Listas | Tasks | Pending |
+| MENU-01 | P1: Conteúdo do terminal | Tasks | Verified |
+| MENU-02 | P1: Projeto e worktree | Tasks | Verified |
+| MENU-03 | P2: Aba de terminal | Tasks | Verified |
+| MENU-04 | P2: Listas | Tasks | Verified |
 
 **Coverage:** 4 total, 4 mapped to tasks, 0 unmapped
 
