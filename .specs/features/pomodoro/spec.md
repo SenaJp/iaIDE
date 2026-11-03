@@ -108,9 +108,9 @@ Sessões longas com o Claude no iaIDE não têm ritmo: o usuário perde a noçã
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| POMO-01 | P1: Ciclo Pomodoro | Tasks | Pending |
-| POMO-02 | P1: Aviso no fim da fase | Tasks | Pending |
-| POMO-03 | P1: Configuração e persistência | Tasks | Pending |
+| POMO-01 | P1: Ciclo Pomodoro | Tasks | Verified |
+| POMO-02 | P1: Aviso no fim da fase | Tasks | Verified |
+| POMO-03 | P1: Configuração e persistência | Tasks | Verified |
 
 **Coverage:** 3 total, 3 mapped to tasks, 0 unmapped
 

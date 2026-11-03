@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/pomodoro.ts",
+    "old": "done >= s.cyclesBeforeLong",
+    "new": "done === s.cyclesBeforeLong",
+    "proof": "npx vitest run tests/pomodoro.test.ts -t \"focus end picks short or long break\"",
+    "label": "C3 long-break condition >= -> === (counter past threshold never gets a long break)"
+  },
+  {
+    "file": "src/shared/pomodoro.ts",
+    "old": "now < st.endsAt",
+    "new": "now <= st.endsAt",
+    "proof": "npx vitest run tests/pomodoro.test.ts -t \"clock end leaves next phase idle\"",
+    "label": "C6 phase end bound shifted by one ms (< -> <=)"
+  },
+  {
+    "file": "src/shared/pomodoro.ts",
+    "old": "if (!s.enabled) return null",
+    "new": "if (false) return null",
+    "proof": "npx vitest run tests/pomodoro.test.ts tests/pomodoro-service.test.ts -t \"disabling resets\"",
+    "label": "C18 widget no longer hidden when pomodoro.enabled is off (rule moved from PomodoroWidget.tsx to pomodoroView)"
+  }
+]
