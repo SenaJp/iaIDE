@@ -5,6 +5,7 @@ import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
 import { Button } from '../../components/ui'
 import { call } from '../../lib/api'
+import { applyBackground } from '../../lib/background'
 import { applyTheme } from '../../lib/theme'
 import { useStore } from '../../store'
 import { PageHeader } from '../config/ConfigPanel'
@@ -15,8 +16,9 @@ export async function savePrefs(next: Preferences): Promise<void> {
   const prev = useStore.getState().prefs
   useStore.getState().setPrefs(next)
   if (next.terminalFontSize !== prev.terminalFontSize) setTerminalFontSize(next.terminalFontSize)
-  if (next.theme !== prev.theme) {
+  if (next.theme !== prev.theme || next.background !== prev.background) {
     applyTheme(themeById(next.theme))
+    applyBackground(next.background, next.theme)
     setTerminalTheme(next.theme)
   }
   await call('preferences:set', next)

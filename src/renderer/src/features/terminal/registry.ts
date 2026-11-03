@@ -2,6 +2,7 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { Terminal } from '@xterm/xterm'
+import { backgroundStyle } from '@shared/backgrounds'
 import { terminalTheme, themeById } from '@shared/themes'
 import { api, call } from '../../lib/api'
 import { useStore } from '../../store'
@@ -14,6 +15,12 @@ interface Entry {
 }
 
 const entries = new Map<string, Entry>()
+
+/** xterm theme for the current preferences; over a background image xterm paints nothing and the term surface shows through. */
+function currentTheme(themeId = useStore.getState().prefs.theme): Record<string, string> {
+  const theme = themeById(themeId)
+  return { ...terminalTheme(theme), background: backgroundStyle(useStore.getState().prefs.background, theme).terminalBackground }
+}
 
 
 export function getTerm(ptyId: string): Entry {
@@ -28,7 +35,8 @@ export function getTerm(ptyId: string): Entry {
     allowProposedApi: true,
     scrollback: 20000,
     macOptionIsMeta: true,
-    theme: terminalTheme(themeById(useStore.getState().prefs.theme))
+    allowTransparency: true,
+    theme: currentTheme()
   })
   const fit = new FitAddon()
   term.loadAddon(fit)
@@ -57,7 +65,7 @@ export function getTerm(ptyId: string): Entry {
 
 /** Recolor every open terminal. */
 export function setTerminalTheme(themeId: string): void {
-  const theme = terminalTheme(themeById(themeId))
+  const theme = currentTheme(themeId)
   for (const e of entries.values()) e.term.options.theme = theme
 }
 

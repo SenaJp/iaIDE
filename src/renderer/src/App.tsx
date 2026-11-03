@@ -11,6 +11,7 @@ import { closeTerminals } from './features/terminal/actions'
 import { clearScrollback, setTerminalTheme, startPtyStream } from './features/terminal/registry'
 import { WorktreeView } from './features/worktree/WorktreeView'
 import { api, call } from './lib/api'
+import { applyBackground } from './lib/background'
 import { applyTheme } from './lib/theme'
 import { findWorktree, useStore } from './store'
 
@@ -24,6 +25,7 @@ export function App(): ReactNode {
     call('preferences:get').then((p) => {
       useStore.getState().setPrefs(p)
       applyTheme(themeById(p.theme))
+      applyBackground(p.background, p.theme)
       setTerminalTheme(p.theme)
     })
     call('live:list').then((list) => list.forEach((l) => useStore.getState().setLive(l)))
@@ -65,14 +67,17 @@ export function App(): ReactNode {
   else main = <Overview />
 
   return (
-    <Group orientation="horizontal" className="h-full">
-      <Panel defaultSize={264} minSize={210} maxSize={420}>
-        <Sidebar />
-      </Panel>
-      <Separator className="w-px bg-line hover:bg-focus" />
-      <Panel minSize={600}>
-        <main className="h-full min-w-0 bg-ground">{main}</main>
-      </Panel>
-    </Group>
+    <>
+      <div className="bg-layer" aria-hidden />
+      <Group orientation="horizontal" className="relative z-[1] h-full">
+        <Panel defaultSize={264} minSize={210} maxSize={420}>
+          <Sidebar />
+        </Panel>
+        <Separator className="w-px bg-line hover:bg-focus" />
+        <Panel minSize={600}>
+          <main className="h-full min-w-0 bg-ground">{main}</main>
+        </Panel>
+      </Group>
+    </>
   )
 }

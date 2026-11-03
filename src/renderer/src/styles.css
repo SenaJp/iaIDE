@@ -162,3 +162,33 @@ body {
   border: 1px solid var(--color-line);
   padding: 2px 6px;
 }
+
+/* Background image (Preferências › Fundo). src/renderer/src/lib/background.ts sets data-bg and the --bg-* vars. */
+.bg-layer {
+  display: none;
+}
+:root[data-bg='on'] body {
+  background: #000;
+}
+:root[data-bg='on'] .bg-layer {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg-layer::before {
+  content: '';
+  position: absolute;
+  /* Overscan so the blur never shows soft edges. */
+  inset: calc(var(--bg-blur, 0px) * -2);
+  background: var(--bg-image) center / cover no-repeat;
+  filter: blur(var(--bg-blur, 0px));
+}
+.bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / var(--bg-dim, 0));
+}
