@@ -192,3 +192,7 @@ body {
   inset: 0;
   background: rgb(0 0 0 / var(--bg-dim, 0));
 }
+/* xterm.css paints the viewport solid black; over an image the translucent term surface must show through. */
+:root[data-bg='on'] .xterm .xterm-viewport {
+  background-color: transparent;
+}

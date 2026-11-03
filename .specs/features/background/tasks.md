@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-que-tenha-a-eager-rain.md` (Feature 2)
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-03 - user: "User has approved your plan." (plan-mode approval; the plan lists these tasks)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -149,7 +149,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: preset visible behind sidebar and terminal; reopen keeps it with no flash
+- [x] Walk: preset visible behind sidebar and terminal; reopen keeps it with no flash
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -167,7 +167,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: preset, file, https link, http link error, sliders, remove
+- [x] Walk: preset, file, https link, http link error, sliders, remove
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -231,6 +231,9 @@ Proof: `npx vitest run tests/backgrounds.test.ts -t "no background keeps solid t
 **C18** - Missing user file or unknown preset id → no background (edge cases)
 Proof: `npx vitest run tests/backgrounds.test.ts -t "sanitize"`
 
+**C20** - With a background, the terminal viewport is transparent so the image shows through the term surface (BG-01, AC 2)
+Proof: walk - worktree view › Abrir shell with a preset active: `.xterm-viewport` computes `rgba(0, 0, 0, 0)` and the photo shows behind the prompt
+
 **C19** - Protocol refuses traversal, separators, bad extensions and unknown hosts (edge cases)
 Proof: `npx vitest run tests/backgrounds-service.test.ts -t "resolveBackgroundPath"`
 
@@ -240,4 +243,4 @@ Proof: `npx vitest run tests/backgrounds-service.test.ts -t "resolveBackgroundPa
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-11-03, built app with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script. P1 preset: Preferências › Fundo › "Via Láctea" → `<html data-bg="on">`, `--bg-image: url("iaide-bg://preset/via-lactea.jpg")`, ground `color-mix(in srgb, #141a21 80%, transparent)`; photo visible behind sidebar and page. Relaunch with "Nebulosa" saved → at `did-finish-load`, before preferences arrive, `data-bg="on"` and the nebulosa URL are already set. P1 own image: link `http://example.com/a.jpg` → "Use um link https://"; `https://example.com/` → "O link não aponta para uma imagem png, jpg, webp ou gif"; an Unsplash https JPEG → tile "Sua imagem" appears and the window shows `iaide-bg://user/bg-….jpg`. "Escolher arquivo…" opens the native dialog, which the driver cannot drive (covered by `imports a picked file`). P1 ajustes: Escurecer 80 → `--bg-dim: 0.8`; Desfoque 12 → `--bg-blur: 12px`; Opacidade 40 → tokens at 40%. Terminal: project added through IPC, worktree view › "Abrir shell" → viewport was opaque black (xterm.css `#000`); fixed in `fix(background): let the image show through the terminal`, rerun shows `rgba(0, 0, 0, 0)` and the photo behind the prompt. "Remover fundo" → no `data-bg`, ground `#141a21`.
