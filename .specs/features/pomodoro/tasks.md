@@ -210,7 +210,7 @@ Proof: `npx vitest run tests/pomodoro-service.test.ts -t "restores saved state"`
 Proof: `npx vitest run tests/pomodoro-service.test.ts -t "overdue phase completes silently"`
 
 **C18** - Disabling resets the timer; widget hidden (POMO-03, AC 6)
-Proof: `npx vitest run tests/pomodoro-service.test.ts -t "disabling resets"`
+Proof: `npx vitest run tests/pomodoro.test.ts tests/pomodoro-service.test.ts -t "disabling resets"`
 
 **C21** - With Pomodoro off the sidebar shows no widget; turning it on shows "Foco" idle (POMO-03, AC 6)
 Proof: walk - Preferências › Pomodoro › uncheck "Mostrar o Pomodoro na barra lateral": widget gone; check it: "01:00 Foco" idle

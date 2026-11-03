@@ -24,9 +24,9 @@ export function PomodoroWidget(): ReactNode {
     return () => clearInterval(id)
   }, [running])
 
-  if (!settings?.enabled || !state) return null
   // Read the clock at render time: a just-started phase must not show a stale `now`.
-  const v = pomodoroView(state, settings, Date.now())
+  const v = settings && state ? pomodoroView(state, settings, Date.now()) : null
+  if (!v || !state) return null
   const send = (cmd: PomodoroCommand): void => {
     call('pomodoro:command', cmd).then(setState)
   }

@@ -107,6 +107,11 @@ describe('pomodoro state machine', () => {
     expect(applyCommand(running, 'start', s, T0 + MIN)).toEqual(running)
   })
 
+  it('disabling resets and hides the widget view', () => {
+    expect(pomodoroView(initialPomodoro(), { ...s, enabled: false }, T0)).toBeNull()
+    expect(pomodoroView(initialPomodoro(), s, T0)).not.toBeNull()
+  })
+
   it('idle view follows settings', () => {
     expect(pomodoroView(initialPomodoro(), { ...s, focusMin: 10 }, T0)).toMatchObject({ label: 'Foco', clock: '10:00', status: 'idle' })
   })

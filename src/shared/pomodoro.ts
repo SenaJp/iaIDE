@@ -103,11 +103,13 @@ export function formatClock(ms: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** What the sidebar widget shows; null = hidden (Pomodoro turned off). */
 export function pomodoroView(
   st: PomodoroState,
   s: PomodoroSettings,
   now: number
-): { label: string; clock: string; status: PomodoroStatus; completedFocus: number; cycles: number } {
+): { label: string; clock: string; status: PomodoroStatus; completedFocus: number; cycles: number } | null {
+  if (!s.enabled) return null
   return {
     label: PHASE_LABEL[st.phase],
     clock: formatClock(remainingMs(st, s, now)),
