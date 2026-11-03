@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/backgrounds.ts",
+    "old": "u.hostname === 'user' ? dirs.user : null",
+    "new": "u.hostname === 'user' ? dirs.user : dirs.user",
+    "proof": "npx vitest run tests/backgrounds-service.test.ts -t \"resolveBackgroundPath\"",
+    "label": "C19 unknown iaide-bg host served from the user folder"
+  },
+  {
+    "file": "src/main/services/backgrounds.ts",
+    "old": "if (timedOut) throw new Error(ERR.timeout)",
+    "new": "if (false) throw new Error(ERR.timeout)",
+    "proof": "npx vitest run tests/backgrounds-service.test.ts -t \"timeout\"",
+    "label": "C11 body-read stall past 15 s no longer reports the timeout message"
+  },
+  {
+    "file": "src/shared/preferences.ts",
+    "old": "repaint: next.theme !== prev.theme || next.background !== prev.background",
+    "new": "repaint: next.theme !== prev.theme",
+    "proof": "npx vitest run tests/backgrounds.test.ts -t \"preset url and merge\"",
+    "label": "C2 choosing a preset saves but is not painted until restart (rule moved from PreferencesView.savePrefs to prefsEffects)"
+  }
+]

@@ -109,9 +109,9 @@ O iaIDE só tem fundos de cor sólida. O usuário quer personalizar o ambiente c
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| BG-01 | P1: Escolher um preset | Tasks | Pending |
-| BG-02 | P1: Imagem própria | Tasks | Pending |
-| BG-03 | P1: Ajustes de legibilidade | Tasks | Pending |
+| BG-01 | P1: Escolher um preset | Tasks | Verified |
+| BG-02 | P1: Imagem própria | Tasks | Verified |
+| BG-03 | P1: Ajustes de legibilidade | Tasks | Verified |
 
 **Coverage:** 3 total, 3 mapped to tasks, 0 unmapped
 
