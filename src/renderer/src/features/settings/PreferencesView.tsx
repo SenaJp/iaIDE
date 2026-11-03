@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { BACKGROUND_PRESETS, clampBackground, presetUrl, userImageUrl } from '@shared/backgrounds'
 import { clampSettings } from '@shared/pomodoro'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
 import { Button } from '../../components/ui'
-import { call } from '../../lib/api'
+import { call, errorText } from '../../lib/api'
 import { applyBackground } from '../../lib/background'
 import { applyTheme } from '../../lib/theme'
 import { useStore } from '../../store'
@@ -48,6 +49,8 @@ export function PreferencesView(): ReactNode {
               ))}
             </div>
           </Section>
+
+          <BackgroundSection prefs={prefs} />
 
           <Section title="Notificações">
             <Toggle checked={n.enabled} onChange={(v) => setN({ enabled: v })} label="Ativar notificações do sistema" />
@@ -218,6 +221,143 @@ function NumberField({ label, unit, value, onCommit }: { label: string; unit?: s
         className="num h-6 w-14 rounded-[4px] border border-line bg-ground px-1.5 text-ink outline-none focus:border-focus"
       />
       {unit && <span className="text-ink-faint">{unit}</span>}
+    </label>
+  )
+}
+
+function BackgroundSection({ prefs }: { prefs: Preferences }): ReactNode {
+  const bg = prefs.background
+  const [link, setLink] = useState('')
+  const [busy, setBusy] = useState<'file' | 'link' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const setBg = (patch: Partial<Preferences['background']>): void => void savePrefs({ ...prefs, background: clampBackground({ ...bg, ...patch }) })
+
+  async function own(kind: 'file' | 'link'): Promise<void> {
+    setError(null)
+    setBusy(kind)
+    try {
+      const name = kind === 'file' ? await call('background:pickFile') : await call('background:fromUrl', link)
+      if (name) {
+        setBg({ kind: 'user', userFile: name })
+        if (kind === 'link') setLink('')
+      }
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const off = bg.kind === 'none'
+  return (
+    <Section title="Fundo">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
+        <BgTile label="Nenhum" active={off} onSelect={() => setBg({ kind: 'none' })} />
+        {bg.userFile && (
+          <BgTile label="Sua imagem" image={userImageUrl(bg.userFile)} active={bg.kind === 'user'} onSelect={() => setBg({ kind: 'user' })} />
+        )}
+        {BACKGROUND_PRESETS.map((p) => (
+          <BgTile
+            key={p.id}
+            label={p.title}
+            image={presetUrl(p.id, true)}
+            credit={{ text: p.credit, url: p.source }}
+            active={bg.kind === 'preset' && bg.preset === p.id}
+            onSelect={() => setBg({ kind: 'preset', preset: p.id })}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={busy !== null} onClick={() => void own('file')}>
+          {busy === 'file' ? 'Copiando…' : 'Escolher arquivo…'}
+        </Button>
+        <form
+          className="flex min-w-[280px] flex-1 items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (link.trim()) void own('link')
+          }}
+        >
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://… link de uma imagem"
+            aria-label="Link da imagem de fundo"
+            className="h-6 min-w-0 flex-1 rounded-[4px] border border-line bg-ground px-2 text-xs text-ink outline-none select-text focus:border-focus"
+          />
+          <Button size="sm" type="submit" disabled={busy !== null || !link.trim()}>
+            {busy === 'link' ? 'Baixando…' : 'Usar link'}
+          </Button>
+        </form>
+        {!off && (
+          <Button size="sm" variant="ghost" onClick={() => setBg({ kind: 'none' })}>
+            Remover fundo
+          </Button>
+        )}
+      </div>
+      {error && <p className="text-2xs text-err selectable">{error}</p>}
+      <div className={off ? 'pointer-events-none flex flex-col gap-2 opacity-40' : 'flex flex-col gap-2'}>
+        <Slider label="Escurecer" unit="%" min={0} max={80} value={bg.dim} onChange={(v) => setBg({ dim: v })} />
+        <Slider label="Desfoque" unit="px" min={0} max={20} value={bg.blur} onChange={(v) => setBg({ blur: v })} />
+        <Slider label="Opacidade dos painéis" unit="%" min={40} max={100} value={bg.panelOpacity} onChange={(v) => setBg({ panelOpacity: v })} />
+      </div>
+    </Section>
+  )
+}
+
+function BgTile({
+  label,
+  image,
+  credit,
+  active,
+  onSelect
+}: {
+  label: string
+  image?: string
+  credit?: { text: string; url: string }
+  active: boolean
+  onSelect: () => void
+}): ReactNode {
+  return (
+    <div className={'flex flex-col gap-1 rounded-[7px] p-1.5 ' + (active ? 'bg-raised ring-2 ring-focus' : 'hover:bg-raised/60')}>
+      <button onClick={onSelect} aria-pressed={active} aria-label={`Fundo: ${label}`} className="block overflow-hidden rounded-[4px]">
+        {image ? (
+          <img src={image} alt="" draggable={false} className="block h-[72px] w-full object-cover" />
+        ) : (
+          <span className="flex h-[72px] items-center justify-center bg-ground text-2xs text-ink-faint shadow-[inset_0_0_0_1px_var(--color-line)]">
+            cor do tema
+          </span>
+        )}
+      </button>
+      <span className="flex items-baseline justify-between gap-1 px-0.5">
+        <span className={'truncate text-xs ' + (active ? 'font-medium text-ink' : 'text-ink-muted')}>{label}</span>
+        {credit && (
+          <button className="shrink-0 text-2xs text-ink-faint hover:text-ink hover:underline" onClick={() => call('shell:openUrl', credit.url)}>
+            {credit.text}
+          </button>
+        )}
+      </span>
+    </div>
+  )
+}
+
+function Slider({ label, unit, min, max, value, onChange }: { label: string; unit: string; min: number; max: number; value: number; onChange: (v: number) => void }): ReactNode {
+  return (
+    <label className="flex items-center gap-3 text-xs text-ink-muted">
+      <span className="w-40">{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-48 accent-[var(--color-focus)]"
+      />
+      <span className="num w-12 font-mono text-ink">
+        {value}
+        {unit}
+      </span>
     </label>
   )
 }

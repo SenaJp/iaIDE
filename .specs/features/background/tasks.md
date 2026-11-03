@@ -168,7 +168,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 **Done when**:
 
 - [ ] Walk: preset, file, https link, http link error, sliders, remove
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
