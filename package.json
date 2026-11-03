@@ -1,6 +1,6 @@
 {
   "name": "iaide",
-  "productName": "iaIDE",
+  "productName": "IAide",
   "version": "0.1.0",
   "description": "Desktop cockpit for running Claude Code across projects and git worktrees, with token, subagent, decision and MCP observability.",
   "license": "MIT",
@@ -10,13 +10,14 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "electron-vite dev --watch",
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "dist": "npm run build && electron-builder",
-    "postinstall": "node scripts/fix-node-pty.mjs"
+    "postinstall": "node scripts/fix-node-pty.mjs && node scripts/brand-dev-electron.mjs",
+    "brand:dev": "node scripts/brand-dev-electron.mjs"
   },
   "dependencies": {
     "node-pty": "^1.1.0"

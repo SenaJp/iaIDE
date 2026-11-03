@@ -72,7 +72,13 @@ export class ProjectService {
 
   list(): Project[] {
     return (this.db.prepare('SELECT * FROM projects ORDER BY name COLLATE NOCASE').all() as Record<string, unknown>[]).map(
-      (r) => ({ id: r.id as string, name: r.name as string, repoPath: r.repo_path as string, createdAt: r.created_at as number })
+      (r) => ({
+        id: r.id as string,
+        name: r.name as string,
+        repoPath: r.repo_path as string,
+        createdAt: r.created_at as number,
+        color: (r.color as string | null) ?? null
+      })
     )
   }
 
@@ -89,9 +95,14 @@ export class ProjectService {
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now() }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
+  }
+
+  setColor(id: string, color: string | null): void {
+    if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Cor inválida: ${color}`)
+    this.db.prepare('UPDATE projects SET color = ? WHERE id = ?').run(color, id)
   }
 
   remove(id: string): void {
@@ -117,10 +128,11 @@ export class WorktreeService {
     const p = this.projects.get(projectId)
     const items = parseWorktreePorcelain(await git(p.repoPath, ['worktree', 'list', '--porcelain']))
     const meta = new Map(
-      (this.db.prepare('SELECT path, title, created_at FROM worktree_meta WHERE project_id = ?').all(projectId) as {
+      (this.db.prepare('SELECT path, title, created_at, ephemeral FROM worktree_meta WHERE project_id = ?').all(projectId) as {
         path: string
         title: string
         created_at: number
+        ephemeral: number
       }[]).map((m) => [m.path, m])
     )
     const list = items
@@ -135,33 +147,74 @@ export class WorktreeService {
           title: m?.title ?? (i === 0 ? (w.branch ?? 'main') : (w.branch ?? path.basename(w.path))),
           isMain: i === 0,
           locked: w.locked,
-          createdAt: m?.created_at ?? null
+          createdAt: m?.created_at ?? null,
+          ephemeral: i > 0 && m?.ephemeral === 1
         }
       })
     this.known.set(projectId, list)
     return list
   }
 
-  async create(projectId: string, title: string, baseRef?: string): Promise<Worktree> {
+  /**
+   * New demand. `isolated` creates an ephemeral worktree folder (cleaned up by `sweep` once done);
+   * otherwise the branch is checked out in the main repo, so no folder is created at all.
+   */
+  async create(projectId: string, title: string, baseRef: string | undefined, isolated: boolean): Promise<Worktree> {
     const p = this.projects.get(projectId)
     const branch = slugify(title)
-    const dir = path.join(this.worktreesRoot(p), branch.replace(/\//g, '-'))
-    if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)
-    fs.mkdirSync(path.dirname(dir), { recursive: true })
+    if (baseRef?.startsWith('-')) throw new Error(`Ref inválida: ${baseRef}`)
     const branchExists = await git(p.repoPath, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])
       .then(() => true)
       .catch(() => false)
+    if (!isolated) {
+      const s = await this.status(p.repoPath)
+      if (s.dirty > 0) throw new Error(`O repositório principal tem ${s.dirty} arquivo(s) alterados sem commit. Faça commit/stash antes ou use uma worktree isolada.`)
+      await git(p.repoPath, branchExists ? ['checkout', branch] : ['checkout', '-b', branch, ...(baseRef ? [baseRef] : [])])
+      return (await this.list(projectId))[0]
+    }
+    const dir = path.join(this.worktreesRoot(p), branch.replace(/\//g, '-'))
+    if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)
+    fs.mkdirSync(path.dirname(dir), { recursive: true })
     const args = branchExists
       ? ['worktree', 'add', dir, branch]
       : ['worktree', 'add', '-b', branch, dir, ...(baseRef ? [baseRef] : [])]
     await git(p.repoPath, args)
     this.db
-      .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at) VALUES(?,?,?,?)')
+      .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
       .run(dir, projectId, title, Date.now())
     const all = await this.list(projectId)
     const wt = all.find((w) => w.path === dir || fs.realpathSync(w.path) === fs.realpathSync(dir))
     if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
     return wt
+  }
+
+  /**
+   * Remove ephemeral worktrees that are finished: no uncommitted changes and no terminal open in them.
+   * Commits stay safe on the branch. `only` limits the check to the worktree containing that path.
+   * Returns the removed paths per project.
+   */
+  async sweep(busy: (wtPath: string) => boolean, only?: string): Promise<Map<string, string[]>> {
+    const removed = new Map<string, string[]>()
+    for (const p of this.projects.list()) {
+      const list = await this.list(p.id).catch(() => [] as Worktree[])
+      const done = list.filter((x) => x.ephemeral && !busy(x.path) && (!only || only === x.path || only.startsWith(x.path + '/')))
+      for (const w of done) {
+        const s = await this.status(w.path).catch(() => null)
+        if (!s || s.dirty > 0) continue
+        // Without --force git refuses anyway if something changed in the meantime.
+        const ok = await git(p.repoPath, ['worktree', 'remove', w.path])
+          .then(() => true)
+          .catch((e) => {
+            console.error('[worktrees] limpeza falhou', w.path, e)
+            return false
+          })
+        if (!ok) continue
+        this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(w.path)
+        removed.set(p.id, [...(removed.get(p.id) ?? []), w.path])
+      }
+      if (removed.has(p.id)) await this.list(p.id).catch(() => undefined)
+    }
+    return removed
   }
 
   async remove(wtPath: string, force: boolean): Promise<void> {

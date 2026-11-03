@@ -5,6 +5,8 @@ export interface Project {
   name: string
   repoPath: string
   createdAt: number
+  /** Hex color marking the project in the sidebar; null = none. */
+  color: string | null
 }
 
 export interface Worktree {
@@ -17,6 +19,8 @@ export interface Worktree {
   isMain: boolean
   locked: boolean
   createdAt: number | null
+  /** Folder is removed automatically once clean and without open terminals (the branch stays). */
+  ephemeral: boolean
 }
 
 export interface WorktreeStatus {
@@ -48,6 +52,8 @@ export interface SessionSummary extends TokenTotals {
   /** Cost reported by the CLI itself (`cost-state` line), when present. */
   cliCostUsd: number | null
   prUrl: string | null
+  /** When the user pinned this chat in the sidebar; null = not pinned. */
+  pinnedAt: number | null
 }
 
 export type TimelineKind = 'user' | 'assistant' | 'thinking' | 'tool_use' | 'tool_result' | 'system'
@@ -166,6 +172,35 @@ export interface ModelPrice {
 
 export type PricingTable = Record<string, ModelPrice>
 
+export interface PricingUpdate {
+  table: PricingTable
+  added: string[]
+  changed: string[]
+}
+
+/** User profile preferences, persisted in the kv table and applied live. */
+export interface Preferences {
+  notifications: {
+    enabled: boolean
+    /** Claude asks for permission or input (hook `Notification`). */
+    onAttention: boolean
+    /** Claude finished its turn (hook `Stop`). */
+    onStop: boolean
+    sound: boolean
+    /** Also notify while the iaIDE window is focused. */
+    whenFocused: boolean
+  }
+  /** Id from src/shared/themes.ts. */
+  theme: string
+  terminalFontSize: number
+  /** Default for "Abrir o Claude na worktree ao criar" in the new-demand dialog. */
+  openClaudeOnCreate: boolean
+  /** Right-hand inspector (conversations, usage, ...) in the worktree view. */
+  showInspector: boolean
+}
+
+export type MenuItem = { id: string; label: string; enabled?: boolean } | { separator: true }
+
 export type PtyMode = 'new' | 'resume' | 'shell'
 
 export interface PtySpawnRequest {
@@ -196,16 +231,20 @@ export interface IpcApi {
   'projects:list': () => Project[]
   'projects:add': (repoPath: string) => Project
   'projects:remove': (id: string) => void
+  'projects:setColor': (id: string, color: string | null) => void
   'dialog:pickFolder': () => string | null
 
   'worktrees:list': (projectId: string) => Worktree[]
-  'worktrees:create': (projectId: string, title: string, baseRef?: string) => Worktree
+  /** `isolated` = a new worktree folder (ephemeral); otherwise a new branch checked out in the main repo. */
+  'worktrees:create': (projectId: string, title: string, baseRef: string | undefined, isolated: boolean) => Worktree
   'worktrees:remove': (path: string, force: boolean) => void
   'worktrees:status': (path: string) => WorktreeStatus
   'worktrees:refs': (projectId: string) => string[]
 
   'shell:open': (path: string, app: 'finder' | 'vscode' | 'cursor') => void
   'shell:openUrl': (url: string) => void
+  /** Show a native context menu at the cursor; resolves with the clicked item's id, or null if dismissed. */
+  'menu:popup': (items: MenuItem[]) => string | null
 
   'pty:spawn': (req: PtySpawnRequest) => PtyInfo
   'pty:write': (ptyId: string, data: string) => void
@@ -213,10 +252,17 @@ export interface IpcApi {
   'pty:kill': (ptyId: string) => void
   'pty:list': () => PtyInfo[]
 
-  'sessions:list': (filter: { worktreePath?: string; projectId?: string; limit?: number }) => SessionSummary[]
+  'sessions:list': (filter: { worktreePath?: string; projectId?: string; limit?: number; pinnedFirst?: boolean }) => SessionSummary[]
   'sessions:get': (sessionId: string) => SessionSummary | null
   'sessions:timeline': (sessionId: string, agentId?: string) => TimelineItem[]
   'sessions:subagents': (sessionId: string) => SubagentSummary[]
+  'sessions:pin': (sessionId: string, pinned: boolean) => void
+  'sessions:rename': (sessionId: string, title: string | null) => void
+  /** Asks for confirmation, ends its terminals and moves the transcript to the Trash. False = cancelled. */
+  'sessions:delete': (sessionId: string) => boolean
+  /** Trash every chat of a worktree (after a native confirm); returns the deleted session ids, [] if cancelled. */
+  'sessions:deleteAll': (worktreePath: string) => string[]
+  'sessions:reveal': (sessionId: string) => void
 
   'usage:query': (q: UsageQuery) => UsageRow[]
 
@@ -229,6 +275,12 @@ export interface IpcApi {
 
   'pricing:get': () => PricingTable
   'pricing:set': (table: PricingTable) => void
+  /** Download current prices, merge them into the saved table and reprice history. */
+  'pricing:update': () => PricingUpdate
+
+  'preferences:get': () => Preferences
+  'preferences:set': (prefs: Preferences) => void
+  'notifications:test': () => boolean
 
   'index:status': () => IndexStatus
   'index:rebuild': () => void
@@ -240,9 +292,13 @@ export interface IpcApi {
 export interface IpcEvents {
   'pty:data': { ptyId: string; data: string }
   'pty:exit': { ptyId: string; exitCode: number }
+  /** The claude inside a PTY switched sessions; `fresh` = started a new chat via /clear. */
+  'pty:session': { ptyId: string; sessionId: string; fresh: boolean }
   'index:changed': { sessionIds: string[] }
   'index:status': IndexStatus
   'live:status': LiveStatus
+  /** Worktrees of a project changed outside a renderer request (e.g. an ephemeral one was cleaned up). */
+  'worktrees:changed': { projectId: string; removed: string[] }
 }
 
 export type IpcChannel = keyof IpcApi

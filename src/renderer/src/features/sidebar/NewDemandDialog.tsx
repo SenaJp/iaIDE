@@ -11,7 +11,8 @@ import { reloadProjects } from './Sidebar'
 export function NewDemandDialog({ project, onClose }: { project: Project; onClose: () => void }): ReactNode {
   const [title, setTitle] = useState('')
   const [base, setBase] = useState('')
-  const [startClaude, setStartClaude] = useState(true)
+  const [startClaude, setStartClaude] = useState(() => useStore.getState().prefs.openClaudeOnCreate)
+  const [isolated, setIsolated] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const refs = useQuery(() => call('worktrees:refs', project.id), [project.id])
@@ -23,7 +24,7 @@ export function NewDemandDialog({ project, onClose }: { project: Project; onClos
     setBusy(true)
     setError(null)
     try {
-      const wt = await call('worktrees:create', project.id, title.trim(), base || undefined)
+      const wt = await call('worktrees:create', project.id, title.trim(), base.trim() || undefined, isolated)
       await reloadProjects()
       useStore.getState().setView({ kind: 'worktree', path: wt.path })
       if (startClaude) await openTerminal(wt.path, 'new')
@@ -61,27 +62,55 @@ export function NewDemandDialog({ project, onClose }: { project: Project; onClos
           label="O que vai ser feito"
           hint={
             slug ? (
-              <>
-                Branch <span className="font-mono text-ink-muted">{slug}</span> em{' '}
-                <span className="font-mono">{homePath(`${parent}/.iaide-worktrees/${project.name}/${slug.replace(/\//g, '-')}`)}</span>
-              </>
+              isolated ? (
+                <>
+                  Branch <span className="font-mono text-ink-muted">{slug}</span> em{' '}
+                  <span className="font-mono">{homePath(`${parent}/.iaide-worktrees/${project.name}/${slug.replace(/\//g, '-')}`)}</span>
+                </>
+              ) : (
+                <>
+                  Branch <span className="font-mono text-ink-muted">{slug}</span> no próprio repositório (checkout, sem pasta nova)
+                </>
+              )
             ) : (
-              'Vira o nome da branch e da pasta da worktree.'
+              'Vira o nome da branch.'
             )
           }
         >
           <input autoFocus className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Corrigir cálculo de frete" />
         </Field>
-        <Field label="Partir de">
-          <select className={inputClass} value={base} onChange={(e) => setBase(e.target.value)}>
-            <option value="">HEAD atual do repositório</option>
+        <Field
+          label="Partir de"
+          hint={
+            base.trim() && refs.data && !refs.data.includes(base.trim())
+              ? 'Ref não listada — o git tenta resolver (tag, SHA…).'
+              : 'Digite para filtrar. Vazio parte do HEAD atual.'
+          }
+        >
+          <input
+            className={`${inputClass} font-mono`}
+            list="new-demand-refs"
+            value={base}
+            onChange={(e) => setBase(e.target.value)}
+            placeholder="HEAD atual do repositório"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <datalist id="new-demand-refs">
             {(refs.data ?? []).map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
+              <option key={r} value={r} />
             ))}
-          </select>
+          </datalist>
         </Field>
+        <label className="mb-2 flex items-start gap-2 text-xs text-ink-muted">
+          <input type="checkbox" className="mt-0.5" checked={isolated} onChange={(e) => setIsolated(e.target.checked)} />
+          <span>
+            Worktree isolada, para trabalhar em paralelo
+            <span className="block text-2xs text-ink-faint">
+              Cria uma pasta temporária, apagada sozinha quando tudo estiver commitado e os terminais dela forem fechados. A branch fica.
+            </span>
+          </span>
+        </label>
         <label className="flex items-center gap-2 text-xs text-ink-muted">
           <input type="checkbox" checked={startClaude} onChange={(e) => setStartClaude(e.target.checked)} />
           Abrir o Claude na worktree ao criar

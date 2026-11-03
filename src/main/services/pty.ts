@@ -64,7 +64,7 @@ export class PtyService {
     private settingsFile: () => string | null,
     private emit: {
       data: (ptyId: string, data: string) => void
-      exit: (ptyId: string, exitCode: number) => void
+      exit: (ptyId: string, exitCode: number, cwd: string) => void
     }
   ) {
     ensureSpawnHelper()
@@ -104,7 +104,7 @@ export class PtyService {
     proc.onData((d) => this.emit.data(ptyId, d))
     proc.onExit(({ exitCode }) => {
       this.ptys.delete(ptyId)
-      this.emit.exit(ptyId, exitCode)
+      this.emit.exit(ptyId, exitCode, req.cwd)
     })
     return info
   }
@@ -126,6 +126,14 @@ export class PtyService {
 
   kill(ptyId: string): void {
     this.ptys.get(ptyId)?.proc.kill()
+  }
+
+  /** Kill every terminal running this claude session; resolves once they exited (or after a timeout). */
+  killSession(sessionId: string, timeoutMs = 3000): Promise<void> {
+    const entries = [...this.ptys.values()].filter((e) => e.info.sessionId === sessionId)
+    const exited = entries.map((e) => new Promise<void>((resolve) => e.proc.onExit(() => resolve())))
+    for (const e of entries) e.proc.kill()
+    return Promise.race([Promise.all(exited).then(() => undefined), new Promise<void>((r) => setTimeout(r, timeoutMs))])
   }
 
   /** Track session switches (e.g. /clear) reported by hooks. */

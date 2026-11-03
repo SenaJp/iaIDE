@@ -130,6 +130,18 @@ export function cleanUserText(text: string): string {
     .trim()
 }
 
+/** A slash command as `cleanUserText` renders it (`/clear`, `/review 42`); a path like `/Users/x` is not one. */
+export function isSlashCommand(text: string): boolean {
+  return /^\/[\w:-]+(\s|$)/.test(text)
+}
+
+/** Keep the first real prompt as fallback title; a slash command (e.g. the `/clear` opening a fresh chat) only until one arrives. */
+export function preferPrompt(current: string | null | undefined, next: string | null | undefined): string | null {
+  if (!next) return current ?? null
+  if (!current || (isSlashCommand(current) && !isSlashCommand(next))) return next
+  return current
+}
+
 export function userPromptText(d: Json): string | null {
   if (d?.type !== 'user' || d.isMeta || d.isCompactSummary || d.isVisibleInTranscriptOnly) return null
   const c = d.message?.content

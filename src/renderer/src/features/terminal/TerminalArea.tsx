@@ -6,8 +6,8 @@ import type { PtyInfo } from '@shared/types'
 import { Button, Empty, IconButton, stateColor } from '../../components/ui'
 import { call } from '../../lib/api'
 import { useStore } from '../../store'
-import { openTerminal } from './actions'
-import { attachTerm, disposeTerm } from './registry'
+import { closeTerminals, openTerminal } from './actions'
+import { attachTerm } from './registry'
 
 export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
   const terminals = useStore(useShallow((s) => s.terminals.filter((t) => t.cwd === cwd)))
@@ -16,11 +16,17 @@ export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
   const active = terminals.find((t) => t.ptyId === activeId) ?? terminals[terminals.length - 1] ?? null
 
   return (
-    <div className="flex h-full flex-col bg-[#11161c]">
+    <div className="flex h-full flex-col bg-term">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line bg-panel px-2">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-          {terminals.map((t) => (
-            <TerminalTab key={t.ptyId} t={t} active={t.ptyId === active?.ptyId} onSelect={() => setActive(cwd, t.ptyId)} />
+          {terminals.map((t, i) => (
+            <TerminalTab
+              key={t.ptyId}
+              t={t}
+              active={t.ptyId === active?.ptyId}
+              onSelect={() => setActive(cwd, t.ptyId)}
+              onContextMenu={() => void tabMenu(terminals, i)}
+            />
           ))}
         </div>
         <Button size="sm" variant="ghost" onClick={() => openTerminal(cwd, 'new')}>
@@ -55,13 +61,44 @@ export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
   )
 }
 
-function TerminalTab({ t, active, onSelect }: { t: PtyInfo; active: boolean; onSelect: () => void }): ReactNode {
+/** Right-click on a tab: close it, the others, everything to its left/right, or all. */
+async function tabMenu(terminals: PtyInfo[], index: number): Promise<void> {
+  const ids = terminals.map((t) => t.ptyId)
+  const left = ids.slice(0, index)
+  const right = ids.slice(index + 1)
+  const choice = await call('menu:popup', [
+    { id: 'this', label: 'Fechar' },
+    { id: 'others', label: 'Fechar os outros', enabled: ids.length > 1 },
+    { separator: true },
+    { id: 'left', label: 'Fechar os da esquerda', enabled: left.length > 0 },
+    { id: 'right', label: 'Fechar os da direita', enabled: right.length > 0 },
+    { separator: true },
+    { id: 'all', label: 'Fechar todos' }
+  ])
+  const targets = { this: [ids[index]], others: [...left, ...right], left, right, all: ids }[choice ?? '']
+  if (targets) closeTerminals(targets)
+}
+
+function TerminalTab({
+  t,
+  active,
+  onSelect,
+  onContextMenu
+}: {
+  t: PtyInfo
+  active: boolean
+  onSelect: () => void
+  onContextMenu: () => void
+}): ReactNode {
   const live = useStore((s) => (t.sessionId ? s.live[t.sessionId] : undefined))
   const exited = useStore((s) => s.exited[t.ptyId] !== undefined)
-  const remove = useStore((s) => s.removeTerminal)
   const label = t.mode === 'shell' ? 'shell' : `claude ${t.sessionId?.slice(0, 6) ?? ''}`
   return (
     <div
+      onContextMenu={(e) => {
+        e.preventDefault()
+        onContextMenu()
+      }}
       className={clsx(
         'group flex h-7 shrink-0 items-center gap-1.5 rounded-[4px] pr-0.5 pl-2 text-xs',
         active ? 'bg-raised text-ink' : 'text-ink-muted hover:bg-raised/50'
@@ -74,11 +111,7 @@ function TerminalTab({ t, active, onSelect }: { t: PtyInfo; active: boolean; onS
       <IconButton
         label="Fechar terminal"
         className="size-5 opacity-60 group-hover:opacity-100"
-        onClick={() => {
-          if (!exited) call('pty:kill', t.ptyId)
-          disposeTerm(t.ptyId)
-          remove(t.ptyId)
-        }}
+        onClick={() => closeTerminals([t.ptyId])}
       >
         <X size={12} />
       </IconButton>

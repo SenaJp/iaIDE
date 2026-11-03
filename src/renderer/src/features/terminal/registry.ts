@@ -2,7 +2,9 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { Terminal } from '@xterm/xterm'
+import { terminalTheme, themeById } from '@shared/themes'
 import { api, call } from '../../lib/api'
+import { useStore } from '../../store'
 
 interface Entry {
   term: Terminal
@@ -13,29 +15,6 @@ interface Entry {
 
 const entries = new Map<string, Entry>()
 
-const THEME = {
-  background: '#11161c',
-  foreground: '#d7dee6',
-  cursor: '#f2b84b',
-  cursorAccent: '#11161c',
-  selectionBackground: '#3a4a5c',
-  black: '#1a222b',
-  red: '#f07167',
-  green: '#7fc99a',
-  yellow: '#f2b84b',
-  blue: '#7d9cf0',
-  magenta: '#c49cde',
-  cyan: '#5cc8d6',
-  white: '#d7dee6',
-  brightBlack: '#5d6b7b',
-  brightRed: '#ff8d84',
-  brightGreen: '#9fe0b6',
-  brightYellow: '#ffd07a',
-  brightBlue: '#a3b8ff',
-  brightMagenta: '#dcb8f0',
-  brightCyan: '#8de0ea',
-  brightWhite: '#ffffff'
-}
 
 export function getTerm(ptyId: string): Entry {
   let e = entries.get(ptyId)
@@ -43,13 +22,13 @@ export function getTerm(ptyId: string): Entry {
   const term = new Terminal({
     // Nerd-font fallbacks render prompt glyphs (starship, p10k) when the user has one installed.
     fontFamily: "'IBM Plex Mono', 'Symbols Nerd Font Mono', 'MesloLGS NF', 'JetBrainsMono Nerd Font', 'Hack Nerd Font', ui-monospace, monospace",
-    fontSize: 12.5,
+    fontSize: useStore.getState().prefs.terminalFontSize,
     lineHeight: 1.2,
     cursorBlink: true,
     allowProposedApi: true,
     scrollback: 20000,
     macOptionIsMeta: true,
-    theme: THEME
+    theme: terminalTheme(themeById(useStore.getState().prefs.theme))
   })
   const fit = new FitAddon()
   term.loadAddon(fit)
@@ -74,6 +53,26 @@ export function getTerm(ptyId: string): Entry {
   e = { term, fit, el, opened: false }
   entries.set(ptyId, e)
   return e
+}
+
+/** Recolor every open terminal. */
+export function setTerminalTheme(themeId: string): void {
+  const theme = terminalTheme(themeById(themeId))
+  for (const e of entries.values()) e.term.options.theme = theme
+}
+
+/** Apply a new font size to every open terminal and refit the visible ones. */
+export function setTerminalFontSize(size: number): void {
+  for (const e of entries.values()) {
+    e.term.options.fontSize = size
+    if (e.opened && e.el.clientWidth > 0 && e.el.clientHeight > 0) {
+      try {
+        e.fit.fit()
+      } catch {
+        // detached mid-resize; the next attach refits
+      }
+    }
+  }
 }
 
 export function attachTerm(ptyId: string, container: HTMLElement): () => void {
@@ -107,6 +106,11 @@ export function attachTerm(ptyId: string, container: HTMLElement): () => void {
 export function disposeTerm(ptyId: string): void {
   entries.get(ptyId)?.term.dispose()
   entries.delete(ptyId)
+}
+
+/** Drop scrollback (ED3) but keep the viewport, which claude's renderer still tracks. */
+export function clearScrollback(ptyId: string): void {
+  entries.get(ptyId)?.term.write('\x1b[3J')
 }
 
 export function focusTerm(ptyId: string): void {

@@ -159,3 +159,76 @@ describe('indexer', () => {
     expect(new Queries(db).subagents('s1')[0].costUsd).toBeCloseTo(0.0012, 9)
   })
 })
+
+describe('session titles', () => {
+  it('ignores the opening /clear and follows the latest ai-title', () => {
+    const file = path.join(root, '-tmp-demo', 'clr.jsonl')
+    const line = (d: object): string => JSON.stringify({ sessionId: 'clr', cwd: '/tmp/demo', timestamp: '2026-10-22T16:00:00.000Z', ...d }) + '\n'
+    const user = (content: string, extra: object = {}): string => line({ type: 'user', message: { role: 'user', content }, ...extra })
+    const titleNow = (): string => {
+      indexAll()
+      return new Queries(db).getSession('clr')!.title
+    }
+
+    fs.writeFileSync(
+      file,
+      user('<local-command-caveat>Caveat</local-command-caveat>', { isMeta: true }) +
+        user('<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>')
+    )
+    expect(titleNow()).toBe('Nova conversa')
+
+    // Indexed incrementally: the real prompt arrives in a later pass and replaces the command.
+    fs.appendFileSync(file, user('Corrigir cálculo de frete'))
+    expect(titleNow()).toBe('Corrigir cálculo de frete')
+
+    fs.appendFileSync(file, line({ type: 'ai-title', aiTitle: 'Frete por zona' }) + user('agora o desconto'))
+    expect(titleNow()).toBe('Frete por zona')
+
+    fs.appendFileSync(file, line({ type: 'ai-title', aiTitle: 'Frete e desconto por zona' }))
+    expect(titleNow()).toBe('Frete e desconto por zona')
+  })
+
+  it('rebuilds an index created before the current version once', () => {
+    const ix = indexAll()
+    expect(new Queries(db).getSession('s1')).toBeTruthy()
+    expect(ix.ensureVersion()).toBe(true)
+    expect(new Queries(db).getSession('s1')).toBeFalsy()
+    expect(ix.ensureVersion()).toBe(false)
+  })
+})
+
+describe('chat meta', () => {
+  it('pins and renames chats, surviving an index rebuild', () => {
+    const ix = indexAll()
+    const q = new Queries(db)
+    const b = q.listSessions(null)[0]
+    q.setPinned(b.id, true)
+    q.rename(b.id, '  Meu nome  ')
+    const list = q.listSessions(null, 200, true)
+    expect(list[0].id).toBe(b.id)
+    expect(list[0].pinnedAt).not.toBeNull()
+    expect(list[0].title).toBe('Meu nome')
+    expect(b.pinnedAt).toBeNull()
+
+    ix.resetAll()
+    indexAll()
+    expect(q.getSession(b.id)?.title).toBe('Meu nome')
+
+    q.rename(b.id, ' ')
+    q.setPinned(b.id, false)
+    expect(q.getSession(b.id)?.pinnedAt).toBeNull()
+    expect(q.getSession(b.id)?.title).toBe(b.title)
+  })
+
+  it('forgets every row of a deleted session', () => {
+    const ix = indexAll()
+    const q = new Queries(db)
+    const s = q.listSessions(null)[0]
+    q.setPinned(s.id, true)
+    ix.forget(s.id)
+    expect(q.getSession(s.id)).toBeNull()
+    for (const t of ['files', 'usage', 'tool_calls', 'subagents', 'decisions', 'chat_meta']) {
+      expect(db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE session_id = ?`).get(s.id)).toEqual(expect.objectContaining({ n: 0 }))
+    }
+  })
+})

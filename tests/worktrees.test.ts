@@ -40,8 +40,9 @@ describe('worktrees', () => {
     const p = await projects.add(path.join(repo))
     expect(p.name).toBe('demo')
 
-    const wt = await wts.create(p.id, 'Nova demanda', 'main')
+    const wt = await wts.create(p.id, 'Nova demanda', 'main', true)
     expect(wt.branch).toBe('nova-demanda')
+    expect(wt.ephemeral).toBe(true)
     expect(wt.title).toBe('Nova demanda')
     expect(wt.path).toBe(path.join(tmp, '.iaide-worktrees', 'demo', 'nova-demanda'))
 
@@ -61,9 +62,41 @@ describe('worktrees', () => {
     const projects = new ProjectService(db)
     const wts = new WorktreeService(db, projects)
     const p = await projects.add(repo)
-    const wt = await wts.create(p.id, 'x')
+    const wt = await wts.create(p.id, 'x', undefined, true)
     const again = await projects.add(wt.path)
     expect(again.id).toBe(p.id)
+  })
+
+  it('creates a non-isolated demand as a branch in the main repo, without a folder', async () => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects)
+    const p = await projects.add(repo)
+    const wt = await wts.create(p.id, 'Só branch', undefined, false)
+    expect(wt).toMatchObject({ path: repo, isMain: true, branch: 'so-branch', ephemeral: false })
+    expect(fs.existsSync(path.join(tmp, '.iaide-worktrees'))).toBe(false)
+
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'x')
+    await expect(wts.create(p.id, 'Outra', undefined, false)).rejects.toThrow(/sem commit/)
+  })
+
+  it('sweeps finished ephemeral worktrees, keeping busy, dirty and other ones', async () => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects)
+    const p = await projects.add(repo)
+    const done = await wts.create(p.id, 'done', undefined, true)
+    const dirty = await wts.create(p.id, 'dirty', undefined, true)
+    const busy = await wts.create(p.id, 'busy', undefined, true)
+    fs.writeFileSync(path.join(dirty.path, 'a.txt'), 'x')
+
+    // Scoped to another worktree: nothing else is touched.
+    expect((await wts.sweep(() => false, dirty.path + '/src')).size).toBe(0)
+    expect(fs.existsSync(done.path)).toBe(true)
+
+    const removed = await wts.sweep((w) => w === busy.path)
+    expect(removed.get(p.id)).toEqual([done.path])
+    expect(fs.existsSync(done.path)).toBe(false)
+    expect(sh(repo, 'branch', '--list', 'done').trim()).toContain('done')
+    expect((await wts.list(p.id)).map((w) => w.path)).toEqual([repo, busy.path, dirty.path])
   })
 
   it('parses porcelain v2 status', () => {

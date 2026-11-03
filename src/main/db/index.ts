@@ -85,7 +85,16 @@ const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
-  `
+  `,
+  `ALTER TABLE projects ADD COLUMN color TEXT;`,
+  // User-owned chat state; kept apart from the index tables so a rebuild never drops it.
+  `CREATE TABLE chat_meta (
+    session_id TEXT PRIMARY KEY,
+    pinned_at INTEGER,
+    title TEXT
+  );`,
+  // Worktrees created as "isolated": removed automatically once their work is committed and their terminals close.
+  `ALTER TABLE worktree_meta ADD COLUMN ephemeral INTEGER NOT NULL DEFAULT 0;`
 ]
 
 export type Db = DatabaseSync

@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
-import { Code2, FolderOpen, GitBranch, MousePointer2, Trash2 } from 'lucide-react'
+import { Code2, FolderOpen, GitBranch, MousePointer2, PanelRightClose, PanelRightOpen, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import type { Worktree } from '@shared/types'
@@ -12,22 +12,28 @@ import { ConfigPanel } from '../config/ConfigPanel'
 import { DecisionsPanel } from '../decisions/DecisionsPanel'
 import { SessionDetail } from '../sessions/SessionDetail'
 import { SessionsList } from '../sessions/SessionsList'
+import { savePrefs } from '../settings/PreferencesView'
 import { reloadProjects } from '../sidebar/Sidebar'
 import { TerminalArea } from '../terminal/TerminalArea'
 import { UsagePanel } from '../usage/UsagePanel'
 
 export function WorktreeView({ wt }: { wt: Worktree }): ReactNode {
+  const showInspector = useStore((s) => s.prefs.showInspector)
   return (
     <div className="flex h-full flex-col">
       <WorktreeHeader wt={wt} />
       <Group orientation="horizontal" className="min-h-0 flex-1">
-        <Panel minSize={360} defaultSize="58">
+        <Panel id="terminal" minSize={360} defaultSize="58">
           <TerminalArea cwd={wt.path} />
         </Panel>
-        <Separator className="w-px bg-line transition-colors hover:bg-focus data-[separator=active]:bg-focus" />
-        <Panel minSize={340} defaultSize="42">
-          <Inspector wt={wt} />
-        </Panel>
+        {showInspector && (
+          <>
+            <Separator className="w-px bg-line transition-colors hover:bg-focus data-[separator=active]:bg-focus" />
+            <Panel id="inspector" minSize={340} defaultSize="42">
+              <Inspector wt={wt} />
+            </Panel>
+          </>
+        )}
       </Group>
     </div>
   )
@@ -36,6 +42,11 @@ export function WorktreeView({ wt }: { wt: Worktree }): ReactNode {
 function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
   const status = useQuery(() => call('worktrees:status', wt.path), [wt.path], { refreshOn: 'index' })
   const [removing, setRemoving] = useState(false)
+  const showInspector = useStore((st) => st.prefs.showInspector)
+  const toggleInspector = (): void => {
+    const prefs = useStore.getState().prefs
+    void savePrefs({ ...prefs, showInspector: !prefs.showInspector })
+  }
   const s = status.data
   return (
     <header className="drag flex h-[42px] shrink-0 items-center gap-3 border-b border-line px-4">
@@ -70,6 +81,10 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
             <Trash2 size={14} />
           </IconButton>
         )}
+        <span className="mx-1 w-px self-stretch bg-line-soft" />
+        <IconButton label={showInspector ? 'Esconder painel lateral' : 'Mostrar painel lateral'} onClick={toggleInspector}>
+          {showInspector ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+        </IconButton>
       </div>
       {removing && <RemoveDialog wt={wt} dirty={s?.dirty ?? 0} onClose={() => setRemoving(false)} />}
     </header>

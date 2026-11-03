@@ -3,7 +3,12 @@ import type { ModelPrice, PricingTable } from './types'
 // USD per million tokens, Anthropic first-party rates (cached 2026-10).
 // Cache writes: 5-minute TTL = 1.25x input, 1-hour TTL = 2x input.
 function price(input: number, output: number, cacheRead = input * 0.1): ModelPrice {
-  return { input, output, cacheWrite5m: input * 1.25, cacheWrite1h: input * 2, cacheRead }
+  return { input, output, cacheWrite5m: round6(input * 1.25), cacheWrite1h: round6(input * 2), cacheRead: round6(cacheRead) }
+}
+
+/** Drop float noise (`0.1 * 3` -> `0.3`) so tables display cleanly. */
+function round6(n: number): number {
+  return Math.round(n * 1e6) / 1e6
 }
 
 export const DEFAULT_PRICING: PricingTable = {
@@ -45,6 +50,11 @@ export function priceFor(model: string, table: PricingTable): ModelPrice | null 
   return best ? table[best] : null
 }
 
+/** Equal up to float noise (`0.1 * 3` vs `0.3`). */
+export function samePrice(a: ModelPrice, b: ModelPrice): boolean {
+  return (Object.keys(a) as (keyof ModelPrice)[]).every((k) => Math.abs(a[k] - b[k]) < 1e-9)
+}
+
 export interface UsageTokens {
   input: number
   output: number
@@ -64,4 +74,36 @@ export function costOf(model: string, u: UsageTokens, table: PricingTable): numb
       u.cacheRead * p.cacheRead) /
     1_000_000
   )
+}
+
+/** Community-maintained price list (LiteLLM); covers every first-party Claude model with cache rates. */
+export const PRICES_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json'
+
+type LitellmEntry = {
+  litellm_provider?: string
+  input_cost_per_token?: number
+  output_cost_per_token?: number
+  cache_creation_input_token_cost?: number
+  cache_creation_input_token_cost_above_1hr?: number
+  cache_read_input_token_cost?: number
+}
+
+/** Extract first-party Claude prices (USD per million tokens) from the LiteLLM price list. Dated aliases are skipped. */
+export function parseLitellmPrices(json: Record<string, unknown>): PricingTable {
+  const perM = (perToken: number): number => round6(perToken * 1e6)
+  const table: PricingTable = {}
+  for (const [key, raw] of Object.entries(json)) {
+    const e = raw as LitellmEntry
+    if (e?.litellm_provider !== 'anthropic' || !key.startsWith('claude-') || normalizeModel(key) !== key) continue
+    if (typeof e.input_cost_per_token !== 'number' || typeof e.output_cost_per_token !== 'number') continue
+    const input = e.input_cost_per_token
+    table[key] = {
+      input: perM(input),
+      output: perM(e.output_cost_per_token),
+      cacheWrite5m: perM(e.cache_creation_input_token_cost ?? input * 1.25),
+      cacheWrite1h: perM(e.cache_creation_input_token_cost_above_1hr ?? input * 2),
+      cacheRead: perM(e.cache_read_input_token_cost ?? input * 0.1)
+    }
+  }
+  return table
 }

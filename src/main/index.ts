@@ -1,9 +1,12 @@
 import { execFile } from 'node:child_process'
+import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { BrowserWindow, Notification, app, dialog, ipcMain, shell } from 'electron'
-import { DEFAULT_PRICING } from '@shared/pricing'
-import type { IpcApi, IpcEventName, IpcEvents, PricingTable, UsageQuery } from '@shared/types'
+import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, net, shell } from 'electron'
+import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
+import { withDefaults } from '@shared/preferences'
+import { themeById } from '@shared/themes'
+import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
 import { readClaudeConfig } from './services/claudeConfig'
 import { ProjectService, WorktreeService } from './services/git'
@@ -12,6 +15,7 @@ import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
 import { Indexer } from './services/transcripts/indexer'
 import { TranscriptWatcher } from './services/transcripts/watcher'
+import icon from '../../resources/icon.png?asset'
 
 const claudeHome = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
 const claudeJson = process.env.CLAUDE_CONFIG_DIR ? path.join(claudeHome, '.claude.json') : path.join(os.homedir(), '.claude.json')
@@ -19,13 +23,20 @@ const claudeJson = process.env.CLAUDE_CONFIG_DIR ? path.join(claudeHome, '.claud
 let win: BrowserWindow | null = null
 
 // Dev/test hooks: isolated profile and an optional automation driver (used for screenshots / e2e).
-if (process.env.IAIDE_USER_DATA) app.setPath('userData', process.env.IAIDE_USER_DATA)
+// The profile folder keeps its original name so renaming the product never orphans existing data.
+app.setPath('userData', process.env.IAIDE_USER_DATA || path.join(app.getPath('appData'), 'iaIDE'))
 
 function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (win && !win.isDestroyed()) win.webContents.send(event, payload)
 }
 
-function createWindow(): void {
+function applyNativeTheme(themeId: string): void {
+  const t = themeById(themeId)
+  nativeTheme.themeSource = t.kind
+  win?.setBackgroundColor(t.ui.ground)
+}
+
+function createWindow(themeId: string): void {
   win = new BrowserWindow({
     width: 1480,
     height: 920,
@@ -34,7 +45,8 @@ function createWindow(): void {
     show: false,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 14 },
-    backgroundColor: '#0d0e10',
+    backgroundColor: themeById(themeId).ui.ground,
+    icon,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -51,6 +63,18 @@ function createWindow(): void {
   else win.loadFile(path.join(__dirname, '../renderer/index.html'))
 }
 
+function notify(title: string, body: string, silent: boolean): boolean {
+  if (!Notification.isSupported()) return false
+  new Notification({
+    title,
+    body,
+    silent,
+    // macOS always uses the bundle icon; there `icon` would only add a duplicate thumbnail.
+    ...(process.platform === 'darwin' ? {} : { icon })
+  }).show()
+  return true
+}
+
 function loginShell(cwd: string, command: string, timeout = 90_000): Promise<string> {
   const sh = process.env.SHELL || '/bin/zsh'
   return new Promise((resolve) => {
@@ -62,14 +86,17 @@ function loginShell(cwd: string, command: string, timeout = 90_000): Promise<str
 }
 
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(icon)
   const userData = app.getPath('userData')
   const db = openDb(path.join(userData, 'index.db'))
   const pricing = (): PricingTable => ({ ...DEFAULT_PRICING, ...(kvGet<PricingTable>(db, 'pricing') ?? {}) })
+  const prefs = (): Preferences => withDefaults(kvGet<Preferences>(db, 'preferences'))
 
   const projects = new ProjectService(db)
   const worktrees = new WorktreeService(db, projects)
   const queries = new Queries(db)
   const indexer = new Indexer(db, path.join(claudeHome, 'projects'), pricing)
+  indexer.ensureVersion()
   const watcher = new TranscriptWatcher(
     indexer,
     (sessionIds) => send('index:changed', { sessionIds }),
@@ -77,16 +104,20 @@ app.whenReady().then(async () => {
   )
 
   const bridge = new HookBridge(path.join(userData, 'hook-settings.json'), (ev, status) => {
-    if (ev.ptyId) ptys.bindSession(ev.ptyId, ev.sessionId)
+    // /clear (or a resume that forks) starts a new session inside the same PTY.
+    if (ev.ptyId && ptys.bindSession(ev.ptyId, ev.sessionId)) {
+      send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
+    }
     send('live:status', status)
-    const focused = win?.isFocused() ?? false
-    if (!focused && (ev.event === 'Notification' || ev.event === 'Stop') && Notification.isSupported()) {
+    const n = prefs().notifications
+    const wanted = (ev.event === 'Notification' && n.onAttention) || (ev.event === 'Stop' && n.onStop)
+    if (n.enabled && wanted && (n.whenFocused || !win?.isFocused())) {
       const wt = worktrees.locate(ev.cwd)
-      new Notification({
-        title: wt ? `${wt.title}` : 'Claude',
-        body: ev.event === 'Stop' ? 'Claude terminou o turno' : (ev.message ?? 'Claude aguarda você'),
-        silent: ev.event === 'Stop'
-      }).show()
+      notify(
+        wt ? `${wt.title}` : 'Claude',
+        ev.event === 'Stop' ? 'Claude terminou o turno' : (ev.message ?? 'Claude aguarda você'),
+        !n.sound || ev.event === 'Stop'
+      )
     }
   })
   let bridgeReady = false
@@ -97,10 +128,37 @@ app.whenReady().then(async () => {
 
   const ptys = new PtyService(() => (bridgeReady ? path.join(userData, 'hook-settings.json') : null), {
     data: (ptyId, data) => send('pty:data', { ptyId, data }),
-    exit: (ptyId, exitCode) => send('pty:exit', { ptyId, exitCode })
+    exit: (ptyId, exitCode, cwd) => {
+      send('pty:exit', { ptyId, exitCode })
+      // Closing the last terminal of an isolated demand is the cue that its work is done.
+      void sweepWorktrees(cwd)
+    }
   })
 
+  // Serialized: two terminals closing together must not race on the same `git worktree remove`.
+  let sweeping: Promise<void> = Promise.resolve()
+  const sweepWorktrees = (only?: string): Promise<void> =>
+    (sweeping = sweeping.then(() =>
+      worktrees
+        .sweep((wtPath) => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/')), only)
+        .then((removed) => {
+          for (const [projectId, paths] of removed) send('worktrees:changed', { projectId, removed: paths })
+        })
+        .catch((e) => console.error('[worktrees] sweep failed', e))
+    ))
+
   await worktrees.refreshAll()
+  await sweepWorktrees()
+
+  const trashSession = async (id: string): Promise<void> => {
+    await ptys.killSession(id)
+    const file = queries.sessionFile(id)
+    // The transcript and its sibling folder (subagent transcripts, tool results).
+    for (const p of file ? [file, file.replace(/\.jsonl$/, '')] : []) {
+      if (fs.existsSync(p)) await shell.trashItem(p)
+    }
+    indexer.forget(id)
+  }
 
   const rootsFor = (f: { projectId?: string; worktreePath?: string }): string[] | null =>
     f.worktreePath ? [f.worktreePath] : f.projectId ? worktrees.roots(f.projectId) : null
@@ -113,13 +171,14 @@ app.whenReady().then(async () => {
       return p
     },
     'projects:remove': (id) => projects.remove(id),
+    'projects:setColor': (id, color) => projects.setColor(id, color),
     'dialog:pickFolder': async () => {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]
     },
 
     'worktrees:list': (projectId) => worktrees.list(projectId),
-    'worktrees:create': (projectId, title, baseRef) => worktrees.create(projectId, title, baseRef),
+    'worktrees:create': (projectId, title, baseRef, isolated) => worktrees.create(projectId, title, baseRef, isolated),
     'worktrees:remove': (p, force) => worktrees.remove(p, force),
     'worktrees:status': (p) => worktrees.status(p),
     'worktrees:refs': (projectId) => worktrees.refs(projectId),
@@ -128,6 +187,16 @@ app.whenReady().then(async () => {
       if (appName === 'finder') await shell.openPath(p)
       else execFile('open', ['-a', appName === 'vscode' ? 'Visual Studio Code' : 'Cursor', p])
     },
+    'menu:popup': (items) =>
+      new Promise((resolve) => {
+        const menu = Menu.buildFromTemplate(
+          items.map((it) =>
+            'separator' in it ? { type: 'separator' as const } : { label: it.label, enabled: it.enabled ?? true, click: () => resolve(it.id) }
+          )
+        )
+        // The close callback can fire before the item's click; defer so a click always wins.
+        menu.popup({ window: win ?? undefined, callback: () => setTimeout(() => resolve(null), 0) })
+      }),
     'shell:openUrl': (url) => {
       if (/^https?:\/\//.test(url)) shell.openExternal(url)
     },
@@ -138,10 +207,53 @@ app.whenReady().then(async () => {
     'pty:kill': (id) => ptys.kill(id),
     'pty:list': () => ptys.list(),
 
-    'sessions:list': (f) => queries.listSessions(rootsFor(f), f.limit),
+    'sessions:list': (f) => queries.listSessions(rootsFor(f), f.limit, f.pinnedFirst),
     'sessions:get': (id) => queries.getSession(id),
     'sessions:timeline': (id, agentId) => queries.timeline(id, agentId),
     'sessions:subagents': (id) => queries.subagents(id),
+    'sessions:pin': (id, pinned) => {
+      queries.setPinned(id, pinned)
+      send('index:changed', { sessionIds: [id] })
+    },
+    'sessions:rename': (id, title) => {
+      queries.rename(id, title)
+      send('index:changed', { sessionIds: [id] })
+    },
+    'sessions:delete': async (id) => {
+      const title = queries.getSession(id)?.title ?? 'Nova conversa'
+      const { response } = await dialog.showMessageBox(win!, {
+        type: 'warning',
+        buttons: ['Mover para a Lixeira', 'Cancelar'],
+        defaultId: 1,
+        cancelId: 1,
+        message: `Apagar a conversa “${title}”?`,
+        detail: 'O terminal dela é encerrado e o transcript vai para a Lixeira (dá para restaurar de lá).'
+      })
+      if (response !== 0) return false
+      await trashSession(id)
+      send('index:changed', { sessionIds: [id] })
+      return true
+    },
+    'sessions:deleteAll': async (wtPath) => {
+      const ids = queries.sessionIdsUnder([wtPath])
+      if (!ids.length) return []
+      const { response } = await dialog.showMessageBox(win!, {
+        type: 'warning',
+        buttons: ['Mover para a Lixeira', 'Cancelar'],
+        defaultId: 1,
+        cancelId: 1,
+        message: `Apagar todas as ${ids.length} conversa(s) de “${worktrees.locate(wtPath)?.title ?? path.basename(wtPath)}”?`,
+        detail: 'Os terminais delas são encerrados e os transcripts vão para a Lixeira (dá para restaurar de lá). A pasta e a branch não são tocadas.'
+      })
+      if (response !== 0) return []
+      for (const id of ids) await trashSession(id)
+      send('index:changed', { sessionIds: ids })
+      return ids
+    },
+    'sessions:reveal': (id) => {
+      const file = queries.sessionFile(id)
+      if (file && fs.existsSync(file)) shell.showItemInFolder(file)
+    },
 
     'usage:query': (q: UsageQuery) =>
       queries.usage(q.groupBy, rootsFor(q), q.sinceMs, (cwd) => {
@@ -167,6 +279,27 @@ app.whenReady().then(async () => {
       indexer.repriceAll()
       send('index:changed', { sessionIds: [] })
     },
+    'pricing:update': async () => {
+      const res = await net.fetch(PRICES_URL)
+      if (!res.ok) throw new Error(`Falha ao baixar preços (HTTP ${res.status})`)
+      const fresh = parseLitellmPrices((await res.json()) as Record<string, unknown>)
+      if (Object.keys(fresh).length === 0) throw new Error('A lista de preços veio sem modelos Claude.')
+      const current = pricing()
+      const added = Object.keys(fresh).filter((m) => !current[m])
+      const changed = Object.keys(fresh).filter((m) => current[m] && !samePrice(current[m], fresh[m]))
+      const table = { ...current, ...fresh }
+      kvSet(db, 'pricing', table)
+      indexer.repriceAll()
+      send('index:changed', { sessionIds: [] })
+      return { table, added, changed }
+    },
+
+    'preferences:get': () => prefs(),
+    'preferences:set': (p) => {
+      kvSet(db, 'preferences', p)
+      applyNativeTheme(p.theme)
+    },
+    'notifications:test': () => notify('IAide', 'As notificações estão funcionando 🎉', !prefs().notifications.sound),
 
     'index:status': () => watcher.status,
     'index:rebuild': () => {
@@ -181,7 +314,8 @@ app.whenReady().then(async () => {
     ipcMain.handle(channel, async (_e, ...args: unknown[]) => (fn as (...a: unknown[]) => unknown)(...args))
   }
 
-  createWindow()
+  applyNativeTheme(prefs().theme)
+  createWindow(prefs().theme)
   void watcher.start()
   if (process.env.IAIDE_DRIVER && win) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -189,7 +323,7 @@ app.whenReady().then(async () => {
   }
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(prefs().theme)
   })
   app.on('before-quit', () => {
     ptys.killAll()

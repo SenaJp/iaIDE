@@ -15,6 +15,8 @@ export interface HookEvent {
   event: string
   toolName: string | null
   message: string | null
+  /** SessionStart only: 'startup' | 'resume' | 'clear' | 'compact'. */
+  source: string | null
 }
 
 export function stateFor(event: string, prev: LiveState | undefined): LiveState {
@@ -88,7 +90,8 @@ export class HookBridge {
           cwd: d.cwd ?? '',
           event: d.hook_event_name ?? 'unknown',
           toolName: d.tool_name ?? null,
-          message: d.message ?? null
+          message: d.message ?? null,
+          source: d.source ?? null
         }
         if (!ev.sessionId) return
         const prev = this.live.get(ev.sessionId)

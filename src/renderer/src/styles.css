@@ -14,7 +14,9 @@
   --color-err: #f07167;
   --color-ok: #7fc99a;
   --color-focus: #8ea2ff;
+  --color-term: #11161c;
 
+  /* Defaults = the IAide Noite theme; src/shared/themes.ts overrides these at runtime. */
   /* Token-mix categorical slots, fixed order (validated dark, surface #1a222b). */
   --color-tok-read: #3987e5;
   --color-tok-write: #199e70;

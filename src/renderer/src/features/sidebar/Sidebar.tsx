@@ -1,10 +1,12 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Trash2 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Trash2, UserCog } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, errorText, useEvent, useQuery } from '../../lib/api'
 import { liveForPath, useStore } from '../../store'
+import { ChatList } from './ChatList'
+import { closeTerminals } from '../terminal/actions'
 import { NewDemandDialog } from './NewDemandDialog'
 
 const NO_WORKTREES: Worktree[] = []
@@ -45,7 +47,7 @@ export function Sidebar(): ReactNode {
   return (
     <aside className="flex h-full flex-col border-r border-line bg-panel">
       <div className="drag flex h-[42px] shrink-0 items-center justify-end pr-3 pl-20">
-        <span className="font-cond text-[13px] font-semibold tracking-wide text-ink-muted">iaIDE</span>
+        <span className="font-cond text-[13px] font-semibold tracking-wide text-ink-muted">IAide</span>
       </div>
 
       <nav className="px-2 pb-2">
@@ -77,6 +79,9 @@ export function Sidebar(): ReactNode {
       </div>
 
       <div className="border-t border-line px-2 py-2">
+        <NavItem active={view.kind === 'preferences'} onClick={() => setView({ kind: 'preferences' })} icon={<UserCog size={14} />}>
+          Preferências
+        </NavItem>
         <NavItem active={view.kind === 'config'} onClick={() => setView({ kind: 'config' })} icon={<Settings2 size={14} />}>
           Configuração do Claude
         </NavItem>
@@ -115,13 +120,16 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   return (
     <div className="mb-1.5">
       <div className="group flex h-7 items-center gap-1 rounded-[5px] pr-1 hover:bg-raised/50">
-        <button className="flex min-w-0 flex-1 items-center gap-1 pl-1 text-left" onClick={() => toggle(project.id, !open)}>
-          <ChevronRight size={13} className={clsx('shrink-0 text-ink-faint transition-transform', open && 'rotate-90')} />
+        <button className="flex h-full shrink-0 items-center pl-1" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
+          <ChevronRight size={13} className={clsx('text-ink-faint transition-transform', open && 'rotate-90')} />
+        </button>
+        <ProjectColor project={project} />
+        <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
           <span className="truncate text-[13px] font-medium">{project.name}</span>
           <span className="num ml-1 text-2xs text-ink-faint">{list.length}</span>
         </button>
         <IconButton
-          label="Remover projeto do iaIDE"
+          label="Remover projeto do IAide"
           className="opacity-0 group-hover:opacity-100"
           onClick={() => (confirm ? call('projects:remove', project.id).then(reloadProjects) : setConfirm(true))}
           onMouseLeave={() => setConfirm(false)}
@@ -143,6 +151,97 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   )
 }
 
+// Radix step-9 hues: saturated enough to tell apart at 8px, legible on both light and dark themes.
+const PROJECT_COLORS = ['#e5484d', '#f76b15', '#ffc53d', '#46a758', '#12a594', '#0090ff', '#6e56cf', '#d6409f']
+
+/** Color swatch before the project name; click to pick a preset, a custom color or none. */
+function ProjectColor({ project }: { project: Project }): ReactNode {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  // Optimistic: a single UPDATE in main, no project/worktree reload (the custom picker fires on every drag).
+  const pick = (color: string | null): void => {
+    const s = useStore.getState()
+    s.setProjects(s.projects.map((p) => (p.id === project.id ? { ...p, color } : p)))
+    call('projects:setColor', project.id, color).catch((e) => {
+      // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
+      console.error('[projects] cor não salva', e)
+      void reloadProjects()
+    })
+  }
+
+  return (
+    <div ref={ref} className="relative flex shrink-0 items-center">
+      <button
+        aria-label="Cor do projeto"
+        title="Cor do projeto"
+        onClick={() => setOpen(!open)}
+        className="flex size-5 items-center justify-center rounded-[4px] hover:bg-raised"
+      >
+        {project.color ? (
+          <span className="size-2.5 rounded-[3px]" style={{ background: project.color }} />
+        ) : (
+          <span className={clsx('size-2.5 rounded-[3px] border border-dashed border-ink-faint', !open && 'opacity-0 group-hover:opacity-100')} />
+        )}
+      </button>
+      {open && (
+        <div className="absolute top-6 left-0 z-40 w-[172px] rounded-[6px] border border-line bg-panel p-2 shadow-lg shadow-black/30">
+          <div className="grid grid-cols-4 gap-1.5">
+            {PROJECT_COLORS.map((c) => (
+              <button
+                key={c}
+                aria-label={`Usar ${c}`}
+                onClick={() => {
+                  pick(c)
+                  setOpen(false)
+                }}
+                className={clsx('h-6 rounded-[4px] transition-transform hover:scale-110', project.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-panel')}
+                style={{ background: c }}
+              />
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-2xs">
+            <label className="flex cursor-pointer items-center gap-1.5 text-ink-muted hover:text-ink">
+              <input
+                type="color"
+                className="size-4 cursor-pointer rounded-[3px] border-0 bg-transparent p-0"
+                value={project.color ?? '#8593a3'}
+                onChange={(e) => pick(e.target.value)}
+              />
+              Personalizada
+            </label>
+            {project.color && (
+              <button
+                className="text-ink-faint hover:text-ink"
+                onClick={() => {
+                  pick(null)
+                  setOpen(false)
+                }}
+              >
+                Sem cor
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** A worktree "flight strip": colored state bar, demand title, branch, live activity. */
 function Strip({ wt }: { wt: Worktree }): ReactNode {
   const active = useStore((s) => s.view.kind === 'worktree' && s.view.path === wt.path)
@@ -151,31 +250,54 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
 
+  async function deleteChats(): Promise<void> {
+    const ids = await call('sessions:deleteAll', wt.path)
+    if (!ids.length) return
+    const s = useStore.getState()
+    closeTerminals(s.terminals.filter((t) => t.sessionId && ids.includes(t.sessionId)).map((t) => t.ptyId))
+    if (ids.includes(s.openSession[wt.path] ?? '')) s.setOpenSession(wt.path, null)
+  }
+
   return (
-    <button
-      onClick={() => setView({ kind: 'worktree', path: wt.path })}
-      className={clsx(
-        'relative flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 text-left',
-        active ? 'bg-raised' : 'hover:bg-raised/50'
-      )}
-    >
-      <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
-          {wt.isMain && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
+    <div className="group/strip relative">
+      <button
+        onClick={() => setView({ kind: 'worktree', path: wt.path })}
+        className={clsx(
+          'relative flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 text-left',
+          active ? 'bg-raised' : 'hover:bg-raised/50'
+        )}
+      >
+        <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
+            {wt.isMain && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
+            {wt.ephemeral && (
+              <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint" title="Pasta apagada ao finalizar (tudo commitado e terminais fechados)">
+                temporária
+              </span>
+            )}
+          </span>
+          <span className="flex items-center gap-1.5 text-2xs">
+            <span className="truncate font-mono text-ink-faint">{wt.branch ?? `detached ${wt.head}`}</span>
+            {state && state !== 'idle' && (
+              <span className={clsx('shrink-0', state === 'waiting' ? 'text-wait' : 'text-run')}>
+                {state === 'running' && live?.lastTool ? live.lastTool : STATE_LABEL[state]}
+              </span>
+            )}
+          </span>
         </span>
-        <span className="flex items-center gap-1.5 text-2xs">
-          <span className="truncate font-mono text-ink-faint">{wt.branch ?? `detached ${wt.head}`}</span>
-          {state && state !== 'idle' && (
-            <span className={clsx('shrink-0', state === 'waiting' ? 'text-wait' : 'text-run')}>
-              {state === 'running' && live?.lastTool ? live.lastTool : STATE_LABEL[state]}
-            </span>
-          )}
-        </span>
-      </span>
-      {termCount > 0 && <span className="num self-center text-2xs text-ink-faint">{termCount}</span>}
-    </button>
+        {termCount > 0 && <span className="num self-center text-2xs text-ink-faint group-hover/strip:invisible">{termCount}</span>}
+      </button>
+      <IconButton
+        label="Apagar todas as conversas"
+        className="absolute top-1.5 right-1 opacity-0 group-hover/strip:opacity-100 hover:text-err focus-visible:opacity-100"
+        onClick={() => void deleteChats()}
+      >
+        <Trash2 size={12} />
+      </IconButton>
+      <ChatList path={wt.path} active={active} />
+    </div>
   )
 }
 

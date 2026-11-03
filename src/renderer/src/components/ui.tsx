@@ -16,7 +16,7 @@ export function Button({
         'inline-flex items-center gap-1.5 rounded-[5px] font-medium whitespace-nowrap transition-colors disabled:opacity-40 disabled:pointer-events-none',
         size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[12.5px]',
         variant === 'default' && 'bg-raised text-ink hover:bg-line',
-        variant === 'primary' && 'bg-ink text-ground hover:bg-white',
+        variant === 'primary' && 'bg-ink text-ground hover:bg-ink/85',
         variant === 'ghost' && 'text-ink-muted hover:text-ink hover:bg-raised',
         variant === 'danger' && 'bg-err/15 text-err hover:bg-err/25',
         className

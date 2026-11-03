@@ -3,10 +3,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { PricingTable } from '@shared/types'
 import { costOf } from '@shared/pricing'
-import { type Db, tx } from '../../db'
-import { type ParsedLine, parseLine, safeJson } from './parser'
+import { type Db, kvGet, kvSet, tx } from '../../db'
+import { type ParsedLine, parseLine, preferPrompt, safeJson } from './parser'
 
 const CHUNK = 8 * 1024 * 1024
+/** Bump when parsing changes what gets stored, so existing indexes are rebuilt once. */
+const INDEX_VERSION = 2
 
 export interface TranscriptFile {
   path: string
@@ -156,7 +158,7 @@ export class Indexer {
       b.meta.last = Math.max(b.meta.last ?? m.ts, m.ts)
     }
     if (m.aiTitle) b.meta.aiTitle = m.aiTitle
-    if (m.firstPrompt && !b.meta.firstPrompt) b.meta.firstPrompt = m.firstPrompt
+    b.meta.firstPrompt = preferPrompt(b.meta.firstPrompt, m.firstPrompt) ?? undefined
     if (m.prUrl) b.meta.prUrl = m.prUrl
     if (m.cliCostUsd !== undefined) b.meta.cliCost = m.cliCostUsd
     if (p.isUserPrompt) b.prompts++
@@ -178,7 +180,7 @@ export class Indexer {
            cwd = COALESCE(excluded.cwd, cwd),
            git_branch = COALESCE(excluded.git_branch, git_branch),
            ai_title = COALESCE(excluded.ai_title, ai_title),
-           first_prompt = COALESCE(first_prompt, excluded.first_prompt),
+           first_prompt = excluded.first_prompt,
            pr_url = COALESCE(excluded.pr_url, pr_url),
            cli_cost = COALESCE(excluded.cli_cost, cli_cost),
            started_at = MIN(COALESCE(started_at, excluded.started_at), COALESCE(excluded.started_at, started_at)),
@@ -191,7 +193,10 @@ export class Indexer {
         m.cwd ?? null,
         m.gitBranch ?? null,
         m.aiTitle ?? null,
-        m.firstPrompt ?? null,
+        preferPrompt(
+          (db.prepare('SELECT first_prompt FROM sessions WHERE id = ?').get(f.sessionId) as { first_prompt: string | null } | undefined)?.first_prompt,
+          m.firstPrompt
+        ),
         m.prUrl ?? null,
         m.cliCost ?? null,
         m.first ?? null,
@@ -280,6 +285,24 @@ export class Indexer {
           costOf(model, { input: 0, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0, [k]: 1_000_000 }, table)
         upd.run(one('input'), one('output'), one('cacheWrite5m'), one('cacheWrite1h'), one('cacheRead'), model)
       }
+    })
+  }
+
+  /** Rebuild from scratch if the stored index predates INDEX_VERSION. Returns true when it reset. */
+  ensureVersion(): boolean {
+    if (kvGet<number>(this.db, 'indexVersion') === INDEX_VERSION) return false
+    this.resetAll()
+    kvSet(this.db, 'indexVersion', INDEX_VERSION)
+    return true
+  }
+
+  /** Drop everything indexed for one session (its transcript was deleted). */
+  forget(sessionId: string): void {
+    tx(this.db, () => {
+      for (const t of ['files', 'usage', 'tool_calls', 'subagents', 'decisions', 'chat_meta']) {
+        this.db.prepare(`DELETE FROM ${t} WHERE session_id = ?`).run(sessionId)
+      }
+      this.db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId)
     })
   }
 

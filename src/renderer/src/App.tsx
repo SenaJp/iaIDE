@@ -1,13 +1,17 @@
 import { type ReactNode, useEffect } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
+import { themeById } from '@shared/themes'
 import { Empty } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
 import { Overview } from './features/overview/Overview'
+import { PreferencesView } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects } from './features/sidebar/Sidebar'
-import { startPtyStream } from './features/terminal/registry'
+import { closeTerminals } from './features/terminal/actions'
+import { clearScrollback, setTerminalTheme, startPtyStream } from './features/terminal/registry'
 import { WorktreeView } from './features/worktree/WorktreeView'
 import { api, call } from './lib/api'
+import { applyTheme } from './lib/theme'
 import { findWorktree, useStore } from './store'
 
 export function App(): ReactNode {
@@ -17,16 +21,36 @@ export function App(): ReactNode {
   useEffect(() => {
     const s = useStore.getState()
     void reloadProjects()
+    call('preferences:get').then((p) => {
+      useStore.getState().setPrefs(p)
+      applyTheme(themeById(p.theme))
+      setTerminalTheme(p.theme)
+    })
     call('live:list').then((list) => list.forEach((l) => useStore.getState().setLive(l)))
     // Re-adopt PTYs that survived a renderer reload.
     call('pty:list').then((list) => list.forEach((t) => useStore.getState().addTerminal(t)))
     const offStream = startPtyStream((ptyId, code) => s.markExited(ptyId, code))
     const offLive = api.on('live:status', (l) => useStore.getState().setLive(l))
+    const offSession = api.on('pty:session', ({ ptyId, sessionId, fresh }) => {
+      // After /clear the tab becomes a new chat: previous conversation stays resumable from the sidebar.
+      if (fresh) clearScrollback(ptyId)
+      useStore.getState().rebindTerminal(ptyId, sessionId, fresh)
+    })
+    // An isolated demand was finished and its folder cleaned up by main.
+    const offWorktrees = api.on('worktrees:changed', ({ removed }) => {
+      const st = useStore.getState()
+      const inside = (p: string): boolean => removed.some((r) => p === r || p.startsWith(r + '/'))
+      closeTerminals(st.terminals.filter((t) => inside(t.cwd)).map((t) => t.ptyId))
+      if (st.view.kind === 'worktree' && inside(st.view.path)) st.setView({ kind: 'overview' })
+      void reloadProjects()
+    })
     const onFocus = (): void => void reloadProjects()
     window.addEventListener('focus', onFocus)
     return () => {
       offStream()
       offLive()
+      offSession()
+      offWorktrees()
       window.removeEventListener('focus', onFocus)
     }
   }, [])
@@ -34,9 +58,10 @@ export function App(): ReactNode {
   let main: ReactNode
   if (view.kind === 'worktree') {
     const wt = findWorktree(worktrees, view.path)
-    main = wt ? <WorktreeView key={wt.path} wt={wt} /> : <Empty title="Worktree não encontrada">Ela pode ter sido removida fora do iaIDE.</Empty>
+    main = wt ? <WorktreeView key={wt.path} wt={wt} /> : <Empty title="Worktree não encontrada">Ela pode ter sido removida fora do IAide.</Empty>
   } else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
+  else if (view.kind === 'preferences') main = <PreferencesView />
   else main = <Overview />
 
   return (

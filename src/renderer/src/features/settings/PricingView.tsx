@@ -1,8 +1,9 @@
+import { RefreshCw } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { DEFAULT_PRICING } from '@shared/pricing'
 import type { ModelPrice, PricingTable } from '@shared/types'
-import { Button } from '../../components/ui'
-import { call } from '../../lib/api'
+import { Button, ErrorNote } from '../../components/ui'
+import { call, errorText } from '../../lib/api'
 import { PageHeader } from '../config/ConfigPanel'
 
 const COLS: { key: keyof ModelPrice; label: string }[] = [
@@ -16,6 +17,8 @@ const COLS: { key: keyof ModelPrice; label: string }[] = [
 export function PricingView(): ReactNode {
   const [table, setTable] = useState<PricingTable | null>(null)
   const [saved, setSaved] = useState(false)
+  const [updating, setUpdating] = useState(false)
+  const [update, setUpdate] = useState<{ ok: string } | { error: string } | null>(null)
   useEffect(() => {
     call('pricing:get').then(setTable)
   }, [])
@@ -29,6 +32,26 @@ export function PricingView(): ReactNode {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Preços dos modelos" sub="Dólares por milhão de tokens. Usados para estimar o custo de cada mensagem; ao salvar, todo o histórico é recalculado.">
+        <Button
+          variant="ghost"
+          disabled={updating}
+          onClick={() => {
+            setUpdating(true)
+            setUpdate(null)
+            call('pricing:update')
+              .then((r) => {
+                setTable(r.table)
+                setSaved(true)
+                const parts = [r.added.length && `${r.added.length} novos`, r.changed.length && `${r.changed.length} alterados`].filter(Boolean)
+                setUpdate({ ok: parts.length ? `Atualizado: ${parts.join(', ')}. Histórico recalculado.` : 'Já estava atualizado.' })
+              })
+              .catch((e) => setUpdate({ error: errorText(e) }))
+              .finally(() => setUpdating(false))
+          }}
+        >
+          <RefreshCw size={13} className={updating ? 'animate-spin' : undefined} />
+          {updating ? 'Atualizando…' : 'Atualizar da internet'}
+        </Button>
         <Button variant="ghost" onClick={() => setTable({ ...DEFAULT_PRICING })}>
           Restaurar padrão
         </Button>
@@ -42,6 +65,12 @@ export function PricingView(): ReactNode {
         </Button>
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {update && 'ok' in update && <p className="mb-3 text-xs text-ok">{update.ok}</p>}
+        {update && 'error' in update && (
+          <div className="mb-3 max-w-xl">
+            <ErrorNote>{update.error}</ErrorNote>
+          </div>
+        )}
         <table className="text-xs">
           <thead>
             <tr className="text-left text-ink-muted">
@@ -77,6 +106,7 @@ export function PricingView(): ReactNode {
           </tbody>
         </table>
         <p className="mt-4 max-w-xl text-2xs text-ink-faint">
+          “Atualizar da internet” baixa a tabela pública mantida pelo projeto LiteLLM, que acompanha os preços oficiais da Anthropic.
           O custo calculado pelo transcript costuma ficar um pouco abaixo do custo reportado pelo próprio CLI, que inclui chamadas auxiliares
           (títulos, retentativas). Quando o CLI registra o custo da sessão, ele é exibido como valor principal.
         </p>

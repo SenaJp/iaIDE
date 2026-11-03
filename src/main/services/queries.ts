@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Decision, SessionSummary, SubagentSummary, TimelineItem, UsageGroupBy, UsageRow } from '@shared/types'
 import type { Db } from '../db'
-import { safeJson, timelineFrom } from './transcripts/parser'
+import { isSlashCommand, safeJson, timelineFrom } from './transcripts/parser'
 
 type Row = Record<string, unknown>
 
@@ -29,10 +29,14 @@ const SESSION_COLS = `
   (SELECT COALESCE(SUM(cost),0) FROM usage u WHERE u.session_id = s.id) AS cost,
   (SELECT GROUP_CONCAT(DISTINCT model) FROM usage u WHERE u.session_id = s.id) AS models,
   (SELECT COUNT(*) FROM tool_calls t WHERE t.session_id = s.id) AS tool_calls,
-  (SELECT COUNT(*) FROM subagents a WHERE a.session_id = s.id) AS subagents`
+  (SELECT COUNT(*) FROM subagents a WHERE a.session_id = s.id) AS subagents,
+  (SELECT pinned_at FROM chat_meta m WHERE m.session_id = s.id) AS pinned_at,
+  (SELECT title FROM chat_meta m WHERE m.session_id = s.id) AS custom_title`
 
 function toSession(r: Row): SessionSummary {
-  const title = (r.ai_title as string) || (r.first_prompt as string) || 'Sessão sem título'
+  const first = r.first_prompt as string | null
+  // Only slash commands so far (typically the `/clear` that opened it): nothing to describe yet.
+  const title = (r.custom_title as string) || (r.ai_title as string) || (first && !isSlashCommand(first) ? first : first ? 'Nova conversa' : 'Sessão sem título')
   return {
     id: r.id as string,
     cwd: (r.cwd as string) ?? '',
@@ -50,26 +54,46 @@ function toSession(r: Row): SessionSummary {
     cacheRead: r.cache_read as number,
     costUsd: r.cost as number,
     cliCostUsd: (r.cli_cost as number) ?? null,
-    prUrl: (r.pr_url as string) ?? null
+    prUrl: (r.pr_url as string) ?? null,
+    pinnedAt: (r.pinned_at as number) ?? null
   }
 }
 
 export class Queries {
   constructor(private db: Db) {}
 
-  listSessions(roots: string[] | null, limit = 200): SessionSummary[] {
+  listSessions(roots: string[] | null, limit = 200, pinnedFirst = false): SessionSummary[] {
     const where = roots ? underRoots('s.cwd', roots) : { sql: '1', params: [] }
+    const order = pinnedFirst ? 'pinned_at IS NULL, pinned_at DESC, s.last_at DESC' : 's.last_at DESC'
     const rows = this.db
-      .prepare(
-        `SELECT ${SESSION_COLS} FROM sessions s WHERE ${where.sql} AND s.last_at IS NOT NULL ORDER BY s.last_at DESC LIMIT ?`
-      )
+      .prepare(`SELECT ${SESSION_COLS} FROM sessions s WHERE ${where.sql} AND s.last_at IS NOT NULL ORDER BY ${order} LIMIT ?`)
       .all(...where.params, limit) as Row[]
     return rows.map(toSession)
+  }
+
+  /** Every indexed session under the roots, including ones with no interaction yet. */
+  sessionIdsUnder(roots: string[]): string[] {
+    const where = underRoots('s.cwd', roots)
+    return (this.db.prepare(`SELECT s.id FROM sessions s WHERE ${where.sql}`).all(...where.params) as { id: string }[]).map((r) => r.id)
   }
 
   getSession(id: string): SessionSummary | null {
     const r = this.db.prepare(`SELECT ${SESSION_COLS} FROM sessions s WHERE s.id = ?`).get(id) as Row | undefined
     return r ? toSession(r) : null
+  }
+
+  setPinned(id: string, pinned: boolean): void {
+    this.db
+      .prepare('INSERT INTO chat_meta(session_id, pinned_at) VALUES(?, ?) ON CONFLICT(session_id) DO UPDATE SET pinned_at = excluded.pinned_at')
+      .run(id, pinned ? Date.now() : null)
+  }
+
+  /** Custom chat title; null/blank goes back to the transcript's own title. */
+  rename(id: string, title: string | null): void {
+    const t = title?.trim() || null
+    this.db
+      .prepare('INSERT INTO chat_meta(session_id, title) VALUES(?, ?) ON CONFLICT(session_id) DO UPDATE SET title = excluded.title')
+      .run(id, t)
   }
 
   sessionFile(id: string): string | null {
