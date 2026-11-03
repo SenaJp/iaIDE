@@ -1,5 +1,5 @@
 import { chatMenu } from '@shared/menus'
-import { call } from '../../lib/api'
+import { call, copyText } from '../../lib/api'
 import { useStore } from '../../store'
 import { savePrefs } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
@@ -72,8 +72,8 @@ export async function openChatMenu(c: ChatRef, opts: { onRename?: () => void; on
     await call('sessions:pin', c.sessionId, !c.pinned)
     opts.onChanged?.()
   } else if (choice === 'rename') opts.onRename?.()
-  else if (choice === 'copyId') await navigator.clipboard.writeText(c.sessionId)
-  else if (choice === 'copyResume') await navigator.clipboard.writeText(`cd ${shellQuote(worktreeOf(c.cwd))} && claude --resume ${c.sessionId}`)
+  else if (choice === 'copyId') await copyText(c.sessionId)
+  else if (choice === 'copyResume') await copyText(`cd ${shellQuote(worktreeOf(c.cwd))} && claude --resume ${c.sessionId}`)
   else if (choice === 'reveal') await call('sessions:reveal', c.sessionId)
   else if (choice === 'close' && ptyId) closeTerminals([ptyId])
   else if (choice === 'delete' && (await deleteChat(chat))) opts.onChanged?.()

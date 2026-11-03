@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-que-tenha-a-eager-rain.md` (Feature 3)
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-03 - user: "User has approved your plan." (plan-mode approval; the plan lists these tasks)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -95,7 +95,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: copy, paste, interrupt, clear in a shell
+- [x] Walk: copy, paste, interrupt, clear in a shell
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -113,7 +113,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: restart a shell tab; session items absent on shell
+- [x] Walk: restart a shell tab; session items absent on shell
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -131,7 +131,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: color submenu, copy branch, remove worktree dialog
+- [x] Walk: color submenu, copy branch, remove worktree dialog
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -149,7 +149,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: right-click a session row and a live card
+- [x] Walk: right-click a session row and a live card
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -167,7 +167,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Walk: copy text from an assistant message
+- [x] Walk: copy text from an assistant message
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -264,4 +264,4 @@ Proof: `npx vitest run tests/menu-template.test.ts -t "submenu click resolves it
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-11-03, built app with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` that replaces the main `menu:popup` handler (records the items the renderer sends, returns a chosen id) and `dialog:confirm` (returns Cancelar); contextmenu events dispatched on the real elements. Projects: this repo (read-only use) and a scratch git repo with a `feature-x` worktree. P1 terminal: empty spot → "Copiar" off; Selecionar tudo → "Copiar" on; Copiar → clipboard starts with the shell's first line; Colar with "echo pasted-ok" → prompt shows it; `sleep 30` + Interromper → `^C` and a new prompt; Limpar → 7 rows to 1; Copiar caminho → repo path. P1 sidebar: project menu with Abrir em▸[Finder, VS Code, Cursor] and Cor▸ with "Sem cor(✓)"; picking Azul sets `#0090ff` and the next menu shows "Azul(✓)"; Remover do IAide… → confirm shown once, cancel keeps 2 projects; main worktree → "Remover worktree…(off)", Copiar branch → "main"; scratch main worktree without terminals → "Fechar terminais(off)"; `feature-x` › Remover worktree… → dialog "Remover worktree" shown. P2 tab: shell tab menu without session items, Reiniciar replaces the pty with a new shell. P2 lists: inspector session row → chat menu without "Renomear…"; assistant message › Copiar texto → clipboard holds the message; Agent tool row → "Copiar texto, Ver subagent"; decision → "Abrir conversa, Copiar texto". Walk found clipboard writes/reads failing without window focus (navigator.clipboard) - fixed in `fix(menus): use the main-process clipboard`.

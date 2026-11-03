@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
-import { call, errorText, useEvent, useQuery } from '../../lib/api'
+import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { liveForPath, useStore } from '../../store'
 import { ChatList } from './ChatList'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
@@ -126,7 +126,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     if (!choice) return
     if (choice === 'newDemand') onNewDemand()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
-    else if (choice === 'copyPath') await navigator.clipboard.writeText(project.repoPath)
+    else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
     else if (choice === 'toggle') toggle(project.id, !open)
     else if (choice === 'remove') {
@@ -288,8 +288,8 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
     if (choice === 'newClaude') await openTerminal(wt.path, 'new')
     else if (choice === 'newShell') await openTerminal(wt.path, 'shell')
     else if (choice.startsWith('open:')) await call('shell:open', wt.path, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
-    else if (choice === 'copyBranch' && wt.branch) await navigator.clipboard.writeText(wt.branch)
-    else if (choice === 'copyPath') await navigator.clipboard.writeText(wt.path)
+    else if (choice === 'copyBranch' && wt.branch) await copyText(wt.branch)
+    else if (choice === 'copyPath') await copyText(wt.path)
     else if (choice === 'closeTerminals') closeTerminals(useStore.getState().terminals.filter((t) => t.cwd === wt.path).map((t) => t.ptyId))
     else if (choice === 'deleteChats') await deleteChats()
     else if (choice === 'removeWorktree') setRemoving((await call('worktrees:status', wt.path).catch(() => null))?.dirty ?? 0)

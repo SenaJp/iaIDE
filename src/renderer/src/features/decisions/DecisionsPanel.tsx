@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import { decisionMenu } from '@shared/menus'
 import type { Decision, DecisionKind } from '@shared/types'
 import { Empty, ErrorNote, IconButton } from '../../components/ui'
-import { call, useQuery } from '../../lib/api'
+import { call, copyText, useQuery } from '../../lib/api'
 import { basename, dateTime } from '../../lib/format'
 
 const KIND: Record<DecisionKind, { label: string; icon: ReactNode }> = {
@@ -102,7 +102,7 @@ function DecisionRow({
   async function menu(): Promise<void> {
     const choice = await call('menu:popup', decisionMenu({ canOpen: !!onOpenSession, kind: d.kind }))
     if (choice === 'open') onOpenSession?.(d.sessionId)
-    else if (choice === 'copy') await navigator.clipboard.writeText(d.body)
+    else if (choice === 'copy') await copyText(d.body)
     else if (choice === 'link') await call('shell:openUrl', d.body)
     else if (choice === 'unpin') await call('decisions:unpin', d.id).then(onChanged)
   }

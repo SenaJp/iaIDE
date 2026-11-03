@@ -7,6 +7,11 @@ export function call<C extends IpcChannel>(channel: C, ...args: Parameters<IpcAp
   return api.invoke(channel, ...args)
 }
 
+/** Copy to the system clipboard (through main, so it works without window focus). */
+export function copyText(text: string): Promise<void> {
+  return call('clipboard:write', text)
+}
+
 /** Subscribe to a main-process push event for the component lifetime. */
 export function useEvent<E extends IpcEventName>(event: E, cb: (p: IpcEvents[E]) => void): void {
   const ref = useRef(cb)

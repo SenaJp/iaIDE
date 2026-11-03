@@ -250,6 +250,9 @@ export interface IpcApi {
   'shell:openUrl': (url: string) => void
   /** Show a native context menu at the cursor; resolves with the clicked item's id, or null if dismissed. */
   'menu:popup': (items: MenuItem[]) => string | null
+  /** System clipboard through main: works even when the window is not focused (e.g. right after a native menu). */
+  'clipboard:read': () => string
+  'clipboard:write': (text: string) => void
   /** Native warning dialog; true when the user confirms. */
   'dialog:confirm': (message: string, detail: string, confirmLabel: string) => boolean
 

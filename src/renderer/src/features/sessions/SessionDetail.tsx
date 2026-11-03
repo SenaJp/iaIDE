@@ -5,7 +5,7 @@ import Markdown from 'react-markdown'
 import { timelineMenu } from '@shared/menus'
 import type { SubagentSummary, TimelineItem } from '@shared/types'
 import { Button, Empty, ErrorNote, IconButton, STATE_LABEL, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
-import { call, useQuery } from '../../lib/api'
+import { call, copyText, useQuery } from '../../lib/api'
 import { clock, dateTime, duration, homePath, shortModel, tokens, usd } from '../../lib/format'
 import { useStore } from '../../store'
 import { DecisionsPanel } from '../decisions/DecisionsPanel'
@@ -204,7 +204,7 @@ function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; ses
     e.preventDefault()
     void (async () => {
       const choice = await call('menu:popup', timelineMenu({ kind: item.kind, hasAgent: !!(item.agentId && onOpenAgent) }))
-      if (choice === 'copy') await navigator.clipboard.writeText(item.text)
+      if (choice === 'copy') await copyText(item.text)
       else if (choice === 'pinDecision') pin()
       else if (choice === 'agent' && item.agentId) onOpenAgent?.(item.agentId)
     })()

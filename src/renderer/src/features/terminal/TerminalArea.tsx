@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { restartPlan, terminalMenu, terminalTabMenu } from '@shared/menus'
 import type { PtyInfo } from '@shared/types'
 import { Button, Empty, IconButton, stateColor } from '../../components/ui'
-import { call } from '../../lib/api'
+import { call, copyText } from '../../lib/api'
 import { useStore } from '../../store'
 import { savePrefs } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from './actions'
@@ -82,7 +82,7 @@ async function tabMenu(terminals: PtyInfo[], index: number): Promise<void> {
     closeTerminals([t.ptyId])
     await openTerminal(t.cwd, plan.mode, plan.sessionId)
   } else if (choice === 'clear') getTerm(t.ptyId).term.clear()
-  else if (sid && choice === 'copyId') await navigator.clipboard.writeText(sid)
+  else if (sid && choice === 'copyId') await copyText(sid)
   else if (sid && choice === 'pin') await call('sessions:pin', sid, !session!.pinned)
   else if (sid && choice === 'reveal') await call('sessions:reveal', sid)
   else if (sid && choice === 'details') {
@@ -153,14 +153,14 @@ async function contentMenu(t: PtyInfo): Promise<void> {
   const { term } = getTerm(t.ptyId)
   const exited = useStore.getState().exited[t.ptyId] !== undefined
   const choice = await call('menu:popup', terminalMenu({ hasSelection: term.hasSelection(), exited }))
-  if (choice === 'copy') await navigator.clipboard.writeText(term.getSelection())
+  if (choice === 'copy') await copyText(term.getSelection())
   else if (choice === 'paste') {
-    const text = await navigator.clipboard.readText().catch(() => '')
+    const text = await call('clipboard:read').catch(() => '')
     if (text) term.paste(text)
   } else if (choice === 'selectAll') term.selectAll()
   else if (choice === 'clear') term.clear()
   else if (choice === 'interrupt') await call('pty:write', t.ptyId, '\x03')
-  else if (choice === 'copyPath') await navigator.clipboard.writeText(t.cwd)
+  else if (choice === 'copyPath') await copyText(t.cwd)
   else if (choice === 'finder') await call('shell:open', t.cwd, 'finder')
   else if (choice === 'close') closeTerminals([t.ptyId])
   if (choice && choice !== 'close') focusTerm(t.ptyId)

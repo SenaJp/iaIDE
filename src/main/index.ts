@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { BrowserWindow, Menu, Notification, app, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
@@ -219,6 +219,8 @@ app.whenReady().then(async () => {
     },
     'menu:popup': (items) =>
       popupMenu(items, (template, onClose) => Menu.buildFromTemplate(template).popup({ window: win ?? undefined, callback: onClose })),
+    'clipboard:read': () => clipboard.readText(),
+    'clipboard:write': (text) => clipboard.writeText(text),
     'dialog:confirm': async (message, detail, confirmLabel) => {
       const { response } = await dialog.showMessageBox(win!, { type: 'warning', buttons: [confirmLabel, 'Cancelar'], defaultId: 1, cancelId: 1, message, detail })
       return response === 0
