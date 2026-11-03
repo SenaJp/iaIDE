@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { ArrowLeft, Bot, ChevronRight, GitPullRequest, Network, Pin, Play } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
+import { timelineMenu } from '@shared/menus'
 import type { SubagentSummary, TimelineItem } from '@shared/types'
 import { Button, Empty, ErrorNote, IconButton, STATE_LABEL, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
 import { call, useQuery } from '../../lib/api'
@@ -199,10 +200,19 @@ function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; ses
     const title = item.text.split('\n').find((l) => l.trim())?.replace(/^#+\s*/, '').slice(0, 120) ?? 'Decisão'
     call('decisions:pin', sessionId, item.uuid, title, item.text).then(() => setPinned(true))
   }
+  const onMenu = (e: MouseEvent): void => {
+    e.preventDefault()
+    void (async () => {
+      const choice = await call('menu:popup', timelineMenu({ kind: item.kind, hasAgent: !!(item.agentId && onOpenAgent) }))
+      if (choice === 'copy') await navigator.clipboard.writeText(item.text)
+      else if (choice === 'pinDecision') pin()
+      else if (choice === 'agent' && item.agentId) onOpenAgent?.(item.agentId)
+    })()
+  }
 
   if (item.kind === 'user') {
     return (
-      <div className="group my-2 flex gap-2 rounded-[6px] bg-raised px-3 py-2">
+      <div className="group my-2 flex gap-2 rounded-[6px] bg-raised px-3 py-2" onContextMenu={onMenu}>
         <div className="min-w-0 flex-1 text-[13px] whitespace-pre-wrap selectable">{item.text}</div>
         <span className="num text-2xs text-ink-faint">{clock(item.ts)}</span>
       </div>
@@ -210,7 +220,7 @@ function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; ses
   }
   if (item.kind === 'assistant') {
     return (
-      <div className="group relative my-1.5 px-1">
+      <div className="group relative my-1.5 px-1" onContextMenu={onMenu}>
         <div className="markdown text-[13px] leading-relaxed selectable">
           <Markdown>{item.text}</Markdown>
         </div>
@@ -228,14 +238,14 @@ function TimelineRow({ item, sessionId, onOpenAgent }: { item: TimelineItem; ses
     )
   }
   if (item.kind === 'thinking') {
-    return <div className="my-1 border-l-2 border-line px-3 text-xs whitespace-pre-wrap text-ink-faint italic selectable">{item.text}</div>
+    return <div className="my-1 border-l-2 border-line px-3 text-xs whitespace-pre-wrap text-ink-faint italic selectable" onContextMenu={onMenu}>{item.text}</div>
   }
   if (item.kind === 'system') {
-    return <div className="my-2 text-center text-2xs text-ink-faint">{item.text}</div>
+    return <div className="my-2 text-center text-2xs text-ink-faint" onContextMenu={onMenu}>{item.text}</div>
   }
   const isAgent = item.kind === 'tool_use' && (item.toolName === 'Agent' || item.toolName === 'Task')
   return (
-    <div className={clsx('my-0.5 rounded-[4px] text-xs', item.isError && 'bg-err/10')}>
+    <div className={clsx('my-0.5 rounded-[4px] text-xs', item.isError && 'bg-err/10')} onContextMenu={onMenu}>
       <button className="flex w-full items-center gap-2 px-1 py-0.5 text-left hover:bg-raised/40" onClick={() => setOpen(!open)}>
         <span
           className={clsx(

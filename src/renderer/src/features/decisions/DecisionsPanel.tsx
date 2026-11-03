@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { ClipboardCheck, GitCommitHorizontal, GitPullRequest, MessageCircleQuestion, Pin, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import Markdown from 'react-markdown'
+import { decisionMenu } from '@shared/menus'
 import type { Decision, DecisionKind } from '@shared/types'
 import { Empty, ErrorNote, IconButton } from '../../components/ui'
 import { call, useQuery } from '../../lib/api'
@@ -98,8 +99,21 @@ function DecisionRow({
 }): ReactNode {
   const [open, setOpen] = useState(false)
   const st = d.status ? STATUS[d.status] : null
+  async function menu(): Promise<void> {
+    const choice = await call('menu:popup', decisionMenu({ canOpen: !!onOpenSession, kind: d.kind }))
+    if (choice === 'open') onOpenSession?.(d.sessionId)
+    else if (choice === 'copy') await navigator.clipboard.writeText(d.body)
+    else if (choice === 'link') await call('shell:openUrl', d.body)
+    else if (choice === 'unpin') await call('decisions:unpin', d.id).then(onChanged)
+  }
   return (
-    <article className="border-b border-line-soft px-2 py-2.5">
+    <article
+      className="border-b border-line-soft px-2 py-2.5"
+      onContextMenu={(e) => {
+        e.preventDefault()
+        void menu()
+      }}
+    >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 text-ink-muted" title={KIND[d.kind].label}>
           {KIND[d.kind].icon}
