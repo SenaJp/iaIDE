@@ -2,11 +2,12 @@ import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { Bot, SquareTerminal, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { terminalMenu } from '@shared/menus'
+import { restartPlan, terminalMenu, terminalTabMenu } from '@shared/menus'
 import type { PtyInfo } from '@shared/types'
 import { Button, Empty, IconButton, stateColor } from '../../components/ui'
 import { call } from '../../lib/api'
 import { useStore } from '../../store'
+import { savePrefs } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from './actions'
 import { attachTerm, focusTerm, getTerm } from './registry'
 
@@ -62,22 +63,34 @@ export function TerminalArea({ cwd }: { cwd: string }): ReactNode {
   )
 }
 
-/** Right-click on a tab: close it, the others, everything to its left/right, or all. */
+/** Right-click on a tab: open, restart, clear, its conversation, or close it / the others / left / right / all. */
 async function tabMenu(terminals: PtyInfo[], index: number): Promise<void> {
-  const ids = terminals.map((t) => t.ptyId)
+  const t = terminals[index]
+  const ids = terminals.map((x) => x.ptyId)
   const left = ids.slice(0, index)
   const right = ids.slice(index + 1)
-  const choice = await call('menu:popup', [
-    { id: 'this', label: 'Fechar' },
-    { id: 'others', label: 'Fechar os outros', enabled: ids.length > 1 },
-    { separator: true },
-    { id: 'left', label: 'Fechar os da esquerda', enabled: left.length > 0 },
-    { id: 'right', label: 'Fechar os da direita', enabled: right.length > 0 },
-    { separator: true },
-    { id: 'all', label: 'Fechar todos' }
-  ])
+  const sid = t.mode !== 'shell' ? t.sessionId : null
+  const summary = sid ? await call('sessions:get', sid).catch(() => null) : null
+  const session = sid ? { pinned: summary?.pinnedAt != null, indexed: summary !== null } : null
+  const choice = await call('menu:popup', terminalTabMenu({ index, count: ids.length, session }))
   const targets = { this: [ids[index]], others: [...left, ...right], left, right, all: ids }[choice ?? '']
   if (targets) closeTerminals(targets)
+  else if (choice === 'newClaude') await openTerminal(t.cwd, 'new')
+  else if (choice === 'newShell') await openTerminal(t.cwd, 'shell')
+  else if (choice === 'restart') {
+    const plan = restartPlan(t)
+    closeTerminals([t.ptyId])
+    await openTerminal(t.cwd, plan.mode, plan.sessionId)
+  } else if (choice === 'clear') getTerm(t.ptyId).term.clear()
+  else if (sid && choice === 'copyId') await navigator.clipboard.writeText(sid)
+  else if (sid && choice === 'pin') await call('sessions:pin', sid, !session!.pinned)
+  else if (sid && choice === 'reveal') await call('sessions:reveal', sid)
+  else if (sid && choice === 'details') {
+    const s = useStore.getState()
+    s.setOpenSession(t.cwd, sid)
+    s.setInspectorTab('sessions')
+    if (!s.prefs.showInspector) void savePrefs({ ...s.prefs, showInspector: true })
+  }
 }
 
 function TerminalTab({
