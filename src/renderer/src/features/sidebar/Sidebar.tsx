@@ -1,13 +1,15 @@
 import clsx from 'clsx'
 import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, errorText, useEvent, useQuery } from '../../lib/api'
 import { liveForPath, useStore } from '../../store'
 import { ChatList } from './ChatList'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
-import { closeTerminals } from '../terminal/actions'
+import { closeTerminals, openTerminal } from '../terminal/actions'
+import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
 
 const NO_WORKTREES: Worktree[] = []
@@ -119,9 +121,29 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
   const [confirm, setConfirm] = useState(false)
 
+  async function menu(): Promise<void> {
+    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color }))
+    if (!choice) return
+    if (choice === 'newDemand') onNewDemand()
+    else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
+    else if (choice === 'copyPath') await navigator.clipboard.writeText(project.repoPath)
+    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
+    else if (choice === 'toggle') toggle(project.id, !open)
+    else if (choice === 'remove') {
+      const ok = await call('dialog:confirm', `Remover “${project.name}” do IAide?`, 'O repositório, as worktrees e as conversas continuam no disco; o projeto só sai da lista.', 'Remover')
+      if (ok) await call('projects:remove', project.id).then(reloadProjects)
+    }
+  }
+
   return (
     <div className="mb-1.5">
-      <div className="group flex h-7 items-center gap-1 rounded-[5px] pr-1 hover:bg-raised/50">
+      <div
+        className="group flex h-7 items-center gap-1 rounded-[5px] pr-1 hover:bg-raised/50"
+        onContextMenu={(e) => {
+          e.preventDefault()
+          void menu()
+        }}
+      >
         <button className="flex h-full shrink-0 items-center pl-1" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
           <ChevronRight size={13} className={clsx('text-ink-faint transition-transform', open && 'rotate-90')} />
         </button>
@@ -153,8 +175,16 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   )
 }
 
-// Radix step-9 hues: saturated enough to tell apart at 8px, legible on both light and dark themes.
-const PROJECT_COLORS = ['#e5484d', '#f76b15', '#ffc53d', '#46a758', '#12a594', '#0090ff', '#6e56cf', '#d6409f']
+// Optimistic: a single UPDATE in main, no project/worktree reload (the custom picker fires on every drag).
+function setProjectColor(project: Project, color: string | null): void {
+  const s = useStore.getState()
+  s.setProjects(s.projects.map((p) => (p.id === project.id ? { ...p, color } : p)))
+  call('projects:setColor', project.id, color).catch((e) => {
+    // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
+    console.error('[projects] cor não salva', e)
+    void reloadProjects()
+  })
+}
 
 /** Color swatch before the project name; click to pick a preset, a custom color or none. */
 function ProjectColor({ project }: { project: Project }): ReactNode {
@@ -175,16 +205,7 @@ function ProjectColor({ project }: { project: Project }): ReactNode {
       window.removeEventListener('keydown', onKey)
     }
   }, [open])
-  // Optimistic: a single UPDATE in main, no project/worktree reload (the custom picker fires on every drag).
-  const pick = (color: string | null): void => {
-    const s = useStore.getState()
-    s.setProjects(s.projects.map((p) => (p.id === project.id ? { ...p, color } : p)))
-    call('projects:setColor', project.id, color).catch((e) => {
-      // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
-      console.error('[projects] cor não salva', e)
-      void reloadProjects()
-    })
-  }
+  const pick = (color: string | null): void => setProjectColor(project, color)
 
   return (
     <div ref={ref} className="relative flex shrink-0 items-center">
@@ -203,7 +224,7 @@ function ProjectColor({ project }: { project: Project }): ReactNode {
       {open && (
         <div className="absolute top-6 left-0 z-40 w-[172px] rounded-[6px] border border-line bg-panel p-2 shadow-lg shadow-black/30">
           <div className="grid grid-cols-4 gap-1.5">
-            {PROJECT_COLORS.map((c) => (
+            {PROJECT_COLORS.map(({ hex: c }) => (
               <button
                 key={c}
                 aria-label={`Usar ${c}`}
@@ -251,6 +272,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
+  const [removing, setRemoving] = useState<number | null>(null)
 
   async function deleteChats(): Promise<void> {
     const ids = await call('sessions:deleteAll', wt.path)
@@ -260,8 +282,29 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
     if (ids.includes(s.openSession[wt.path] ?? '')) s.setOpenSession(wt.path, null)
   }
 
+  async function menu(): Promise<void> {
+    const choice = await call('menu:popup', worktreeMenu({ isMain: wt.isMain, hasBranch: wt.branch !== null, terminals: termCount }))
+    if (!choice) return
+    if (choice === 'newClaude') await openTerminal(wt.path, 'new')
+    else if (choice === 'newShell') await openTerminal(wt.path, 'shell')
+    else if (choice.startsWith('open:')) await call('shell:open', wt.path, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
+    else if (choice === 'copyBranch' && wt.branch) await navigator.clipboard.writeText(wt.branch)
+    else if (choice === 'copyPath') await navigator.clipboard.writeText(wt.path)
+    else if (choice === 'closeTerminals') closeTerminals(useStore.getState().terminals.filter((t) => t.cwd === wt.path).map((t) => t.ptyId))
+    else if (choice === 'deleteChats') await deleteChats()
+    else if (choice === 'removeWorktree') setRemoving((await call('worktrees:status', wt.path).catch(() => null))?.dirty ?? 0)
+  }
+
   return (
-    <div className="group/strip relative">
+    <div
+      className="group/strip relative"
+      onContextMenu={(e) => {
+        // Chats inside the strip have their own menu.
+        if (e.defaultPrevented) return
+        e.preventDefault()
+        void menu()
+      }}
+    >
       <button
         onClick={() => setView({ kind: 'worktree', path: wt.path })}
         className={clsx(
@@ -299,6 +342,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
         <Trash2 size={12} />
       </IconButton>
       <ChatList path={wt.path} active={active} />
+      {removing !== null && <RemoveDialog wt={wt} dirty={removing} onClose={() => setRemoving(null)} />}
     </div>
   )
 }

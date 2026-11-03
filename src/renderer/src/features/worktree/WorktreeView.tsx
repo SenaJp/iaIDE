@@ -91,7 +91,7 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
   )
 }
 
-function RemoveDialog({ wt, dirty, onClose }: { wt: Worktree; dirty: number; onClose: () => void }): ReactNode {
+export function RemoveDialog({ wt, dirty, onClose }: { wt: Worktree; dirty: number; onClose: () => void }): ReactNode {
   const [force, setForce] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
