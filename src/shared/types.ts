@@ -1,4 +1,5 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
+import type { PomodoroSettings } from './pomodoro'
 
 export interface Project {
   id: string
@@ -197,6 +198,7 @@ export interface Preferences {
   openClaudeOnCreate: boolean
   /** Right-hand inspector (conversations, usage, ...) in the worktree view. */
   showInspector: boolean
+  pomodoro: PomodoroSettings
 }
 
 export type MenuItem = { id: string; label: string; enabled?: boolean } | { separator: true }

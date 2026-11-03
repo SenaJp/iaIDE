@@ -11,6 +11,8 @@ import {
   type PomodoroSettings,
   type PomodoroState
 } from '../src/shared/pomodoro'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import type { Preferences } from '../src/shared/types'
 
 const MIN = 60_000
 const s: PomodoroSettings = { enabled: true, focusMin: 25, shortBreakMin: 5, longBreakMin: 15, cyclesBeforeLong: 4, sound: true }
@@ -127,5 +129,17 @@ describe('pomodoro state machine', () => {
 
   it('defaults are 25/5/15 with 4 cycles, sound and enabled on', () => {
     expect(DEFAULT_POMODORO).toEqual({ enabled: true, focusMin: 25, shortBreakMin: 5, longBreakMin: 15, cyclesBeforeLong: 4, sound: true })
+  })
+})
+
+describe('pomodoro preferences', () => {
+  it('defaults fill older stored preferences without pomodoro', () => {
+    expect(withDefaults({ theme: 'x' } as Partial<Preferences>).pomodoro).toEqual(DEFAULT_POMODORO)
+    expect(DEFAULT_PREFERENCES.pomodoro).toEqual(DEFAULT_POMODORO)
+  })
+
+  it('clamps settings stored out of range and keeps valid ones', () => {
+    const p = withDefaults({ pomodoro: { focusMin: 500, cyclesBeforeLong: 0, sound: false } } as unknown as Partial<Preferences>).pomodoro
+    expect(p).toEqual({ enabled: true, focusMin: 180, shortBreakMin: 5, longBreakMin: 15, cyclesBeforeLong: 1, sound: false })
   })
 })

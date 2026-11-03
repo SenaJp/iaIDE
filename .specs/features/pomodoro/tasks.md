@@ -77,8 +77,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Older stored prefs without `pomodoro` get defaults
-- [ ] Gate check passes: `npm test`
+- [x] Older stored prefs without `pomodoro` get defaults
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
