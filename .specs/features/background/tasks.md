@@ -78,8 +78,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7
 
 **Done when**:
 
-- [ ] Tokens are solid with no background and `color-mix` at `panelOpacity` with one
-- [ ] Gate check passes: `npm test`
+- [x] Tokens are solid with no background and `color-mix` at `panelOpacity` with one
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

@@ -1,3 +1,5 @@
+import type { Theme } from './themes'
+
 export type BackgroundKind = 'none' | 'preset' | 'user'
 
 export interface BackgroundPref {
@@ -97,4 +99,31 @@ export function backgroundUrl(p: BackgroundPref): string | null {
   if (p.kind === 'preset' && p.preset) return presetUrl(p.preset)
   if (p.kind === 'user' && p.userFile) return userImageUrl(p.userFile)
   return null
+}
+
+export interface BackgroundStyle {
+  /** Image URL, or null to paint the theme's solid colors. */
+  image: string | null
+  /** Black overlay opacity, 0–0.8. */
+  dim: number
+  /** Blur radius in px. */
+  blur: number
+  /** CSS values for the surfaces that sit over the image. */
+  tokens: Record<'ground' | 'panel' | 'term', string>
+  /** xterm's own background; transparent over an image so the (translucent) term surface shows through. */
+  terminalBackground: string
+}
+
+export function backgroundStyle(p: BackgroundPref, theme: Theme): BackgroundStyle {
+  const image = backgroundUrl(p)
+  const { ground, panel, term } = theme.ui
+  if (!image) return { image: null, dim: 0, blur: 0, tokens: { ground, panel, term }, terminalBackground: term }
+  const see = (c: string): string => `color-mix(in srgb, ${c} ${p.panelOpacity}%, transparent)`
+  return {
+    image,
+    dim: p.dim / 100,
+    blur: p.blur,
+    tokens: { ground: see(ground), panel: see(panel), term: see(term) },
+    terminalBackground: '#00000000'
+  }
 }
