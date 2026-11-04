@@ -203,8 +203,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] `tests/plugin-cli.test.ts` asserts exact argv and cwd with a fake `run`
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] `tests/plugin-cli.test.ts` asserts exact argv and cwd with a fake `run`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: unit
 **Gate**: build
