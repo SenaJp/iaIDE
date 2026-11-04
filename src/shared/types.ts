@@ -1,4 +1,5 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
+import type { AttentionItem } from './attention'
 import type { BackgroundPref } from './backgrounds'
 import type { MusicSettings } from './music'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
@@ -393,6 +394,16 @@ export interface IpcApi extends MarketIpcApi {
   'preferences:get': () => Preferences
   'preferences:set': (prefs: Preferences) => void
   'notifications:test': () => boolean
+  /** Pending chats (waiting + unread); main shows it on the Dock only while `dockBadge` is on. */
+  'attention:badge': (count: number) => void
+  /** Session of the chat the user is looking at (active tab, window focused); null = none. */
+  'attention:viewing': (sessionId: string | null) => void
+
+  /** File names in userData/sounds. */
+  'sounds:list': () => string[]
+  /** Copy a picked sound into the profile; returns its file name, or null if cancelled. Throws a user-facing message. */
+  'sounds:import': () => string | null
+  'sounds:remove': (name: string) => void
 
   /** Copy a picked image into the profile; returns its file name, or null if cancelled. Throws a user-facing message. */
   'background:pickFile': () => string | null
@@ -422,6 +433,10 @@ export interface IpcEvents {
   'pomodoro:state': PomodoroState
   /** A skill was installed, replaced or removed (`root` = the skills dir's owner: claudeHome or the repo/worktree). */
   'skills:changed': { scope: 'global' | 'project'; root: string }
+  /** A hook `Notification` (not the idle reminder) or `Stop` whose trigger is on; the renderer routes the in-app channels. */
+  'attention:event': AttentionItem
+  /** The user clicked a desktop notification: open that chat. */
+  'attention:open': { sessionId: string; cwd: string }
 }
 
 export type IpcChannel = keyof IpcApi

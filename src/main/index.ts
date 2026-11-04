@@ -1,13 +1,16 @@
 import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
+import { routeAttention, type AttentionItem, type AttentionKind } from '@shared/attention'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
 import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
+import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
@@ -24,6 +27,7 @@ import { Queries } from './services/queries'
 import { SkillInstaller, readBodyLimited } from './services/skillInstaller'
 import { MarketCatalog } from './services/skillsMarket'
 import { SkillsService } from './services/skillsService'
+import { UserSounds, resolveSoundPath } from './services/sounds'
 import { Indexer } from './services/transcripts/indexer'
 import { TranscriptWatcher } from './services/transcripts/watcher'
 import icon from '../../resources/icon.png?asset'
@@ -37,8 +41,11 @@ let win: BrowserWindow | null = null
 // The profile folder keeps its original name so renaming the product never orphans existing data.
 app.setPath('userData', process.env.IAIDE_USER_DATA || path.join(app.getPath('appData'), 'iaIDE'))
 
-// Background images reach the renderer only through this scheme, so the CSP never has to allow file: or remote hosts.
-protocol.registerSchemesAsPrivileged([{ scheme: BACKGROUND_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
+// Background images and user sounds reach the renderer only through these schemes, so the CSP never has to allow file: or remote hosts.
+protocol.registerSchemesAsPrivileged([
+  { scheme: BACKGROUND_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  { scheme: SOUND_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
 
 function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (win && !win.isDestroyed()) win.webContents.send(event, payload)
@@ -77,15 +84,25 @@ function createWindow(themeId: string): void {
   else win.loadFile(path.join(__dirname, '../renderer/index.html'))
 }
 
-function notify(title: string, body: string, silent: boolean): boolean {
+// Shown notifications stay referenced until clicked or closed: macOS drops the click handler of a collected one.
+const shownNotifications = new Set<Notification>()
+
+function notify(title: string, body: string, silent: boolean, onClick?: () => void): boolean {
   if (!Notification.isSupported()) return false
-  new Notification({
+  const n = new Notification({
     title,
     body,
     silent,
     // macOS always uses the bundle icon; there `icon` would only add a duplicate thumbnail.
     ...(process.platform === 'darwin' ? {} : { icon })
-  }).show()
+  })
+  shownNotifications.add(n)
+  n.on('close', () => shownNotifications.delete(n))
+  n.on('click', () => {
+    shownNotifications.delete(n)
+    onClick?.()
+  })
+  n.show()
   return true
 }
 
@@ -145,6 +162,12 @@ app.whenReady().then(async () => {
   const userBackgrounds = new UserBackgrounds(bgDirs.user)
   protocol.handle(BACKGROUND_SCHEME, (req) => {
     const file = resolveBackgroundPath(req.url, bgDirs)
+    if (!file || !fs.existsSync(file)) return new Response(null, { status: 404 })
+    return net.fetch(pathToFileURL(file).toString())
+  })
+  const userSounds = new UserSounds(path.join(userData, 'sounds'))
+  protocol.handle(SOUND_SCHEME, (req) => {
+    const file = resolveSoundPath(req.url, userSounds.dir)
     if (!file || !fs.existsSync(file)) return new Response(null, { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
   })
@@ -214,22 +237,43 @@ app.whenReady().then(async () => {
     (status) => send('index:status', status)
   )
 
+  let viewingSession: string | null = null
   const bridge = new HookBridge(path.join(userData, 'hook-settings.json'), (ev, status) => {
     // /clear (or a resume that forks) starts a new session inside the same PTY.
     if (ev.ptyId && ptys.bindSession(ev.ptyId, ev.sessionId)) {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)
+    // The idle reminder repeats a Stop already announced.
+    const kind: AttentionKind | null =
+      ev.event === 'Notification' && ev.notificationType !== 'idle_prompt' ? 'attention' : ev.event === 'Stop' ? 'stop' : null
+    if (!kind) return
     const n = prefs().notifications
-    const wanted = (ev.event === 'Notification' && n.onAttention) || (ev.event === 'Stop' && n.onStop)
-    if (n.enabled && wanted && (n.whenFocused || !win?.isFocused())) {
-      const wt = worktrees.locate(ev.cwd)
-      notify(
-        wt ? `${wt.title}` : 'Claude',
-        ev.event === 'Stop' ? 'Claude terminou o turno' : (ev.message ?? 'Claude aguarda você'),
-        !n.sound || ev.event === 'Stop'
-      )
+    if (!(kind === 'attention' ? n.onAttention : n.onStop)) return
+    const wt = worktrees.locate(ev.cwd)
+    const item: AttentionItem = {
+      id: randomUUID(),
+      sessionId: ev.sessionId,
+      cwd: ev.cwd,
+      kind,
+      title: wt ? wt.title : 'Claude',
+      body: kind === 'stop' ? 'Claude terminou o turno' : (ev.message ?? 'Claude aguarda você'),
+      at: status.at,
+      read: false
     }
+    // Toast, center and app sound are routed by the renderer, which knows the screen.
+    send('attention:event', item)
+    const r = routeAttention(kind, n, { focused: !!win?.isFocused(), viewing: viewingSession === ev.sessionId })
+    if (r.desktop) {
+      notify(item.title, item.body, r.desktopSilent, () => {
+        if (!win || win.isDestroyed()) return
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
+        send('attention:open', { sessionId: item.sessionId, cwd: item.cwd })
+      })
+    }
+    if (r.bounce) app.dock?.bounce('informational')
   })
   let bridgeReady = false
   await bridge
@@ -439,6 +483,23 @@ app.whenReady().then(async () => {
       pomodoro.settingsChanged()
     },
     'notifications:test': () => notify('IAide', 'As notificações estão funcionando 🎉', !prefs().notifications.sound),
+    'attention:badge': (count) => {
+      app.setBadgeCount(prefs().notifications.dockBadge ? count : 0)
+    },
+    'attention:viewing': (sessionId) => {
+      viewingSession = sessionId
+    },
+
+    'sounds:list': () => userSounds.list(),
+    'sounds:import': async () => {
+      const r = await dialog.showOpenDialog(win!, {
+        properties: ['openFile'],
+        message: 'Escolha um som',
+        filters: [{ name: 'Sons', extensions: SOUND_EXTENSIONS }]
+      })
+      return r.canceled ? null : userSounds.importFile(r.filePaths[0])
+    },
+    'sounds:remove': (name) => userSounds.remove(name),
 
     'background:pickFile': async () => {
       const r = await dialog.showOpenDialog(win!, {
