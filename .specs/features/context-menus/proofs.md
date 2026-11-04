@@ -1,8 +1,8 @@
 # context-menus proofs
 
-**HEAD**: 4922ec8
+**HEAD**: 3b2af2b
 **Tree**: clean
-**Result**: 29 pass, 0 fail; mutations 1 killed, 2 not
+**Result**: 30 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,8 @@
 | C22 | `npx vitest run tests/menus.test.ts -t "decision menu"` | 1 | 1 | pass |
 | C23 | `npx vitest run tests/menus.test.ts -t "timeline assistant menu"` | 1 | 1 | pass |
 | C24 | `npx vitest run tests/menus.test.ts -t "timeline other menu"` | 1 | 1 | pass |
-| C25 | `walk - right-click an assistant message › Copiar texto, clipboard holds its full markdown` | - | - | pass (Walked) |
+| C25 | `npx vitest run tests/timeline-text.test.ts -t "copy text gets the full text"` | 1 | 1 | pass |
+| C28 | `npx vitest run tests/menus.test.ts -t "deepest worktree"` | 1 | 1 | pass |
 | C26 | `npx vitest run tests/menu-template.test.ts -t "dismiss resolves null"` | 1 | 1 | pass |
 | C27 | `npx vitest run tests/menu-template.test.ts -t "submenu click resolves its id"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
@@ -40,6 +41,6 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| C13 Fechar terminais disabled on a worktree with exactly one terminal | `src/shared/menus.ts:78` | no |
-| C20 session rows and live cards show Renomear (wiring in openChatMenu) | `src/renderer/src/features/sessions/sessionMenu.ts:68` | no |
+| C13 Fechar terminais disabled on a worktree with exactly one terminal | `src/shared/menus.ts:78` | yes |
+| C20 session rows and live cards show Renomear (wiring in openChatMenu) (rule moved from sessionMenu.ts to chatMenuFor in src/shared/menus.ts) | `src/shared/menus.ts:139` | yes |
 | C27 close callback before the click resolves null instead of the picked id | `src/main/services/menu.ts:24` | yes |

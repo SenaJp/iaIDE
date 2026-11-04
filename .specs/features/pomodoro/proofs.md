@@ -1,6 +1,6 @@
 # pomodoro proofs
 
-**HEAD**: 9de9de7
+**HEAD**: 3b2af2b
 **Tree**: clean
 **Result**: 23 pass, 0 fail; mutations 3 killed, 0 not
 
