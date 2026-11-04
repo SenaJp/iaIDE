@@ -1,8 +1,8 @@
 # music proofs
 
-**HEAD**: 1cd2494
+**HEAD**: a69fac1
 **Tree**: clean
-**Result**: 32 pass, 0 fail; mutations 3 killed, 0 not
+**Result**: 34 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -34,6 +34,8 @@
 | C25 | `npx vitest run tests/music.test.ts -t "late audio events are ignored"` | 1 | 1 | pass |
 | C26 | `npx vitest run tests/music.test.ts -t "csp media-src matches the catalog"` | 1 | 1 | pass |
 | C27 | `npx vitest run tests/music.test.ts -t "streams use https"` | 1 | 1 | pass |
+| C31 | `npx vitest run tests/music.test.ts -t "renderer sends no referrer"` | 1 | 1 | pass |
+| C32 | `walk - ELECTRON_RENDERER_URL=http://localhost:5173, tocar cada uma das 10 rádios: todas "Tocando" e currentTim` | - | - | pass (Walked) |
 | C28 | `npx vitest run tests/music.test.ts -t "selecting the playing station keeps playing"` | 1 | 1 | pass |
 | C29 | `walk - tocando "Ruído marrom", escolher "Box Lofi": só o lofi soa, o ruído para` | - | - | pass (Walked) |
 | Build | `npm run typecheck` | - | - | pass |
