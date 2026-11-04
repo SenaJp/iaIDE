@@ -147,8 +147,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Walk: toggle off hides the widget and stops the sound (C22)
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Walk: toggle off hides the widget and stops the sound (C22)
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
@@ -250,4 +250,4 @@ Proof: walk - tocando "Ruído marrom", escolher "Box Lofi": só o lofi soa, o ru
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** pending
+**Walked:** 2026-11-04, built app (`npm run build`) launched with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script clicking the widget's aria-labelled controls; it patches `HTMLMediaElement.play` and `AudioBufferSourceNode.start/stop` to read the live `<audio>` and noise source, and measures `currentTime` over 1.5 s to prove sound is flowing. Run A (fresh profile): idle "Box Lofi · Lofi" → list › Box Lofi → "Tocando", stream `currentTime` +1.5 s; no `<video>`/`<img>`/`<audio>` in the DOM (C10). Preferências then Visão geral → still "Tocando", +1.5 s (C9). Slider to 0.2 → element volume 0.2 at once, prefs `music.volume` 0.2 after the rest (C19). Pausar → "Pausado", `src` dropped, paused. Tocar → "Tocando". Ruído marrom while lofi plays → "Tocando", AudioContext running, `<audio>` paused (C29). Drone Zone while noise plays → noise `stop()` called once, stream playing (C29). Drone Zone again → stays "Tocando", same stream. Session proxy to `127.0.0.1:9` (offline) → Groove Salad "Sem conexão" in red. Ruído marrom offline → "Tocando", context time advancing (MUSIC-02). Proxy direct → Groove Salad "Tocando". Run B (same profile, relaunched): "Drone Zone · Música", parado, slider 0.2, no audio element created (C20); Tocar → "Tocando"; Preferências › Música › uncheck "Mostrar o player na barra lateral" → widget gone, stream paused with no `src` (C22); re-check → "Drone Zone · Pausado". Walk found the volume row scrolled out of view under the 11-station list - fixed before the T5 commit by keeping it outside the scroll area.

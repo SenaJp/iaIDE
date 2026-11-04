@@ -94,6 +94,14 @@ export function PreferencesView(): ReactNode {
             </div>
           </Section>
 
+          <Section title="Música">
+            <Toggle
+              checked={prefs.music.enabled}
+              onChange={(v) => void savePrefs({ ...prefs, music: { ...prefs.music, enabled: v } })}
+              label="Mostrar o player na barra lateral"
+            />
+          </Section>
+
           <Section title="Terminal">
             <label className="flex items-center gap-3 text-xs text-ink-muted">
               Tamanho da fonte
