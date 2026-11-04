@@ -398,6 +398,8 @@ export interface IpcApi extends MarketIpcApi {
   'attention:badge': (count: number) => void
   /** Session of the chat the user is looking at (active tab, window focused); null = none. */
   'attention:viewing': (sessionId: string | null) => void
+  /** Chat a notification click asked for before this window existed; taken once. */
+  'attention:takePending': () => { sessionId: string; cwd: string } | null
 
   /** File names in userData/sounds. */
   'sounds:list': () => string[]

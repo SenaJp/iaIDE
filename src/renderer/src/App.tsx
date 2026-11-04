@@ -5,7 +5,7 @@ import { Empty } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Toasts } from './features/notifications/Toasts'
-import { useAttention } from './features/notifications/useAttention'
+import { openAttentionChat, useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
 import { PreferencesView } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
@@ -34,7 +34,11 @@ export function App(): ReactNode {
     })
     call('live:list').then((list) => list.forEach((l) => useStore.getState().setLive(l)))
     // Re-adopt PTYs that survived a renderer reload.
-    call('pty:list').then((list) => list.forEach((t) => useStore.getState().addTerminal(t)))
+    call('pty:list')
+      .then((list) => list.forEach((t) => useStore.getState().addTerminal(t)))
+      // A notification clicked while the window was closed opens its chat once the tabs are known.
+      .then(() => call('attention:takePending'))
+      .then((t) => t && openAttentionChat(t.sessionId, t.cwd))
     const offStream = startPtyStream((ptyId, code) => s.markExited(ptyId, code))
     const offLive = api.on('live:status', (l) => useStore.getState().setLive(l))
     const offSession = api.on('pty:session', ({ ptyId, sessionId, fresh }) => {

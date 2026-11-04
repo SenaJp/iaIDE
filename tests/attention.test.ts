@@ -338,3 +338,12 @@ describe('seenOnLive', () => {
     expect(seenOnLive({ a: 100 }, null, stop('a', 500))).toEqual({ a: 100 })
   })
 })
+
+describe('routeAttention without a window', () => {
+  it('without a window the system sound plays', () => {
+    const away = { focused: false, viewing: false, hasWindow: false }
+    expect(routeAttention('attention', prefs(), away)).toMatchObject({ desktop: true, appSound: false, desktopSilent: false })
+    expect(routeAttention('attention', prefs({ sound: false }), away).desktopSilent).toBe(true)
+    expect(routeAttention('attention', prefs(), { ...away, hasWindow: true }).desktopSilent).toBe(true)
+  })
+})

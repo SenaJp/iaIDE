@@ -14,6 +14,7 @@ import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
+import { type ChatTarget, openFromNotification } from './services/notifyClick'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { readClaudeConfig } from './services/claudeConfig'
 import { EnvFiles } from './services/envFiles'
@@ -238,6 +239,8 @@ app.whenReady().then(async () => {
   )
 
   let viewingSession: string | null = null
+  // Chat a notification click asked for while no window existed; the new window takes it.
+  let pendingOpen: ChatTarget | null = null
   const bridge = new HookBridge(path.join(userData, 'hook-settings.json'), (ev, status) => {
     // /clear (or a resume that forks) starts a new session inside the same PTY.
     if (ev.ptyId && ptys.bindSession(ev.ptyId, ev.sessionId)) {
@@ -261,15 +264,15 @@ app.whenReady().then(async () => {
     }
     // Toast, center and app sound are routed by the renderer, which knows the screen.
     send('attention:event', item)
-    const r = routeAttention(kind, n, { focused: !!win?.isFocused(), viewing: viewingSession === ev.sessionId })
+    const hasWindow = !!win && !win.isDestroyed()
+    const r = routeAttention(kind, n, { focused: hasWindow && win!.isFocused(), viewing: viewingSession === ev.sessionId, hasWindow })
     if (r.desktop) {
-      notify(item.title, item.body, r.desktopSilent, () => {
-        if (!win || win.isDestroyed()) return
-        if (win.isMinimized()) win.restore()
-        win.show()
-        win.focus()
-        send('attention:open', { sessionId: item.sessionId, cwd: item.cwd })
-      })
+      notify(item.title, item.body, r.desktopSilent, () =>
+        openFromNotification(
+          { sessionId: item.sessionId, cwd: item.cwd },
+          { win: () => win, createWindow: () => createWindow(prefs().theme), send: (t) => send('attention:open', t), setPending: (t) => (pendingOpen = t) }
+        )
+      )
     }
     if (r.bounce) app.dock?.bounce('informational')
   })
@@ -486,6 +489,11 @@ app.whenReady().then(async () => {
     },
     'attention:viewing': (sessionId) => {
       viewingSession = sessionId
+    },
+    'attention:takePending': () => {
+      const t = pendingOpen
+      pendingOpen = null
+      return t
     },
 
     'sounds:list': () => userSounds.list(),

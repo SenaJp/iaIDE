@@ -363,7 +363,7 @@ Proof: `npx vitest run tests/attention.test.ts -t "mark all read and clear"`
 Proof: `npx vitest run tests/attention.test.ts -t "desktop follows enabled and focus"`
 
 **C24** - Clicking a desktop notification brings IAide forward on that chat (ATTN-04, AC 2)
-Proof: walk - another app focused, chat A asks permission, click the notification: IAide in front on chat A
+Proof: `npx vitest run tests/notify-click.test.ts -t "click brings the window forward on the chat"`
 
 **C25** - The Dock count is waiting + unread (ATTN-04, AC 3)
 Proof: `npx vitest run tests/attention.test.ts -t "badge counts waiting plus unread"`
@@ -421,6 +421,12 @@ Proof: `npx vitest run tests/hook-bridge.test.ts -t "notification without type i
 
 **C43** - "Abrir chat" for a chat with no open tab resumes it (edge cases)
 Proof: walk - close chat A's tab after it finishes, click its center item: a new tab resumes chat A
+
+**C47** - With the window closed the desktop notification plays the system sound (edge cases)
+Proof: `npx vitest run tests/attention.test.ts -t "without a window the system sound plays"`
+
+**C48** - A click with the window closed opens a new window on that chat (edge cases)
+Proof: `npx vitest run tests/notify-click.test.ts -t "click with the window closed opens a new one on the chat"`
 
 **C44** - In-app channels do not depend on desktop notifications (edge cases)
 Proof: `npx vitest run tests/attention.test.ts -t "in-app channels ignore desktop settings"`

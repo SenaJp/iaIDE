@@ -171,6 +171,8 @@ Quando o Claude para e precisa do usuário, a barra lateral mostra só um ponto 
 - IF o hook não informa `notification_type` THEN o sistema SHALL tratar o `Notification` como aguardando.
 - IF um aviso chega de um chat sem aba aberta THEN "Abrir chat" SHALL retomar a conversa numa aba nova.
 - IF a notificação do sistema não é suportada THEN os canais do app SHALL funcionar mesmo assim.
+- IF a janela do IAide está fechada com o app rodando (macOS) THEN a notificação do sistema SHALL tocar o som do sistema conforme `sound`, já que não há janela para tocar o som do app.
+- IF a janela do IAide está fechada WHEN o usuário clica numa notificação do sistema THEN o sistema SHALL abrir uma janela nova naquele chat.
 
 ---
 

@@ -117,10 +117,11 @@ export function attentionKind(event: string, notificationType: string | null): A
 }
 
 /** Which channels an event goes to. `viewing` = the user is looking at that chat right now. */
-export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean }): AttentionRoute {
+/** `hasWindow` false (macOS window closed, app still running): no renderer to play the app's sound. */
+export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean; hasWindow?: boolean }): AttentionRoute {
   const wanted = kind === 'attention' ? n.onAttention : n.onStop
   if (!wanted) return { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
-  const appSound = n.appSound && n.sounds[kind] !== 'none' && !ctx.viewing
+  const appSound = n.appSound && n.sounds[kind] !== 'none' && !ctx.viewing && ctx.hasWindow !== false
   return {
     desktop: n.enabled && (n.whenFocused || !ctx.focused),
     // One sound per event: the app's own when it plays; otherwise the system one, for attention only.
