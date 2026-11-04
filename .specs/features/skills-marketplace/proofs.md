@@ -1,8 +1,8 @@
 # skills-marketplace proofs
 
-**HEAD**: f08bbe0
+**HEAD**: 04d2c92
 **Tree**: clean
-**Result**: 68 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 78 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -72,5 +72,23 @@
 | C64 | `npx vitest run tests/skills-market.test.ts -t "techleads hash matches registry algorithm"` | 1 | 1 | pass |
 | C65 | `npx vitest run tests/claude-config.test.ts -t "lists global project and plugin skills"` | 1 | 1 | pass |
 | C66 | `npx vitest run tests/claude-config.test.ts -t "enabledPlugins merge per plugin"` | 1 | 1 | pass |
+| C67 | `npx vitest run tests/skills-service.test.ts -t "unknown worktree refused before any fs work"` | 1 | 1 | pass |
+| C68 | `npx vitest run tests/skills-service.test.ts -t "cancelled replace leaves the folder and downloads nothing"` | 1 | 1 | pass |
+| C69 | `npx vitest run tests/skills-service.test.ts -t "install takes the item from main's catalog by id"` | 1 | 1 | pass |
+| C70 | `npx vitest run tests/skills-service.test.ts -t "techleads skill without contentHash is refused"` | 1 | 1 | pass |
+| C71 | `npx vitest run tests/skill-installer.test.ts -t "refuses symlinked skills dirs and skill folders"` | 1 | 1 | pass |
+| C72 | `npx vitest run tests/skills-service.test.ts -t "update check skips a repo that is not owner/repo"` | 1 | 1 | pass |
+| C73 | `npx vitest run tests/skills-service.test.ts -t "github sizes refuse an oversized skill before any download"` | 1 | 1 | pass |
+| C74 | `npx vitest run tests/skill-installer.test.ts -t "bounded reader stops past 1 MB"` | 1 | 1 | pass |
+| C75 | `npx vitest run tests/skills-market-service.test.ts -t "github 403 is the rate limit only when GitHub says so"` | 1 | 1 | pass |
+| C76 | `npx vitest run tests/skills-market-service.test.ts -t "gh token is read again until found and on Recarregar"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| skills:* handlers accept any root path (knownRoot check dropped) | `src/main/services/skillsService.ts:44` | yes |
+| Tech Leads resolve drops the registry contentHash (hash check skipped) | `src/main/services/skillsMarket.ts:252` | yes |
+| market:install replaces an installed skill without asking (Reinstalar confirm dropped) | `src/main/services/skillsService.ts:67` | yes |
