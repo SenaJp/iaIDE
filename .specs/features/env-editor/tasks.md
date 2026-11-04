@@ -174,10 +174,10 @@ Proof: walk - click the eye of the first row: input with the real value; click a
 Proof: walk - click "Mostrar todos": no masked row left, label "Ocultar todos"; click it: every row masked
 
 **C9** - An added variable starts revealed (ENV-02, AC 4)
-Proof: `npx vitest run tests/env.test.ts -t "new row starts revealed"`; walk - "Adicionar variável": the new row shows an editable value field, the others stay masked
+Proof: `npx vitest run tests/env.test.ts -t "new row starts revealed"`
 
 **C10** - Removing a row keeps the other rows' revealed state (ENV-02, AC 5)
-Proof: `npx vitest run tests/env.test.ts -t "reveal follows removal"`; walk - reveal row 3, remove row 1: the row formerly 3 is still revealed, the rest masked
+Proof: `npx vitest run tests/env.test.ts -t "reveal follows removal"`
 
 **C11** - Values read like dotenv: export, single/double quotes, inline comments, multi-line (ENV-03, AC 1)
 Proof: `npx vitest run tests/env.test.ts -t "reads values like dotenv"`
@@ -247,6 +247,12 @@ Proof: `npx vitest run tests/env-service.test.ts -t "main worktree gets no copy 
 
 **C33** - A git-tracked file shows "<nome> é versionado no git: …" (ENV-07, AC 1)
 Proof: walk - open the committed `.env.example`: the warning text is on screen; `.env` (ignored) shows none
+
+**C35** - In the panel, "Adicionar variável" shows the new row revealed and leaves the others as they were (ENV-02, AC 4)
+Proof: walk - "Adicionar variável": the new row shows an editable value field, the others stay masked
+
+**C36** - In the panel, removing a row keeps the other rows' revealed state (ENV-02, AC 5)
+Proof: walk - reveal row 3, remove row 1: the row formerly 3 is still revealed, the rest masked
 
 **C34** - An unreadable folder lists nothing and a failing git lists files as untracked (Edge cases)
 Proof: `npx vitest run tests/env-service.test.ts -t "unreadable folder or failing git degrade"`
