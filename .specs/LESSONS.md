@@ -102,6 +102,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C9 C10 EnvPanel.tsx reveal wiring (renderer)
 - last seen: 2026-11-04T13:55:09Z
 
+### L-016 - When a caller detects a no-op by reference identity, assert the reducer returns the same object with toBe, not an equal one with toEqual.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: music
+- evidence: C28 tests/music.test.ts (shared)
+- last seen: 2026-11-04T14:41:39Z
+
+### L-017 - Test a view function with the transient state differing from the saved preference, so it cannot read the wrong source.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: music
+- evidence: C3 tests/music.test.ts (shared)
+- last seen: 2026-11-04T14:41:39Z
+
+### L-018 - Every guard in a reducer gets a test of the guarded state staying unchanged.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: music
+- evidence: C6 src/shared/music.ts (shared)
+- last seen: 2026-11-04T14:41:39Z
+
+### L-019 - Filter a catalog test by the property the criterion names, not by a category that happens to coincide with it.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: music
+- evidence: C27 tests/music.test.ts (shared)
+- last seen: 2026-11-04T14:41:39Z
+
+### L-020 - A goal that depends on renderer code gets its own walk check, not only a unit check of the data it reads.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: music
+- evidence: C11 checks (renderer)
+- last seen: 2026-11-04T14:41:39Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

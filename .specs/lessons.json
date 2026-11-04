@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 16,
+  "next_id": 21,
   "lessons": [
     {
       "id": "L-001",
@@ -278,6 +278,96 @@
       ],
       "created": "2026-11-04T13:55:09Z",
       "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-016",
+      "key": "surviving_mutant::when a caller detects a no op by reference identity assert the reducer returns the same object with tobe not an equal one with toequal",
+      "text": "When a caller detects a no-op by reference identity, assert the reducer returns the same object with toBe, not an equal one with toEqual.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "music"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C28 tests/music.test.ts (shared)"
+      ],
+      "created": "2026-11-04T14:41:39Z",
+      "last_seen": "2026-11-04T14:41:39Z"
+    },
+    {
+      "id": "L-017",
+      "key": "surviving_mutant::test a view function with the transient state differing from the saved preference so it cannot read the wrong source",
+      "text": "Test a view function with the transient state differing from the saved preference, so it cannot read the wrong source.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "music"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C3 tests/music.test.ts (shared)"
+      ],
+      "created": "2026-11-04T14:41:39Z",
+      "last_seen": "2026-11-04T14:41:39Z"
+    },
+    {
+      "id": "L-018",
+      "key": "surviving_mutant::every guard in a reducer gets a test of the guarded state staying unchanged",
+      "text": "Every guard in a reducer gets a test of the guarded state staying unchanged.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "music"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C6 src/shared/music.ts (shared)"
+      ],
+      "created": "2026-11-04T14:41:39Z",
+      "last_seen": "2026-11-04T14:41:39Z"
+    },
+    {
+      "id": "L-019",
+      "key": "spec_precision_gap::filter a catalog test by the property the criterion names not by a category that happens to coincide with it",
+      "text": "Filter a catalog test by the property the criterion names, not by a category that happens to coincide with it.",
+      "signal": "spec_precision_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "music"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C27 tests/music.test.ts (shared)"
+      ],
+      "created": "2026-11-04T14:41:39Z",
+      "last_seen": "2026-11-04T14:41:39Z"
+    },
+    {
+      "id": "L-020",
+      "key": "spec_precision_gap::a goal that depends on renderer code gets its own walk check not only a unit check of the data it reads",
+      "text": "A goal that depends on renderer code gets its own walk check, not only a unit check of the data it reads.",
+      "signal": "spec_precision_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "music"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C11 checks (renderer)"
+      ],
+      "created": "2026-11-04T14:41:39Z",
+      "last_seen": "2026-11-04T14:41:39Z"
     }
   ]
 }
