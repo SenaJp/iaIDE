@@ -101,8 +101,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Choices, fallbacks and volume clamp follow the ACs
-- [ ] Gate check passes: `npm test`
+- [x] Choices, fallbacks and volume clamp follow the ACs
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

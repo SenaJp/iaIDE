@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_SOUNDS,
+  MAX_SOUND_BYTES,
+  SOUND_EXTENSIONS,
+  SOUND_PRESETS,
+  clampSounds,
+  isSoundName,
+  resolveSound,
+  soundOptions,
+  userSoundUrl
+} from '../src/shared/sounds'
+
+const FILE = 'meu-som-0a1b2c3d.mp3'
+
+describe('sound choices', () => {
+  it('options list none presets and files', () => {
+    expect(SOUND_PRESETS.map((p) => p.id)).toEqual(['chime', 'soft', 'ping', 'pop', 'bell'])
+    for (const p of SOUND_PRESETS) {
+      expect(p.label.length).toBeGreaterThan(0)
+      expect(p.notes.length).toBeGreaterThan(0)
+    }
+    const opts = soundOptions([FILE, 'Outro_toque-ffffffff.aiff'])
+    expect(opts.map((o) => o.value)).toEqual([
+      'none',
+      'preset:chime',
+      'preset:soft',
+      'preset:ping',
+      'preset:pop',
+      'preset:bell',
+      `file:${FILE}`,
+      'file:Outro_toque-ffffffff.aiff'
+    ])
+    expect(opts[0].label).toBe('Nenhum')
+    expect(opts.slice(1, 6).map((o) => o.label)).toEqual(SOUND_PRESETS.map((p) => p.label))
+    expect(opts.slice(6).map((o) => o.label)).toEqual(['meu-som', 'Outro_toque'])
+    expect(soundOptions([])).toHaveLength(6)
+  })
+
+  it('accepts mp3, wav, ogg, m4a, aac and aiff up to 5 MB', () => {
+    expect(SOUND_EXTENSIONS).toEqual(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'aiff'])
+    expect(MAX_SOUND_BYTES).toBe(5 * 1024 * 1024)
+    for (const ext of SOUND_EXTENSIONS) expect(isSoundName(`som-0a1b2c3d.${ext}`), ext).toBe(true)
+    for (const bad of ['som.flac', 'som.mp3.txt', '../som.mp3', 'a/b.mp3', 'a\\b.mp3', 'mp3', '.mp3', '', 'som..mp3']) {
+      expect(isSoundName(bad), bad).toBe(false)
+    }
+    expect(userSoundUrl('meu som.mp3')).toBe('iaide-sound://user/meu%20som.mp3')
+  })
+
+  it('unknown choice falls back to the default', () => {
+    expect(resolveSound('preset:ping', 'attention', [])).toEqual({ kind: 'preset', preset: SOUND_PRESETS[2] })
+    expect(resolveSound(`file:${FILE}`, 'stop', [FILE])).toEqual({ kind: 'file', name: FILE })
+    expect(resolveSound('none', 'attention', [])).toBeNull()
+    const chime = { kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'chime') }
+    const soft = { kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'soft') }
+    expect(resolveSound('preset:trompete', 'attention', [])).toEqual(chime)
+    expect(resolveSound('preset:trompete', 'stop', [])).toEqual(soft)
+    // The file is gone from the profile.
+    expect(resolveSound(`file:${FILE}`, 'attention', [])).toEqual(chime)
+    expect(resolveSound(`file:${FILE}`, 'stop', ['outro-0a1b2c3d.wav'])).toEqual(soft)
+    expect(resolveSound('file:../x.mp3', 'stop', ['../x.mp3'])).toEqual(soft)
+    expect(resolveSound('lixo', 'attention', [])).toEqual(chime)
+  })
+
+  it('volume clamps to 0–100, rounded', () => {
+    expect(clampSounds({ volume: 140 }).volume).toBe(100)
+    expect(clampSounds({ volume: -5 }).volume).toBe(0)
+    expect(clampSounds({ volume: 33.6 }).volume).toBe(34)
+    expect(clampSounds({ volume: 0 }).volume).toBe(0)
+    expect(clampSounds({ volume: Number.NaN }).volume).toBe(70)
+    expect(clampSounds({ volume: '50' as never }).volume).toBe(70)
+  })
+
+  it('clamp fills defaults, keeps valid choices and resets invalid ones', () => {
+    expect(DEFAULT_SOUNDS).toEqual({ attention: 'preset:chime', stop: 'preset:soft', volume: 70 })
+    expect(clampSounds(undefined)).toEqual(DEFAULT_SOUNDS)
+    expect(clampSounds({ attention: 'none', stop: `file:${FILE}`, volume: 20 })).toEqual({ attention: 'none', stop: `file:${FILE}`, volume: 20 })
+    expect(clampSounds({ attention: 'preset:bell' })).toEqual({ ...DEFAULT_SOUNDS, attention: 'preset:bell' })
+    expect(clampSounds({ attention: 'preset:trompete', stop: 'file:../x.mp3' })).toEqual(DEFAULT_SOUNDS)
+    expect(clampSounds({ attention: 42 as never, stop: null as never })).toEqual(DEFAULT_SOUNDS)
+  })
+})
