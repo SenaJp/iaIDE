@@ -1,6 +1,6 @@
 # skills-marketplace proofs
 
-**HEAD**: fe4f0c7
+**HEAD**: 8a89e2f
 **Tree**: clean
 **Result**: 78 pass, 0 fail; mutations 3 killed, 0 not
 

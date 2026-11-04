@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 21,
+  "next_id": 29,
   "lessons": [
     {
       "id": "L-001",
@@ -368,6 +368,150 @@
       ],
       "created": "2026-11-04T14:41:39Z",
       "last_seen": "2026-11-04T14:41:39Z"
+    },
+    {
+      "id": "L-021",
+      "key": "ac_gap::resolve what the renderer sends back by id against main s own data never trust hashes or paths echoed from the renderer",
+      "text": "Resolve what the renderer sends back by id against main's own data; never trust hashes or paths echoed from the renderer.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:503 (market:install used the renderer's item.ref) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-022",
+      "key": "surviving_mutant::put ipc handler guards in an injected main service with a unit test src main index ts has no tests so guards left there survive mutation",
+      "text": "Put IPC handler guards in an injected main service with a unit test; src/main/index.ts has no tests, so guards left there survive mutation.",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:202, :502 (mutations survived) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-023",
+      "key": "ac_gap::resolve real paths and refuse symlinks before writing or trashing under a directory checked by name",
+      "text": "Resolve real paths and refuse symlinks before writing or trashing under a directory checked by name.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/skillInstaller.ts:76 (symlinked .claude/skills) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-024",
+      "key": "ac_gap::validate every value read from disk before it builds a url that carries a token",
+      "text": "Validate every value read from disk before it builds a URL that carries a token.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/skillsMarket.ts:230 (repo from .iaide-source.json) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-025",
+      "key": "ac_gap::enforce size limits from listed sizes before downloading and while streaming not after the body is in memory",
+      "text": "Enforce size limits from listed sizes before downloading and while streaming, not after the body is in memory.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/skillInstaller.ts:119 (size 0 before download) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-026",
+      "key": "ac_gap::replace a folder by swapping through a backup with rollback never trash the old one before the new one is in place",
+      "text": "Replace a folder by swapping through a backup with rollback; never trash the old one before the new one is in place.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/skillInstaller.ts:144 (trash before rename) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-027",
+      "key": "ac_gap::map an http status to a specific cause only when the response headers or body say so",
+      "text": "Map an HTTP status to a specific cause only when the response headers or body say so.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/skillsMarket.ts:127 (every 403 as rate limit) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-028",
+      "key": "ac_gap::do not cache a failed credential lookup the user can fix while the app runs",
+      "text": "Do not cache a failed credential lookup the user can fix while the app runs.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "skills-marketplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:185 (null gh token cached) (main)"
+      ],
+      "created": "2026-11-04T18:20:33Z",
+      "last_seen": "2026-11-04T18:20:33Z"
     }
   ]
 }

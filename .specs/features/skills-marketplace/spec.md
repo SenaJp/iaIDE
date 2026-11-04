@@ -227,14 +227,14 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| SKM-01 | P1: Instalar skill avulsa - catálogos Tech Leads, skills.sh, GitHub (AC 1-8) | Tasks | Pending |
-| SKM-02 | P1: Instalar skill avulsa - destino e gravação (AC 9-16) | Tasks | Pending |
-| SKM-03 | P1: Ver e remover skills do projeto | Tasks | Pending |
-| SKM-04 | P2: Plugins dos marketplaces do Claude Code | Tasks | Pending |
-| SKM-05 | P2: Atualizar skills instaladas | Tasks | Pending |
-| SKM-06 | P2: Reinstalar skill já instalada | Tasks | Pending |
-| SKM-07 | P3: Gerenciar repos GitHub | Tasks | Pending |
-| SKM-08 | Edge Cases: validação, segurança e falhas | Tasks | Pending |
+| SKM-01 | P1: Instalar skill avulsa - catálogos Tech Leads, skills.sh, GitHub (AC 1-8) | Tasks | Verified |
+| SKM-02 | P1: Instalar skill avulsa - destino e gravação (AC 9-16) | Tasks | Verified |
+| SKM-03 | P1: Ver e remover skills do projeto | Tasks | Verified |
+| SKM-04 | P2: Plugins dos marketplaces do Claude Code | Tasks | Verified |
+| SKM-05 | P2: Atualizar skills instaladas | Tasks | Verified |
+| SKM-06 | P2: Reinstalar skill já instalada | Tasks | Verified |
+| SKM-07 | P3: Gerenciar repos GitHub | Tasks | Verified |
+| SKM-08 | Edge Cases: validação, segurança e falhas | Tasks | Verified |
 | SKM-09 | P1: Edge Cases do Verifier | Execute | Done |
 
 **Coverage:** 9 total, 0 mapped to tasks, 9 unmapped ⚠️ (tasks pending)

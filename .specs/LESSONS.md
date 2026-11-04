@@ -132,6 +132,54 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C11 checks (renderer)
 - last seen: 2026-11-04T14:41:39Z
 
+### L-021 - Resolve what the renderer sends back by id against main's own data; never trust hashes or paths echoed from the renderer.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/index.ts:503 (market:install used the renderer's item.ref) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-022 - Put IPC handler guards in an injected main service with a unit test; src/main/index.ts has no tests, so guards left there survive mutation.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/index.ts:202, :502 (mutations survived) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-023 - Resolve real paths and refuse symlinks before writing or trashing under a directory checked by name.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/services/skillInstaller.ts:76 (symlinked .claude/skills) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-024 - Validate every value read from disk before it builds a URL that carries a token.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/services/skillsMarket.ts:230 (repo from .iaide-source.json) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-025 - Enforce size limits from listed sizes before downloading and while streaming, not after the body is in memory.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/services/skillInstaller.ts:119 (size 0 before download) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-026 - Replace a folder by swapping through a backup with rollback; never trash the old one before the new one is in place.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/services/skillInstaller.ts:144 (trash before rename) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-027 - Map an HTTP status to a specific cause only when the response headers or body say so.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/services/skillsMarket.ts:127 (every 403 as rate limit) (main)
+- last seen: 2026-11-04T18:20:33Z
+
+### L-028 - Do not cache a failed credential lookup the user can fix while the app runs.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace
+- evidence: src/main/index.ts:185 (null gh token cached) (main)
+- last seen: 2026-11-04T18:20:33Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
