@@ -326,3 +326,50 @@ describe('SkillInstaller remove', () => {
     expect(fs.existsSync(path.join(dir, 'notes', 'README.md'))).toBe(true)
   })
 })
+
+describe('SkillInstaller symlinks', () => {
+  it('refuses symlinked skills dirs and skill folders', async () => {
+    const outside = path.join(tmp, 'outside')
+    const outsideSkills = path.join(outside, 'skills')
+    fs.mkdirSync(path.join(outsideSkills, 'pdf'), { recursive: true })
+    fs.writeFileSync(path.join(outsideSkills, 'pdf', 'SKILL.md'), 'outside pdf')
+    const before = snapshot(outside)
+    const ins = installer()
+    const pdir = path.join(repo, '.claude', 'skills')
+    const msg = 'Link simbólico no caminho da skill'
+
+    // `<repo>/.claude/skills` is a link to a folder outside the project.
+    fs.mkdirSync(path.join(repo, '.claude'))
+    fs.symlinkSync(outsideSkills, pdir)
+    await expect(ins.install(skill('deploy', { 'SKILL.md': 'x' }), pdir, { replace: false })).rejects.toThrow(msg)
+    await expect(ins.install(skill('pdf', { 'SKILL.md': 'x' }), pdir, { replace: true })).rejects.toThrow(msg)
+    await expect(ins.remove(pdir, 'pdf')).rejects.toThrow(msg)
+    fs.rmSync(path.join(repo, '.claude'), { recursive: true })
+
+    // `<repo>/.claude` is a link.
+    fs.symlinkSync(outside, path.join(repo, '.claude'))
+    await expect(ins.install(skill('deploy', { 'SKILL.md': 'x' }), pdir, { replace: false })).rejects.toThrow(msg)
+    await expect(ins.remove(pdir, 'pdf')).rejects.toThrow(msg)
+    fs.rmSync(path.join(repo, '.claude'))
+
+    // The skill folder itself is a link.
+    fs.mkdirSync(pdir, { recursive: true })
+    fs.symlinkSync(path.join(outsideSkills, 'pdf'), path.join(pdir, 'pdf'))
+    await expect(ins.install(skill('pdf', { 'SKILL.md': 'x' }), pdir, { replace: true })).rejects.toThrow(msg)
+    await expect(ins.remove(pdir, 'pdf')).rejects.toThrow(msg)
+
+    // `<claudeHome>/skills` is a link.
+    fs.symlinkSync(outsideSkills, path.join(home, 'skills'))
+    await expect(ins.install(skill('deploy', { 'SKILL.md': 'x' }), path.join(home, 'skills'), { replace: false })).rejects.toThrow(msg)
+    await expect(ins.remove(path.join(home, 'skills'), 'pdf')).rejects.toThrow(msg)
+
+    // A `skills/` dir that is neither `<claudeHome>/skills` nor `<dir>/.claude/skills`.
+    await expect(ins.install(skill('deploy', { 'SKILL.md': 'x' }), path.join(tmp, 'elsewhere', 'skills'), { replace: false })).rejects.toThrow(
+      'Caminho inseguro na skill'
+    )
+
+    expect(snapshot(outside)).toEqual(before)
+    expect(trashed).toEqual([])
+    expect(fs.existsSync(path.join(tmp, 'elsewhere'))).toBe(false)
+  })
+})

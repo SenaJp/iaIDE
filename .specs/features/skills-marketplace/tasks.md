@@ -510,6 +510,9 @@ Proof: `npx vitest run tests/skills-service.test.ts -t "install takes the item f
 **C70** - A Tech Leads skill with no registry `contentHash` is refused with "Conteúdo não confere com o registry" (SKM-09, AC 4)
 Proof: `npx vitest run tests/skills-service.test.ts -t "techleads skill without contentHash is refused"`
 
+**C71** - A symlinked `.claude`, skills dir or skill folder refuses install, replace and remove with "Link simbólico no caminho da skill" (SKM-09, AC 5)
+Proof: `npx vitest run tests/skill-installer.test.ts -t "refuses symlinked skills dirs and skill folders"`
+
 ---
 
 ## Handoff

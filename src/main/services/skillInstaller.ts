@@ -56,6 +56,14 @@ function isEntryName(name: string): boolean {
   return typeof name === 'string' && name !== '' && !name.startsWith('.') && !/[/\\\0]/.test(name)
 }
 
+function isLink(p: string): boolean {
+  try {
+    return fs.lstatSync(p).isSymbolicLink()
+  } catch {
+    return false
+  }
+}
+
 function isDir(p: string): boolean {
   try {
     return fs.statSync(p).isDirectory()
@@ -78,11 +86,30 @@ export class SkillInstaller {
     throw new Error(SKM_ERR.noProject)
   }
 
-  /** The folder of skill `name`, only directly inside a `skills/` dir and only when it holds SKILL.md. */
-  private skillDir(skillsDir: string, name: string): string {
+  /**
+   * A dir this class may write to or remove from: `<claudeHome>/skills` or `<dir>/.claude/skills`, reached with no link.
+   * Its real path must be `realpath(claudeHome)/skills` or `realpath(dir)/.claude/skills`.
+   */
+  private checkWritable(skillsDir: string): void {
+    const isGlobal = path.resolve(skillsDir) === path.resolve(this.deps.claudeHome, 'skills')
+    if (path.basename(skillsDir) !== 'skills' || (!isGlobal && path.basename(path.dirname(skillsDir)) !== '.claude')) throw new Error(SKM_ERR.unsafePath)
+    const base = isGlobal ? this.deps.claudeHome : path.dirname(path.dirname(skillsDir))
+    if ((isGlobal ? [skillsDir] : [path.dirname(skillsDir), skillsDir]).some(isLink)) throw new Error(SKM_ERR.symlink)
+    if (fs.existsSync(skillsDir) && fs.realpathSync(skillsDir) !== path.join(fs.realpathSync(base), path.relative(base, skillsDir))) {
+      throw new Error(SKM_ERR.symlink)
+    }
+  }
+
+  /**
+   * The folder of skill `name`, only directly inside a `skills/` dir and only when it holds SKILL.md.
+   * `writable` (remove) also needs a dir `checkWritable` accepts and a folder that is not a link; reads also serve plugin skills.
+   */
+  private skillDir(skillsDir: string, name: string, writable = false): string {
     if (path.basename(skillsDir) !== 'skills') throw new Error(SKM_ERR.unsafePath)
+    if (writable) this.checkWritable(skillsDir)
     if (!isEntryName(name)) throw new Error(SKM_ERR.name)
     const dir = path.join(skillsDir, name)
+    if (writable && isLink(dir)) throw new Error(SKM_ERR.symlink)
     if (!isDir(dir) || !fs.existsSync(path.join(dir, 'SKILL.md'))) throw new Error(SKM_ERR.noSkillMd)
     return dir
   }
@@ -111,13 +138,14 @@ export class SkillInstaller {
    * With `replace`, the existing folder goes to the Trash right before the rename. Any failure leaves `skillsDir` as it was.
    */
   async install(resolved: ResolvedSkill, skillsDir: string, opts: { replace: boolean }): Promise<InstalledSkill> {
-    if (path.basename(skillsDir) !== 'skills') throw new Error(SKM_ERR.unsafePath)
+    this.checkWritable(skillsDir)
     const { name, files } = resolved
     if (!isSkillName(name)) throw new Error(SKM_ERR.name)
     if (files.some((f) => !isSafeRelPath(f.path))) throw new Error(SKM_ERR.unsafePath)
     if (!files.some((f) => f.path === 'SKILL.md')) throw new Error(SKM_ERR.noSkillMd)
     if (checkLimits(files.map(() => ({ size: 0 })))) throw new Error(SKM_ERR.tooBig)
     const dest = path.join(skillsDir, name)
+    if (isLink(dest)) throw new Error(SKM_ERR.symlink)
     const exists = fs.existsSync(dest)
     if (exists && !opts.replace) throw new Error(SKM_ERR.exists(name))
 
@@ -156,7 +184,7 @@ export class SkillInstaller {
   }
 
   async remove(skillsDir: string, name: string): Promise<void> {
-    await this.deps.trash(this.skillDir(skillsDir, name))
+    await this.deps.trash(this.skillDir(skillsDir, name, true))
   }
 
   readSkillMd(skillsDir: string, name: string): string {

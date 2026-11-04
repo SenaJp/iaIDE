@@ -63,6 +63,7 @@ export const SKM_ERR = {
   noSkillMd: 'A pasta não contém SKILL.md',
   name: 'Nome de skill inválido',
   unsafePath: 'Caminho inseguro na skill',
+  symlink: 'Link simbólico no caminho da skill',
   tooBig: 'Skill grande demais',
   hash: 'Conteúdo não confere com o registry',
   noProject: 'Projeto não encontrado',
