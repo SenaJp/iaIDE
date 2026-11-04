@@ -23,7 +23,7 @@ export interface CatalogDeps {
   fetch: FetchLike
   cache: { get(key: string): unknown; set(key: string, value: unknown): void }
   now: () => number
-  /** GitHub token (`gh auth token`), or null for anonymous calls. */
+  /** Reads the GitHub token (`gh auth token`), or null for anonymous calls. The catalog keeps a token found, never a null. */
   token?: () => Promise<string | null>
   /** Per request; default 20 s. */
   timeoutMs?: number
@@ -64,6 +64,9 @@ class HttpError extends Error {
 }
 
 export class MarketCatalog {
+  /** The token read last; null = read it again (none yet, or "Recarregar"). */
+  private token: Promise<string | null> | null = null
+
   constructor(private deps: CatalogDeps) {}
 
   /** Body text of a 200 response; network failures and timeouts become `Error(motivo)`, other statuses `HttpError`. */
@@ -97,7 +100,10 @@ export class MarketCatalog {
   }
 
   private async githubHeaders(): Promise<Record<string, string>> {
-    const token = (await this.deps.token?.().catch(() => null)) ?? null
+    const read = (this.token ??= Promise.resolve(this.deps.token?.() ?? null).catch(() => null))
+    const token = await read
+    // gh logged out or missing: keep nothing, so a later `gh auth login` takes effect without a restart.
+    if (!token && this.token === read) this.token = null
     return { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
   }
 
@@ -167,6 +173,7 @@ export class MarketCatalog {
 
   async list(source: CatalogSource, opts: { query?: string; repos?: string[]; force?: boolean } = {}): Promise<CatalogList> {
     const force = opts.force === true
+    if (force) this.token = null
     if (source === 'techleads') return { items: await this.techleads(force), errors: [] }
     if (source === 'skillssh') return { items: await this.skillsSh(opts.query ?? ''), errors: [] }
     const results = await Promise.all(

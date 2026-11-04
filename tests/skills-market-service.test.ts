@@ -209,6 +209,27 @@ describe('MarketCatalog github', () => {
     expect(calls.filter((c) => !c.url.startsWith('https://api.github.com/')).every((c) => !c.headers.Authorization)).toBe(true)
   })
 
+  it('gh token is read again until found and on Recarregar', async () => {
+    serveAnthropics()
+    const tokens: (string | null)[] = [null, 'gho_first', 'gho_second']
+    let reads = 0
+    const c = catalog({ token: async () => tokens[Math.min(reads++, tokens.length - 1)] })
+    const auth = () => calls.filter((x) => x.url.endsWith('/commits/HEAD')).map((x) => x.headers.Authorization ?? null)
+    await c.list('github', { repos: ['anthropics/skills'] })
+    // No token yet (gh logged out): nothing is kept, so the next load reads it again, as after `gh auth login`.
+    clock += CACHE_MS
+    await c.list('github', { repos: ['anthropics/skills'] })
+    expect(reads).toBe(2)
+    // A token found is kept for later loads.
+    clock += CACHE_MS
+    await c.list('github', { repos: ['anthropics/skills'] })
+    expect(reads).toBe(2)
+    // "Recarregar" reads it again.
+    await c.list('github', { repos: ['anthropics/skills'], force: true })
+    expect(reads).toBe(3)
+    expect(auth()).toEqual([null, 'Bearer gho_first', 'Bearer gho_first', 'Bearer gho_second'])
+  })
+
   it('skillMd fetches the remote SKILL.md', async () => {
     serveAnthropics()
     const { items } = await catalog().list('github', { repos: ['anthropics/skills'] })

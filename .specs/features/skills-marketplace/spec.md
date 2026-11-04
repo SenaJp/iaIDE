@@ -199,6 +199,7 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 7. IF os tamanhos que a árvore do GitHub informa passam de 200 arquivos, 1 MB num arquivo ou 5 MB no total THEN o sistema SHALL recusar com "Skill grande demais" antes de baixar qualquer arquivo.
 8. WHILE baixa um arquivo da skill o sistema SHALL parar de ler a resposta assim que ela passa de 1 MB (ou recusá-la sem ler quando o `Content-Length` já passa) e SHALL recusar com "Skill grande demais".
 9. IF a API do GitHub responde 403 sem `x-ratelimit-remaining: 0` e sem "rate limit" no corpo THEN o sistema SHALL mostrar "Não foi possível carregar <owner/repo>: HTTP 403" em vez da mensagem de limite.
+10. WHEN `gh auth token` não devolve token THEN o sistema SHALL ler o token de novo na próxima carga do GitHub, e "Recarregar" SHALL ler o token de novo mesmo quando já havia um.
 
 ---
 

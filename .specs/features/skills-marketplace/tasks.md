@@ -525,6 +525,9 @@ Proof: `npx vitest run tests/skill-installer.test.ts -t "bounded reader stops pa
 **C75** - A GitHub 403 is the rate limit only with `x-ratelimit-remaining: 0` or "rate limit" in the body; otherwise "Não foi possível carregar <repo>: HTTP 403" (SKM-09, AC 9)
 Proof: `npx vitest run tests/skills-market-service.test.ts -t "github 403 is the rate limit only when GitHub says so"`
 
+**C76** - A missing `gh` token is read again on the next GitHub load, and "Recarregar" reads it again (SKM-09, AC 10)
+Proof: `npx vitest run tests/skills-market-service.test.ts -t "gh token is read again until found and on Recarregar"`
+
 ---
 
 ## Handoff

@@ -178,12 +178,11 @@ app.whenReady().then(async () => {
     },
     trash: (p) => shell.trashItem(p)
   })
-  let ghToken: Promise<string | null> | null = null
   const catalog = new MarketCatalog({
     fetch: (url, init) => net.fetch(url, init),
     cache: { get: (k) => kvGet(db, k), set: (k, v) => kvSet(db, k, v) },
     now: () => Date.now(),
-    token: () => (ghToken ??= ghAuthToken())
+    token: ghAuthToken
   })
   const pluginCli = new PluginCli({ run: runCli })
 
