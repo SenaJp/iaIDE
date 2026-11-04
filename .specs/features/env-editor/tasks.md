@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-que-por-dentro-rustling-bee.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-04 - user: "ja pode criar spec e commitar tudo. lembre-se de sempre criar as specs para documentarmos melhor o projeto" (the code was built from the approved plan before this file existed; this file records it task by task)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -137,8 +137,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `InspectorTab` includes `'env'`
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `InspectorTab` includes `'env'`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

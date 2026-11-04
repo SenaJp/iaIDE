@@ -3,7 +3,7 @@ import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
 export type View = { kind: 'overview' } | { kind: 'worktree'; path: string } | { kind: 'config' } | { kind: 'settings' } | { kind: 'preferences' }
-export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config'
+export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config' | 'env'
 
 interface State {
   projects: Project[]

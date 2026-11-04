@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
-import { Code2, FolderOpen, GitBranch, MousePointer2, PanelRightClose, PanelRightOpen, Trash2 } from 'lucide-react'
+import { Code2, FolderOpen, GitBranch, KeyRound, MousePointer2, PanelRightClose, PanelRightOpen, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import type { Worktree } from '@shared/types'
@@ -10,6 +10,7 @@ import { homePath } from '../../lib/format'
 import { type InspectorTab, useStore } from '../../store'
 import { ConfigPanel } from '../config/ConfigPanel'
 import { DecisionsPanel } from '../decisions/DecisionsPanel'
+import { EnvPanel } from '../env/EnvPanel'
 import { SessionDetail } from '../sessions/SessionDetail'
 import { SessionsList } from '../sessions/SessionsList'
 import { savePrefs } from '../settings/PreferencesView'
@@ -47,6 +48,12 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
     const prefs = useStore.getState().prefs
     void savePrefs({ ...prefs, showInspector: !prefs.showInspector })
   }
+  const envOpen = useStore((st) => st.prefs.showInspector && st.inspectorTab === 'env')
+  const openEnv = (): void => {
+    const st = useStore.getState()
+    st.setInspectorTab('env')
+    if (!st.prefs.showInspector) void savePrefs({ ...st.prefs, showInspector: true })
+  }
   const s = status.data
   return (
     <header className="drag flex h-[42px] shrink-0 items-center gap-3 border-b border-line px-4">
@@ -82,6 +89,9 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
           </IconButton>
         )}
         <span className="mx-1 w-px self-stretch bg-line-soft" />
+        <IconButton label="Variáveis de ambiente" onClick={openEnv} className={clsx(envOpen && 'bg-raised text-ink')}>
+          <KeyRound size={14} />
+        </IconButton>
         <IconButton label={showInspector ? 'Esconder painel lateral' : 'Mostrar painel lateral'} onClick={toggleInspector}>
           {showInspector ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
         </IconButton>
@@ -154,6 +164,8 @@ function Inspector({ wt }: { wt: Worktree }): ReactNode {
   const setTab = useStore((s) => s.setInspectorTab)
   const openSession = useStore((s) => s.openSession[wt.path] ?? null)
   const setOpenSession = useStore((s) => s.setOpenSession)
+  const [envSeen, setEnvSeen] = useState(tab === 'env')
+  if (tab === 'env' && !envSeen) setEnvSeen(true)
   const open = (id: string): void => {
     setOpenSession(wt.path, id)
     setTab('sessions')
@@ -168,10 +180,11 @@ function Inspector({ wt }: { wt: Worktree }): ReactNode {
           { id: 'sessions', label: 'Conversas' },
           { id: 'usage', label: 'Uso' },
           { id: 'decisions', label: 'Decisões' },
-          { id: 'config', label: 'MCPs e config' }
+          { id: 'config', label: 'MCPs e config' },
+          { id: 'env', label: 'Variáveis' }
         ]}
       />
-      <div className={clsx('min-h-0 flex-1', tab === 'sessions' && openSession ? 'overflow-hidden' : 'overflow-y-auto')}>
+      <div className={clsx('min-h-0 flex-1', (tab === 'sessions' && openSession) || tab === 'env' ? 'overflow-hidden' : 'overflow-y-auto')}>
         {tab === 'sessions' &&
           (openSession ? (
             <SessionDetail sessionId={openSession} onBack={() => setOpenSession(wt.path, null)} />
@@ -181,6 +194,12 @@ function Inspector({ wt }: { wt: Worktree }): ReactNode {
         {tab === 'usage' && <UsagePanel worktreePath={wt.path} onOpenSession={open} />}
         {tab === 'decisions' && <DecisionsPanel filter={{ worktreePath: wt.path }} onOpenSession={open} />}
         {tab === 'config' && <ConfigPanel cwd={wt.path} />}
+        {/* Stays mounted once opened, so unsaved edits survive switching tabs. */}
+        {envSeen && (
+          <div className={clsx('h-full', tab !== 'env' && 'hidden')}>
+            <EnvPanel cwd={wt.path} />
+          </div>
+        )}
       </div>
     </div>
   )
