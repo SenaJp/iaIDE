@@ -79,8 +79,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] Every service AC has a temp-dir test
-- [ ] Gate check passes: `npm test`
+- [x] Every service AC has a temp-dir test
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
