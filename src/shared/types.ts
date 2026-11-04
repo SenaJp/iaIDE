@@ -309,7 +309,7 @@ export interface MarketIpcApi {
 }
 
 /** Request/response channels: renderer -> main. */
-export interface IpcApi {
+export interface IpcApi extends MarketIpcApi {
   'projects:list': () => Project[]
   'projects:add': (repoPath: string) => Project
   'projects:remove': (id: string) => void

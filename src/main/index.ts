@@ -7,6 +7,7 @@ import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nat
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
+import { SKM_ERR, SKM_MSG, isSkillName, type CliResult, type InstallScope, type MarketItem, type SkillSourceMeta } from '@shared/skillsMarket'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
@@ -17,8 +18,11 @@ import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService, git } from './services/git'
 import { HookBridge } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
+import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
+import { type ResolvedSkill, SkillInstaller } from './services/skillInstaller'
+import { MarketCatalog } from './services/skillsMarket'
 import { Indexer } from './services/transcripts/indexer'
 import { TranscriptWatcher } from './services/transcripts/watcher'
 import icon from '../../resources/icon.png?asset'
@@ -94,6 +98,36 @@ function loginShell(cwd: string, command: string, timeout = 90_000): Promise<str
   })
 }
 
+/** `claude ...` argv through the user's login shell (its PATH), every argument single-quoted. */
+function runCli(cwd: string | null, argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  const sh = process.env.SHELL || '/bin/zsh'
+  return new Promise((resolve) => {
+    execFile(
+      sh,
+      ['-l', '-i', '-c', shellQuote(argv)],
+      // `plugin list --available --json` prints a few MB.
+      { cwd: cwd ?? os.homedir(), timeout: 180_000, maxBuffer: 64 * 1024 * 1024, env: cleanEnv(process.env) },
+      (err, stdout, stderr) => {
+        const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0
+        resolve({ code, stdout: String(stdout), stderr: String(stderr) || (err && !stdout ? err.message : '') })
+      }
+    )
+  })
+}
+
+/** Token of the GitHub CLI (`gh auth token`), or null when gh is missing or logged out. */
+function ghAuthToken(): Promise<string | null> {
+  const sh = process.env.SHELL || '/bin/zsh'
+  return new Promise((resolve) => {
+    execFile(sh, ['-l', '-i', '-c', 'gh auth token'], { cwd: os.homedir(), timeout: 15_000, env: cleanEnv(process.env) }, (err, stdout) => {
+      const token = String(stdout).trim().split('\n').pop()?.trim() ?? ''
+      resolve(!err && /^[A-Za-z0-9_]+$/.test(token) ? token : null)
+    })
+  })
+}
+
+const errMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+
 app.whenReady().then(async () => {
   if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(icon)
   const userData = app.getPath('userData')
@@ -125,6 +159,78 @@ app.whenReady().then(async () => {
     tracked: async (root, names) => new Set((await git(root, ['ls-files', '--', ...names])).split('\n').filter(Boolean))
   })
   const queries = new Queries(db)
+
+  // ---------- Skills marketplace ----------
+  const repoPathOf = (id: string): string | null => projects.list().find((p) => p.id === id)?.repoPath ?? null
+  const projectRepo = (id: string | null): string => {
+    const repo = id ? repoPathOf(id) : null
+    if (!repo || !fs.existsSync(repo)) throw new Error(SKM_ERR.noProject)
+    return repo
+  }
+  const installer = new SkillInstaller({
+    claudeHome,
+    repoPathOf,
+    download: async (url, signal) => {
+      const res = await net.fetch(url, { signal })
+      if (!res.ok) throw new Error(`HTTP ${res.status} ao baixar ${url}`)
+      return new Uint8Array(await res.arrayBuffer())
+    },
+    trash: (p) => shell.trashItem(p)
+  })
+  let ghToken: Promise<string | null> | null = null
+  const catalog = new MarketCatalog({
+    fetch: (url, init) => net.fetch(url, init),
+    cache: { get: (k) => kvGet(db, k), set: (k, v) => kvSet(db, k, v) },
+    now: () => Date.now(),
+    token: () => (ghToken ??= ghAuthToken())
+  })
+  const pluginCli = new PluginCli({ run: runCli })
+
+  const confirmBox = async (message: string, detail: string, confirmLabel: string): Promise<boolean> => {
+    const { response } = await dialog.showMessageBox(win!, { type: 'warning', buttons: [confirmLabel, 'Cancelar'], defaultId: 1, cancelId: 1, message, detail })
+    return response === 0
+  }
+  /** Skills dir of an install target, how messages name it, and the root `skills:changed` reports. */
+  const target = (scope: InstallScope): { dir: string; dest: string; root: string } => {
+    const dir = installer.skillsDirFor(scope)
+    if (scope.kind === 'global') return { dir, dest: 'global', root: claudeHome }
+    const p = projects.get(scope.projectId)
+    return { dir, dest: p.name, root: p.repoPath }
+  }
+  /** A worktree the app knows; the Skills tab never passes anything else. */
+  const knownRoot = (root: string): string => {
+    if (typeof root !== 'string' || worktrees.locate(root)?.path !== root) throw new Error('Worktree desconhecida')
+    return root
+  }
+  /** Skills dir of a removable skill seen from a worktree: global, or the worktree's own `.claude/skills`. */
+  const ownSkillsDir = (root: string, scope: 'user' | 'project'): { dir: string; dest: string; changed: { scope: 'global' | 'project'; root: string } } => {
+    const wt = knownRoot(root)
+    if (scope === 'user') return { dir: installer.skillsDirFor({ kind: 'global' }), dest: 'global', changed: { scope: 'global', root: claudeHome } }
+    if (scope === 'project') {
+      const w = worktrees.locate(wt)
+      return { dir: path.join(wt, '.claude', 'skills'), dest: w ? projects.get(w.projectId).name : path.basename(wt), changed: { scope: 'project', root: wt } }
+    }
+    throw new Error(SKM_ERR.unsafePath)
+  }
+  const cliOk = (r: CliResult | { kind: 'cancelled' }): string => {
+    if (r.kind === 'ok') return r.message
+    if (r.kind === 'failed') throw new Error(r.message)
+    if (r.kind === 'confirm') throw new Error(r.message || r.command)
+    return ''
+  }
+  /** The current remote files of an installed skill, recorded under its original source. */
+  const resolveInstalled = async (meta: SkillSourceMeta, name: string): Promise<ResolvedSkill> => {
+    let item: MarketItem | undefined
+    if (meta.source === 'techleads') item = (await catalog.list('techleads')).items.find((i) => i.id === meta.itemId)
+    else {
+      const r = await catalog.list('github', { repos: [meta.repo] })
+      if (r.errors.length) throw new Error(r.errors[0])
+      item = r.items.find((i) => i.ref.path === meta.path)
+    }
+    if (!item) throw new Error(SKM_ERR.noSkillMd)
+    const resolved = await catalog.resolve(item)
+    return { ...resolved, name, meta: { ...resolved.meta, source: meta.source, itemId: meta.itemId } }
+  }
   const indexer = new Indexer(db, path.join(claudeHome, 'projects'), pricing)
   indexer.ensureVersion()
   const watcher = new TranscriptWatcher(
@@ -381,7 +487,99 @@ app.whenReady().then(async () => {
       void watcher.backfill()
     },
 
-    'live:list': () => [...bridge.live.values()]
+    'live:list': () => [...bridge.live.values()],
+
+    'market:list': async (source, opts) => {
+      if (source === 'plugins') return { items: (await pluginCli.available()).items, errors: [] }
+      return catalog.list(source, { query: opts?.query, force: opts?.force === true, repos: prefs().skillRepos })
+    },
+    'market:skillMd': (item) => catalog.skillMd(item),
+    'market:install': async (item, scope) => {
+      if (item?.kind !== 'skill') throw new Error(SKM_ERR.noSkillMd)
+      const { dir, dest, root } = target(scope)
+      if (!isSkillName(item.name)) throw new Error(SKM_ERR.name)
+      const exists = fs.existsSync(path.join(dir, item.name))
+      if (exists && !(await confirmBox(SKM_MSG.replaceConfirm(item.name, dest), '', 'Substituir'))) return null
+      const done = await installer.install(await catalog.resolve(item), dir, { replace: exists })
+      send('skills:changed', { scope: scope.kind, root })
+      return { name: done.name, dest }
+    },
+    'market:status': async (projectId, withPlugins) => {
+      const global = [...installer.installedNames(installer.skillsDirFor({ kind: 'global' }))]
+      let project: string[] = []
+      let projectRealPath: string | null = null
+      if (projectId) {
+        try {
+          project = [...installer.installedNames(installer.skillsDirFor({ kind: 'project', projectId }))]
+          projectRealPath = fs.realpathSync(projectRepo(projectId))
+        } catch {
+          /* project gone: nothing installed there */
+        }
+      }
+      let plugins = null
+      let pluginsError: string | null = null
+      if (withPlugins) plugins = await pluginCli.installed().catch((e) => ((pluginsError = errMessage(e)), null))
+      return { global, project, projectRealPath, plugins, pluginsError }
+    },
+    'plugins:install': async (pluginId, scope) => {
+      const cwd = scope.kind === 'project' ? projectRepo(scope.projectId) : null
+      const r = await pluginCli.installConfirmed(pluginId, scope.kind === 'project' ? 'project' : 'user', cwd, (command) =>
+        confirmBox('Este plugin declara um comando para executar', command, 'Confirmar')
+      )
+      if (r.kind === 'cancelled') return null
+      const message = cliOk(r)
+      send('skills:changed', { scope: scope.kind, root: cwd ?? claudeHome })
+      return message
+    },
+    'plugins:update': async (pluginId, scope, projectId) => {
+      const cwd = scope === 'user' ? null : projectRepo(projectId)
+      const message = cliOk(await pluginCli.update(pluginId, scope, cwd))
+      send('skills:changed', { scope: cwd ? 'project' : 'global', root: cwd ?? claudeHome })
+      return message
+    },
+    'plugins:uninstall': async (pluginId, scope, projectId) => {
+      const cwd = scope === 'user' ? null : projectRepo(projectId)
+      if (!(await confirmBox(`Desinstalar ${pluginId}?`, `Roda claude plugin uninstall ${pluginId} --scope ${scope}.`, 'Desinstalar'))) return null
+      const message = cliOk(await pluginCli.uninstall(pluginId, scope, cwd))
+      send('skills:changed', { scope: cwd ? 'project' : 'global', root: cwd ?? claudeHome })
+      return message
+    },
+    'plugins:addMarketplace': async (source) => cliOk(await pluginCli.addMarketplace(String(source ?? '').trim())),
+    'skills:list': (root) => readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills,
+    'skills:read': (root, scope, name) => {
+      const skill = readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills.find((s) => s.scope === scope && s.name === name)
+      if (!skill) throw new Error(SKM_ERR.noSkillMd)
+      const dir = path.dirname(skill.path)
+      return installer.readSkillMd(path.dirname(dir), path.basename(dir))
+    },
+    'skills:remove': async (root, scope, name) => {
+      const { dir, changed } = ownSkillsDir(root, scope)
+      if (!installer.installedNames(dir).has(name)) throw new Error(SKM_ERR.noSkillMd)
+      if (!(await confirmBox(SKM_MSG.removeConfirm(name), 'A pasta vai para a Lixeira do sistema (dá para restaurar de lá).', 'Mover para a Lixeira'))) return false
+      await installer.remove(dir, name)
+      send('skills:changed', changed)
+      return true
+    },
+    'skills:updates': async (root) => {
+      const skills = readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills
+      const out = await Promise.all(
+        skills.map(async (s) => {
+          if (s.scope === 'plugin') return null
+          const meta = installer.sourceMeta(ownSkillsDir(root, s.scope).dir, s.name)
+          return meta ? { scope: s.scope, name: s.name, meta, remote: await catalog.remoteVersion(meta) } : null
+        })
+      )
+      return out.filter((u) => u !== null)
+    },
+    'skills:update': async (root, scope, name) => {
+      const { dir, dest, changed } = ownSkillsDir(root, scope)
+      const meta = installer.sourceMeta(dir, name)
+      if (!meta) throw new Error('Skill sem .iaide-source.json')
+      if (!(await confirmBox(SKM_MSG.replaceConfirm(name, dest), '', 'Atualizar'))) return false
+      await installer.install(await resolveInstalled(meta, name), dir, { replace: true })
+      send('skills:changed', changed)
+      return true
+    }
   }
 
   for (const [channel, fn] of Object.entries(handlers)) {
