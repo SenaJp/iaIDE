@@ -296,6 +296,9 @@ Proof: `npx vitest run tests/attention.test.ts -t "stop newer than seen is unrea
 **C3** - Viewing after the `Stop` clears the pending (ATTN-01, AC 3)
 Proof: `npx vitest run tests/attention.test.ts -t "seen after stop clears unread"`
 
+**C46** - A Stop on the chat on screen is seen as it lands, never unread (ATTN-01, AC 3)
+Proof: `npx vitest run tests/attention.test.ts -t "stop while viewing is not pending"`
+
 **C4** - `running`, `exited` and idle without `Stop` are not pending (ATTN-01, AC 4)
 Proof: `npx vitest run tests/attention.test.ts -t "running exited and plain idle are not pending"`
 

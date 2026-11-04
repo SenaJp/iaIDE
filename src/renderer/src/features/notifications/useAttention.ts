@@ -45,16 +45,14 @@ export function useAttention(): void {
     }
   }, [])
 
-  // The chat on screen is seen; re-run on its live events, so a Stop while looking at it never turns unread.
-  const viewedAt = viewing ? live[viewing]?.at : undefined
+  // Opening a chat sees it; its later live events are seen by the store as they land (`seenOnLive`).
   useEffect(() => {
-    if (!viewing) return
-    useStore.getState().markSeen(viewing)
-    useStore.getState().readInbox(viewing)
-  }, [viewing, viewedAt])
-
-  useEffect(() => {
+    const s = useStore.getState()
+    s.setViewing(viewing)
     void call('attention:viewing', viewing)
+    if (!viewing) return
+    s.markSeen(viewing)
+    s.readInbox(viewing)
   }, [viewing])
 
   const count = badgeCount(pendingSummary(live, seen), dockBadge)

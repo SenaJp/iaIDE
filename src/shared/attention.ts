@@ -104,6 +104,12 @@ export function sortChats<T extends { pending: Pending; pinned: boolean; lastAt:
   return [...list].sort((a, b) => RANK(b) - RANK(a) || b.lastAt - a.lastAt)
 }
 
+/** A live event of the chat on screen is seen as it lands, so a Stop while looking at it never turns unread. */
+export function seenOnLive(seen: Record<string, number>, viewing: string | null, status: LiveStatus): Record<string, number> {
+  if (status.sessionId !== viewing) return seen
+  return { ...seen, [status.sessionId]: Math.max(seen[status.sessionId] ?? 0, status.at) }
+}
+
 /** What a hook event announces; the idle reminder repeats a Stop already announced, so it announces nothing. */
 export function attentionKind(event: string, notificationType: string | null): AttentionKind | null {
   if (event === 'Notification') return notificationType === 'idle_prompt' ? null : 'attention'

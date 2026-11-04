@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox } from '@shared/attention'
+import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
@@ -27,6 +27,7 @@ interface State {
   live: Record<string, LiveStatus>
   /** Last time each chat was viewed (active tab of the open worktree, window focused), per session. */
   seen: Record<string, number>
+  viewing: string | null
   /** Notification center, newest first. */
   inbox: AttentionItem[]
   /** Toasts on screen, oldest first. */
@@ -48,6 +49,8 @@ interface State {
   markExited: (ptyId: string, code: number) => void
   setActivePty: (wt: string, ptyId: string | null) => void
   setLive: (s: LiveStatus) => void
+  /** Chat on screen (active tab of the open worktree, window focused). */
+  setViewing: (sessionId: string | null) => void
   markSeen: (sessionId: string) => void
   /** Deliver an attention event to the in-app channels its route picked. */
   pushAttention: (item: AttentionItem, route: Pick<AttentionRoute, 'toast' | 'center'>) => void
@@ -71,6 +74,7 @@ export const useStore = create<State>((set) => ({
   exited: {},
   live: {},
   seen: {},
+  viewing: null,
   inbox: [],
   toasts: [],
   soundFiles: [],
@@ -106,7 +110,8 @@ export const useStore = create<State>((set) => ({
     }),
   markExited: (ptyId, code) => set((s) => ({ exited: { ...s.exited, [ptyId]: code } })),
   setActivePty: (wt, ptyId) => set((s) => ({ activePty: { ...s.activePty, [wt]: ptyId } })),
-  setLive: (st) => set((s) => ({ live: { ...s.live, [st.sessionId]: st } })),
+  setLive: (st) => set((s) => ({ live: { ...s.live, [st.sessionId]: st }, seen: seenOnLive(s.seen, s.viewing, st) })),
+  setViewing: (viewing) => set({ viewing }),
   markSeen: (sessionId) => set((s) => ({ seen: { ...s.seen, [sessionId]: Date.now() } })),
   pushAttention: (item, route) =>
     set((s) => ({ inbox: route.center ? pushInbox(s.inbox, item) : s.inbox, toasts: route.toast ? pushToast(s.toasts, item) : s.toasts })),

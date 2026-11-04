@@ -11,6 +11,7 @@ import {
   pushToast,
   readInbox,
   routeAttention,
+  seenOnLive,
   sortChats,
   toastMs,
   unreadCount,
@@ -322,5 +323,18 @@ describe('attentionKind', () => {
     expect(attentionKind('Notification', null)).toBe('attention')
     expect(attentionKind('Stop', null)).toBe('stop')
     expect(attentionKind('PreToolUse', null)).toBeNull()
+  })
+})
+
+describe('seenOnLive', () => {
+  const stop = (sessionId: string, at: number): LiveStatus => ({ sessionId, cwd: '/r', state: 'idle', lastEvent: 'Stop', lastTool: null, at })
+
+  it('stop while viewing is not pending', () => {
+    const seen = seenOnLive({ a: 100 }, 'a', stop('a', 500))
+    expect(pendingOf(stop('a', 500), seen.a)).toBeNull()
+    // Another chat finishing stays unread.
+    const other = seenOnLive({ a: 100 }, 'a', stop('b', 500))
+    expect(pendingOf(stop('b', 500), other.b)).toBe('unread')
+    expect(seenOnLive({ a: 100 }, null, stop('a', 500))).toEqual({ a: 100 })
   })
 })
