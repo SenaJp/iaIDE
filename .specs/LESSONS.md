@@ -54,6 +54,54 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: mutations.json C13 (shared)
 - last seen: 2026-11-03T21:47:05Z
 
+### L-008 - Give every parser rule a test case on both sides of it, not only the common shape.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: env-editor
+- evidence: C11 src/shared/env.ts rest.search (shared)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-009 - Assert the exact serialized output, not only that it reads back.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: env-editor
+- evidence: C14 tests/env.test.ts quoteValue (shared)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-010 - Test byte limits with multi-byte text.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: env-editor
+- evidence: C21 src/main/services/envFiles.ts Buffer.byteLength (main)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-011 - Test empty values next to every delimiter rule.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: env-editor
+- evidence: C11 src/shared/env.ts ASSIGN (shared)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-012 - Round-trip files with mixed line endings when promising byte-for-byte writes.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: env-editor
+- evidence: C12 src/shared/env.ts parseEnv (shared)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-013 - Set file modes with chmod; the mode option of writeFileSync is masked by the umask.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: env-editor
+- evidence: C19 src/main/services/envFiles.ts writeFileSync mode (main)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-014 - A textarea turns CRLF into LF; restore line endings before comparing or saving.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: env-editor
+- evidence: EnvPanel.tsx textarea onChange (renderer)
+- last seen: 2026-11-04T13:55:09Z
+
+### L-015 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: env-editor
+- evidence: C9 C10 EnvPanel.tsx reveal wiring (renderer)
+- last seen: 2026-11-04T13:55:09Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

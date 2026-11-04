@@ -1,13 +1,13 @@
 # env-editor proofs
 
-**HEAD**: b8865a6
+**HEAD**: df397b4
 **Tree**: clean
 **Result**: 38 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
 | C1 | `walk - inspector hidden, click "Variáveis de ambiente": panel opens, selected tab reads "Variáveis"` | - | - | pass (Walked) |
-| C2 | `npx vitest run tests/env-service.test.ts tests/env.test.ts -t "lists only env files|accepts .env and .env.<nam` | 3 | 3 | pass |
+| C2 | `npx vitest run tests/env-service.test.ts tests/env.test.ts -t "env file names"` | 3 | 3 | pass |
 | C3 | `npx vitest run tests/env-service.test.ts -t "refuses unknown roots"` | 1 | 1 | pass |
 | C4 | `npx vitest run tests/env-service.test.ts -t "refuses bad names"` | 1 | 1 | pass |
 | C5 | `walk - worktree with no .env* files: empty state text and "Criar arquivo" button` | - | - | pass (Walked) |
@@ -17,7 +17,7 @@
 | C9 | `npx vitest run tests/env.test.ts -t "new row starts revealed"` | 1 | 1 | pass |
 | C10 | `npx vitest run tests/env.test.ts -t "reveal follows removal"` | 1 | 1 | pass |
 | C11 | `npx vitest run tests/env.test.ts -t "reads values like dotenv"` | 1 | 1 | pass |
-| C12 | `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte|text mode keeps line endings"` | 2 | 2 | pass |
+| C12 | `npx vitest run tests/env.test.ts -t "byte for byte"` | 2 | 2 | pass |
 | C13 | `npx vitest run tests/env.test.ts -t "edits only the changed line"` | 1 | 1 | pass |
 | C14 | `npx vitest run tests/env.test.ts -t "quotes unsafe values so they read back unchanged"` | 1 | 1 | pass |
 | C15 | `npx vitest run tests/env.test.ts -t "adds before the trailing newline"` | 1 | 1 | pass |

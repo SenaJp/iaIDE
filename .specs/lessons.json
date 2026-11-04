@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 8,
+  "next_id": 16,
   "lessons": [
     {
       "id": "L-001",
@@ -134,6 +134,150 @@
       ],
       "created": "2026-11-03T21:47:05Z",
       "last_seen": "2026-11-03T21:47:05Z"
+    },
+    {
+      "id": "L-008",
+      "key": "surviving_mutant::give every parser rule a test case on both sides of it not only the common shape",
+      "text": "Give every parser rule a test case on both sides of it, not only the common shape.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C11 src/shared/env.ts rest.search (shared)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-009",
+      "key": "spec_precision_gap::assert the exact serialized output not only that it reads back",
+      "text": "Assert the exact serialized output, not only that it reads back.",
+      "signal": "spec_precision_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14 tests/env.test.ts quoteValue (shared)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-010",
+      "key": "surviving_mutant::test byte limits with multi byte text",
+      "text": "Test byte limits with multi-byte text.",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C21 src/main/services/envFiles.ts Buffer.byteLength (main)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-011",
+      "key": "ac_gap::test empty values next to every delimiter rule",
+      "text": "Test empty values next to every delimiter rule.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C11 src/shared/env.ts ASSIGN (shared)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-012",
+      "key": "ac_gap::round trip files with mixed line endings when promising byte for byte writes",
+      "text": "Round-trip files with mixed line endings when promising byte-for-byte writes.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C12 src/shared/env.ts parseEnv (shared)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-013",
+      "key": "ac_gap::set file modes with chmod the mode option of writefilesync is masked by the umask",
+      "text": "Set file modes with chmod; the mode option of writeFileSync is masked by the umask.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C19 src/main/services/envFiles.ts writeFileSync mode (main)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-014",
+      "key": "ac_gap::a textarea turns crlf into lf restore line endings before comparing or saving",
+      "text": "A textarea turns CRLF into LF; restore line endings before comparing or saving.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "EnvPanel.tsx textarea onChange (renderer)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
+    },
+    {
+      "id": "L-015",
+      "key": "spec_precision_gap::put renderer visibility display rules in a pure shared view function with a unit test react components have no dom tests here so rules left in them survive mutation",
+      "text": "Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.",
+      "signal": "spec_precision_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "env-editor"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C9 C10 EnvPanel.tsx reveal wiring (renderer)"
+      ],
+      "created": "2026-11-04T13:55:09Z",
+      "last_seen": "2026-11-04T13:55:09Z"
     }
   ]
 }
