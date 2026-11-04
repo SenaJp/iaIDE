@@ -17,9 +17,16 @@ export interface HookEvent {
   message: string | null
   /** SessionStart only: 'startup' | 'resume' | 'clear' | 'compact'. */
   source: string | null
+  /** Notification only: e.g. 'permission_prompt', 'idle_prompt'. */
+  notificationType: string | null
 }
 
-export function stateFor(event: string, prev: LiveState | undefined): LiveState {
+/** `idle_prompt` is Claude's reminder after a while idle: it repeats a Stop and changes nothing. */
+const isIdleReminder = (event: string, notificationType: string | null | undefined): boolean =>
+  event === 'Notification' && notificationType === 'idle_prompt'
+
+export function stateFor(event: string, prev: LiveState | undefined, notificationType?: string | null): LiveState {
+  if (isIdleReminder(event, notificationType)) return prev ?? 'idle'
   switch (event) {
     case 'UserPromptSubmit':
     case 'PreToolUse':
@@ -91,17 +98,20 @@ export class HookBridge {
           event: d.hook_event_name ?? 'unknown',
           toolName: d.tool_name ?? null,
           message: d.message ?? null,
-          source: d.source ?? null
+          source: d.source ?? null,
+          notificationType: d.notification_type ?? null
         }
         if (!ev.sessionId) return
         const prev = this.live.get(ev.sessionId)
+        // The reminder keeps the last event and its time too, so a finished turn stays unread.
+        const keep = isIdleReminder(ev.event, ev.notificationType) ? prev : undefined
         const status: LiveStatus = {
           sessionId: ev.sessionId,
           cwd: ev.cwd || prev?.cwd || '',
-          state: stateFor(ev.event, prev?.state),
-          lastEvent: ev.event,
+          state: stateFor(ev.event, prev?.state, ev.notificationType),
+          lastEvent: keep?.lastEvent ?? ev.event,
           lastTool: ev.event === 'PreToolUse' ? ev.toolName : (prev?.lastTool ?? null),
-          at: Date.now()
+          at: keep?.at ?? Date.now()
         }
         this.live.set(ev.sessionId, status)
         this.onEvent(ev, status)

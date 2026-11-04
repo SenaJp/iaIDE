@@ -83,8 +83,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] `idle_prompt` keeps state; `Notification` without a type is `waiting`
-- [ ] Gate check passes: `npm test`
+- [x] `idle_prompt` keeps state; `Notification` without a type is `waiting`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
