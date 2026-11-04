@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/env.ts",
+    "old": "const hash = rest.search(/\\s#/)",
+    "new": "const hash = rest.search(/#/)",
+    "proof": "npx vitest run tests/env.test.ts -t \"reads values like dotenv\"",
+    "label": "C11 inline comment starts at any # instead of only after whitespace"
+  },
+  {
+    "file": "src/shared/env.ts",
+    "old": "if (/^[^\\s#\"'\\\\`]*$/.test(v)) return v",
+    "new": "if (/^[^\\s\"'\\\\`]*$/.test(v)) return v",
+    "proof": "npx vitest run tests/env.test.ts -t \"quotes unsafe values so they read back unchanged\"",
+    "label": "C14 value with # written bare instead of quoted"
+  },
+  {
+    "file": "src/main/services/envFiles.ts",
+    "old": "if (Buffer.byteLength(text) > MAX_ENV_BYTES)",
+    "new": "if (text.length > MAX_ENV_BYTES)",
+    "proof": "npx vitest run tests/env-service.test.ts -t \"rejects files over 256 KB\"",
+    "label": "C21 write limit counts UTF-16 chars instead of bytes"
+  }
+]
