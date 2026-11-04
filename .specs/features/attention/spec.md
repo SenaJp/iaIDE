@@ -60,6 +60,7 @@ Quando o Claude para e precisa do usuário, a barra lateral mostra só um ponto 
 4. IF um chat está `running`, `exited`, ou `idle` sem `Stop` THEN o sistema SHALL não classificá-lo como pendência.
 5. WHEN um hook `Notification` chega com `notification_type` igual a `idle_prompt` THEN o sistema SHALL manter o estado anterior do chat.
 6. WHEN a lista de estados ao vivo muda THEN o sistema SHALL contar as pendências `waiting` e `unread` separadamente, no total e por worktree.
+7. WHEN um hook `Notification` chega com `notification_type` igual a `idle_prompt` THEN o sistema SHALL não disparar nenhum canal de aviso.
 
 **Independent Test**: Um chat pedindo permissão conta como `waiting`; um que terminou conta como `unread` até ser aberto.
 

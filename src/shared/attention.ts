@@ -104,6 +104,12 @@ export function sortChats<T extends { pending: Pending; pinned: boolean; lastAt:
   return [...list].sort((a, b) => RANK(b) - RANK(a) || b.lastAt - a.lastAt)
 }
 
+/** What a hook event announces; the idle reminder repeats a Stop already announced, so it announces nothing. */
+export function attentionKind(event: string, notificationType: string | null): AttentionKind | null {
+  if (event === 'Notification') return notificationType === 'idle_prompt' ? null : 'attention'
+  return event === 'Stop' ? 'stop' : null
+}
+
 /** Which channels an event goes to. `viewing` = the user is looking at that chat right now. */
 export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean }): AttentionRoute {
   const wanted = kind === 'attention' ? n.onAttention : n.onStop

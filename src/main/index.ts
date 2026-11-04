@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { routeAttention, type AttentionItem, type AttentionKind } from '@shared/attention'
+import { attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
@@ -244,9 +244,7 @@ app.whenReady().then(async () => {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)
-    // The idle reminder repeats a Stop already announced.
-    const kind: AttentionKind | null =
-      ev.event === 'Notification' && ev.notificationType !== 'idle_prompt' ? 'attention' : ev.event === 'Stop' ? 'stop' : null
+    const kind = attentionKind(ev.event, ev.notificationType)
     if (!kind) return
     const n = prefs().notifications
     if (!(kind === 'attention' ? n.onAttention : n.onStop)) return

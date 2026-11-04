@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attentionKind,
   badgeCount,
   chatBadge,
   chatVisible,
@@ -311,5 +312,15 @@ describe('routing', () => {
       expect(routeAttention('attention', prefs(desk), here)).toMatchObject({ toast: true, center: true, appSound: true })
       expect(routeAttention('stop', prefs(desk), away)).toMatchObject({ toast: false, center: true, appSound: true })
     }
+  })
+})
+
+describe('attentionKind', () => {
+  it('idle reminder announces nothing', () => {
+    expect(attentionKind('Notification', 'idle_prompt')).toBeNull()
+    expect(attentionKind('Notification', 'permission_prompt')).toBe('attention')
+    expect(attentionKind('Notification', null)).toBe('attention')
+    expect(attentionKind('Stop', null)).toBe('stop')
+    expect(attentionKind('PreToolUse', null)).toBeNull()
   })
 })

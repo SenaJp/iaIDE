@@ -305,6 +305,9 @@ Proof: `npx vitest run tests/hook-bridge.test.ts -t "idle_prompt keeps the previ
 **C6** - The summary counts `waiting` and `unread` apart, in total and per worktree (ATTN-01, AC 6)
 Proof: `npx vitest run tests/attention.test.ts -t "summary counts waiting and unread"`
 
+**C45** - The idle reminder fires no channel; permission prompts, untyped notifications and Stop do (ATTN-01, AC 7)
+Proof: `npx vitest run tests/attention.test.ts -t "idle reminder announces nothing"`
+
 **C7** - A waiting chat row is labelled "Aguardando você" with the wait tone (ATTN-02, AC 1)
 Proof: `npx vitest run tests/attention.test.ts -t "waiting badge"`
 
