@@ -114,7 +114,7 @@ app.whenReady().then(async () => {
   })
 
   const projects = new ProjectService(db)
-  const worktrees = new WorktreeService(db, projects)
+  const worktrees = new WorktreeService(db, projects, path.join(userData, 'worktrees'))
   const queries = new Queries(db)
   const indexer = new Indexer(db, path.join(claudeHome, 'projects'), pricing)
   indexer.ensureVersion()
@@ -223,6 +223,7 @@ app.whenReady().then(async () => {
     'worktrees:remove': (p, force) => worktrees.remove(p, force),
     'worktrees:status': (p) => worktrees.status(p),
     'worktrees:refs': (projectId) => worktrees.refs(projectId),
+    'worktrees:root': (projectId) => worktrees.worktreesRoot(projects.get(projectId)),
 
     'shell:open': async (p, appName) => {
       if (appName === 'finder') await shell.openPath(p)

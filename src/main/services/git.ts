@@ -117,11 +117,13 @@ export class WorktreeService {
 
   constructor(
     private db: Db,
-    private projects: ProjectService
+    private projects: ProjectService,
+    /** Where isolated worktrees live: inside the app's own data dir, never next to the user's repos. */
+    private worktreesDir: string
   ) {}
 
   worktreesRoot(p: Project): string {
-    return path.join(path.dirname(p.repoPath), '.iaide-worktrees', p.name)
+    return path.join(this.worktreesDir, p.name)
   }
 
   async list(projectId: string): Promise<Worktree[]> {

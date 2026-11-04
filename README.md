@@ -2,7 +2,7 @@
 
 Cockpit desktop para rodar o [Claude Code](https://claude.com/claude-code) em vários projetos ao mesmo tempo, uma demanda por **git worktree**, com visibilidade do que cada sessão está fazendo e custando.
 
-- **Projetos e demandas**: adicione repositórios git; cada demanda vira uma worktree com branch própria (`../.iaide-worktrees/<repo>/<demanda>`), sem conflito entre sessões paralelas.
+- **Projetos e demandas**: adicione repositórios git; cada demanda vira uma worktree com branch própria (`~/Library/Application Support/IAide/worktrees/<repo>/<demanda>`, fora da pasta dos seus repositórios), sem conflito entre sessões paralelas.
 - **Terminal real**: cada demanda abre o `claude` de verdade (PTY + xterm.js), com todas as features do CLI. Ao sair do Claude, o terminal continua como shell na worktree.
 - **Status ao vivo**: hooks injetados só nas sessões abertas pelo app mostram quem está rodando, qual ferramenta está em uso e quem está **aguardando você** (com notificação nativa).
 - **Tokens e custo**: por conversa, demanda, projeto, dia e modelo, com mix de cache lido/escrito, entrada e saída.

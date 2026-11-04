@@ -17,7 +17,7 @@ export function NewDemandDialog({ project, onClose }: { project: Project; onClos
   const [error, setError] = useState<string | null>(null)
   const refs = useQuery(() => call('worktrees:refs', project.id), [project.id])
   const slug = title.trim() ? slugify(title) : ''
-  const parent = project.repoPath.split('/').slice(0, -1).join('/')
+  const root = useQuery(() => call('worktrees:root', project.id), [project.id])
 
   async function create(): Promise<void> {
     if (!title.trim()) return
@@ -65,7 +65,7 @@ export function NewDemandDialog({ project, onClose }: { project: Project; onClos
               isolated ? (
                 <>
                   Branch <span className="font-mono text-ink-muted">{slug}</span> em{' '}
-                  <span className="font-mono">{homePath(`${parent}/.iaide-worktrees/${project.name}/${slug.replace(/\//g, '-')}`)}</span>
+                  <span className="font-mono">{homePath(`${root.data ?? '…'}/${slug.replace(/\//g, '-')}`)}</span>
                 </>
               ) : (
                 <>
