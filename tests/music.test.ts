@@ -52,8 +52,8 @@ describe('music catalog', () => {
   })
 
   it('streams use https', () => {
-    const streams = STATIONS.filter((s) => s.category !== 'noise')
-    expect(streams.length).toBeGreaterThan(0)
+    const streams = STATIONS.filter((s) => s.url !== null)
+    expect(streams.length).toBe(STATIONS.length - 1)
     for (const s of streams) expect(s.url).toMatch(/^https:\/\//)
   })
 
@@ -100,17 +100,23 @@ describe('music settings', () => {
 describe('music player state', () => {
   it('select plays the chosen station', () => {
     expect(musicReducer(at('idle'), { type: 'select', stationId: 'brown' })).toEqual({ status: 'loading', stationId: 'brown' })
-    expect(musicReducer(at('playing'), { type: 'select', stationId: 'brown' })).toEqual({ status: 'loading', stationId: 'brown' })
+    const st = musicReducer(at('playing'), { type: 'select', stationId: 'brown' })
+    expect(st).toEqual({ status: 'loading', stationId: 'brown' })
+    // The widget follows the station picked, even before the saved preference catches up.
+    expect(musicView(on, st)).toMatchObject({ stationId: 'brown', name: 'Ruído marrom', label: 'Carregando…' })
   })
 
   it('selecting the playing station keeps playing', () => {
     expect(musicReducer(at('playing'), { type: 'select', stationId: 'box-lofi' })).toEqual(at('playing'))
+    expect(musicReducer(at('loading'), { type: 'select', stationId: 'box-lofi' })).toEqual(at('loading'))
   })
 
   it('pause shows paused', () => {
     const st = musicReducer(at('playing'), { type: 'pause' })
     expect(st).toEqual(at('paused'))
     expect(musicView(on, st)).toMatchObject({ name: 'Box Lofi', label: 'Pausado', active: false, error: false })
+    // Pause with nothing playing (e.g. the player turned off at startup) keeps the idle view.
+    expect(musicReducer(at('idle'), { type: 'pause' })).toEqual(at('idle'))
   })
 
   it('play resumes the current station from paused or idle', () => {

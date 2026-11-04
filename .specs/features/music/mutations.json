@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/music.ts",
+    "old": "stationById(st.status === 'idle' ? settings.stationId : st.stationId)",
+    "new": "stationById(settings.stationId)",
+    "proof": "npx vitest run tests/music.test.ts -t \"select plays the chosen station\"",
+    "label": "C3 view shows the saved station instead of the one selected"
+  },
+  {
+    "file": "src/shared/music.ts",
+    "old": "return live && ev.stationId === st.stationId ? st :",
+    "new": "return st.status === 'playing' && ev.stationId === st.stationId ? st :",
+    "proof": "npx vitest run tests/music.test.ts -t \"selecting the playing station keeps playing\"",
+    "label": "C28 reselecting the station while it loads restarts it"
+  },
+  {
+    "file": "src/shared/music.ts",
+    "old": "return st.status === 'idle' ? st : { ...st, status: 'paused' }",
+    "new": "return { ...st, status: 'paused' }",
+    "proof": "npx vitest run tests/music.test.ts -t \"pause shows paused\"",
+    "label": "C6/C8 pause while idle turns idle into Pausado"
+  }
+]

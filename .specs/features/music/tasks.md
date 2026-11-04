@@ -190,6 +190,9 @@ Proof: walk - widget e lista mostram só ícones, nomes, status e volume; nenhum
 **C11** - Brown noise is generated locally: its station has no URL (MUSIC-02, AC 1)
 Proof: `npx vitest run tests/music.test.ts -t "brown noise needs no network"`
 
+**C30** - With the network down, "Ruído marrom" plays (MUSIC-02, AC 1)
+Proof: walk - sessão com proxy para `127.0.0.1:9` (sem rede): Groove Salad "Sem conexão"; escolher "Ruído marrom": "Tocando", AudioContext `running` e tempo avançando
+
 **C12** - Brown noise samples are finite and within -1..1 (MUSIC-02, AC 2)
 Proof: `npx vitest run tests/music.test.ts -t "brown noise stays in range"`
 
