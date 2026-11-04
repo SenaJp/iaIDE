@@ -59,8 +59,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `parseEnv`/`serializeEnv`/`setVar`/`addVar`/`removeLine`/`envProblem`/`duplicateKeys`/`maskedLabel`/`insertedIndex`/`revealedAfterRemove` follow the spec ACs
-- [ ] Gate check passes: `npm test`
+- [x] `parseEnv`/`serializeEnv`/`setVar`/`addVar`/`removeLine`/`envProblem`/`duplicateKeys`/`maskedLabel`/`insertedIndex`/`revealedAfterRemove` follow the spec ACs
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
