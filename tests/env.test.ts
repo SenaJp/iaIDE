@@ -4,12 +4,13 @@ import {
   addVar,
   duplicateKeys,
   envProblem,
-  insertedIndex,
+  addedIndex,
   isEnvFileName,
   maskedLabel,
   parseEnv,
   quoteValue,
   removeLine,
+  restoreEol,
   revealedAfterRemove,
   serializeEnv,
   setVar,
@@ -26,6 +27,8 @@ const SAMPLE = [
   'MULTI="linha1',
   'linha2"',
   'ESC="a\\nb\\\\c"',
+  'HASH=x#y',
+  'EMPTY_C= # só comentário',
   '',
   'not a var line',
   ''
@@ -45,7 +48,9 @@ describe('env parsing and writing', () => {
       EMPTY: '',
       PLAIN: 'value',
       MULTI: 'linha1\nlinha2',
-      ESC: 'a\nb\\c'
+      ESC: 'a\nb\\c',
+      HASH: 'x#y',
+      EMPTY_C: ''
     })
     expect(parseEnv(SAMPLE).lines[indexOf(SAMPLE, 'API_KEY')]).toMatchObject({ exported: true })
   })
@@ -54,6 +59,8 @@ describe('env parsing and writing', () => {
     expect(serializeEnv(parseEnv(SAMPLE))).toBe(SAMPLE)
     const crlf = SAMPLE.replace(/\n/g, '\r\n')
     expect(serializeEnv(parseEnv(crlf))).toBe(crlf)
+    const mixed = 'A=1\r\nB=2\nM="x\r\ny"\n# c\r\n'
+    expect(serializeEnv(parseEnv(mixed))).toBe(mixed)
     expect(serializeEnv(parseEnv(''))).toBe('')
     expect(serializeEnv(parseEnv('A=1'))).toBe('A=1')
   })
@@ -63,6 +70,15 @@ describe('env parsing and writing', () => {
     expect(out).toBe(SAMPLE.replace('export API_KEY="abc \\"x\\" def" # chave', 'export API_KEY=novo # chave'))
     const renamed = serializeEnv(setVar(parseEnv(SAMPLE), indexOf(SAMPLE, 'PLAIN'), { key: 'OTHER' }))
     expect(renamed).toBe(SAMPLE.replace('PLAIN=value # inline', 'OTHER=value # inline'))
+    // Emptying a value keeps its comment a comment, and filling an empty one keeps it too.
+    const emptied = serializeEnv(setVar(parseEnv(SAMPLE), indexOf(SAMPLE, 'PLAIN'), { value: '' }))
+    expect(vars(emptied).PLAIN).toBe('')
+    expect(emptied).toContain('PLAIN= # inline')
+    const filled = serializeEnv(setVar(parseEnv(SAMPLE), indexOf(SAMPLE, 'EMPTY_C'), { value: 'v' }))
+    expect(filled).toContain('EMPTY_C=v # só comentário')
+    // Editing a CRLF line keeps its CRLF and every other line's ending.
+    const mixed = 'A=1\r\nB=2\nC=3\n'
+    expect(serializeEnv(setVar(parseEnv(mixed), 0, { value: '9' }))).toBe('A=9\r\nB=2\nC=3\n')
   })
 
   it('quotes unsafe values so they read back unchanged', () => {
@@ -71,14 +87,34 @@ describe('env parsing and writing', () => {
       expect(vars(out).K, JSON.stringify(v)).toBe(v)
     }
     expect(quoteValue('abc')).toBe('abc')
+    expect(quoteValue('')).toBe('')
     expect(quoteValue('a b')).toBe("'a b'")
+    expect(quoteValue('a#b')).toBe("'a#b'")
+    expect(quoteValue('a"b')).toBe("'a\"b'")
+    expect(quoteValue('a\\b')).toBe("'a\\b'")
+    expect(quoteValue("it's")).toBe('"it\'s"')
+    expect(quoteValue('l1\nl2')).toBe('"l1\\nl2"')
+    expect(quoteValue('a`b')).toBe("'a`b'")
   })
 
   it('adds before the trailing newline', () => {
     const doc = addVar(parseEnv('A=1\n'), 'B', '2')
     expect(serializeEnv(doc)).toBe('A=1\nB=2\n')
     expect(serializeEnv(addVar(parseEnv('A=1'), 'B', '2'))).toBe('A=1\nB=2')
+    expect(serializeEnv(addVar(parseEnv('A=1\r\n'), 'B', '2'))).toBe('A=1\r\nB=2\r\n')
+    expect(serializeEnv(addVar(parseEnv(''), 'B', '2'))).toBe('B=2\n')
     expect(serializeEnv(removeLine(doc, 0))).toBe('B=2\n')
+    expect(serializeEnv(removeLine(parseEnv('A=1\nB=2'), 1))).toBe('A=1')
+  })
+
+  it('text mode keeps line endings', () => {
+    const crlf = 'A=1\r\n# c\r\nB=2\r\n'
+    // A textarea hands back the same text with LF only.
+    expect(restoreEol(crlf.replace(/\r\n/g, '\n'), crlf)).toBe(crlf)
+    expect(restoreEol('A=1\n# c\nB=2\nC=3\n', crlf)).toBe('A=1\r\n# c\r\nB=2\r\nC=3\r\n')
+    const mixed = 'A=1\r\nB=2\n'
+    expect(restoreEol('A=1\nB=2\n', mixed)).toBe(mixed)
+    expect(restoreEol('A=1\nB=2', 'A=1\nB=2')).toBe('A=1\nB=2')
   })
 
   it('invalid name blocks save', () => {
@@ -110,12 +146,11 @@ describe('env masking', () => {
   })
 
   it('new row starts revealed', () => {
-    const before = parseEnv('A=1\nB=2\n')
-    const after = addVar(before, '', '')
-    const at = insertedIndex(before, after)
-    expect(after.lines[at]).toMatchObject({ kind: 'var', key: '' })
-    const noNewline = parseEnv('A=1')
-    expect(insertedIndex(noNewline, addVar(noNewline, '', ''))).toBe(1)
+    for (const t of ['A=1\nB=2\n', 'A=1', '', '# c\nA=1\r\n']) {
+      const before = parseEnv(t)
+      const after = addVar(before, 'NEW', '')
+      expect(after.lines[addedIndex(before)], JSON.stringify(t)).toMatchObject({ kind: 'var', key: 'NEW', raw: null })
+    }
   })
 
   it('reveal follows removal', () => {

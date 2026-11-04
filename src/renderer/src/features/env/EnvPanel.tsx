@@ -6,12 +6,13 @@ import {
   addVar,
   duplicateKeys,
   envProblem,
-  insertedIndex,
+  addedIndex,
   isEnvFileName,
   isValidKey,
   maskedLabel,
   parseEnv,
   removeLine,
+  restoreEol,
   revealedAfterRemove,
   serializeEnv,
   setVar
@@ -36,7 +37,9 @@ export function EnvPanel({ cwd }: { cwd: string }): ReactNode {
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const text = mode === 'text' ? raw : doc ? serializeEnv(doc) : ''
+  // The textarea hands back LF only; the file's own line endings go back on before comparing or saving.
+  const rawText = loaded ? restoreEol(raw, loaded.text) : raw
+  const text = mode === 'text' ? rawText : doc ? serializeEnv(doc) : ''
   const dirty = loaded !== null && text !== loaded.text
   const list = files.data ?? []
   const current = list.find((f) => f.name === name) ?? null
@@ -89,7 +92,7 @@ export function EnvPanel({ cwd }: { cwd: string }): ReactNode {
     if (m === mode) return
     if (m === 'text') setRaw(doc ? serializeEnv(doc) : '')
     else {
-      setDoc(parseEnv(raw))
+      setDoc(parseEnv(rawText))
       setRevealed(new Set())
     }
     setMode(m)
@@ -290,7 +293,7 @@ function VarTable({
     const next = addVar(doc, '', '')
     onChange(next)
     // The new row starts revealed: there is nothing secret in it yet.
-    onReveal(new Set(revealed).add(insertedIndex(doc, next)))
+    onReveal(new Set(revealed).add(addedIndex(doc)))
   }
 
   function remove(index: number): void {

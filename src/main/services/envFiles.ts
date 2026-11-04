@@ -78,7 +78,9 @@ export class EnvFiles {
         fs.writeFileSync(f, text)
       } else {
         const tmp = path.join(root, `.${name}.iaide-${process.pid}.tmp`)
-        fs.writeFileSync(tmp, text, { mode: st.mode & 0o777 })
+        fs.writeFileSync(tmp, text)
+        // Set explicitly: the mode passed to writeFileSync goes through the umask.
+        fs.chmodSync(tmp, st.mode & 0o7777)
         fs.renameSync(tmp, f)
       }
     }

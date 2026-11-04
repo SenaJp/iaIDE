@@ -89,12 +89,13 @@ describe('EnvFiles', () => {
   it('save keeps mode and leaves no temp file', () => {
     const f = path.join(main, '.env')
     fs.writeFileSync(f, 'A=1')
-    fs.chmodSync(f, 0o640)
+    // 664 has group-write, which a 022 umask would strip from a plain writeFileSync({ mode }).
+    fs.chmodSync(f, 0o664)
     const s = service()
     const r = s.read(main, '.env')
     s.write(main, '.env', 'A=2', r.mtimeMs)
     expect(fs.readFileSync(f, 'utf8')).toBe('A=2')
-    expect(fs.statSync(f).mode & 0o777).toBe(0o640)
+    expect(fs.statSync(f).mode & 0o777).toBe(0o664)
     expect(fs.readdirSync(main)).toEqual(['.env'])
   })
 
@@ -126,6 +127,8 @@ describe('EnvFiles', () => {
     expect(MAX_ENV_BYTES).toBe(256 * 1024)
     expect(ENV_ERR.big).toBe('O arquivo passa de 256 KB')
     expect(() => s.write(main, '.env.max', 'x'.repeat(MAX_ENV_BYTES), null)).not.toThrow()
+    // The limit is in bytes: 'é' is 2 bytes in UTF-8.
+    expect(() => s.write(main, '.env.utf', 'é'.repeat(MAX_ENV_BYTES / 2 + 1), null)).toThrow(ENV_ERR.big)
     expect(() => s.write(main, '.env', 'x'.repeat(MAX_ENV_BYTES + 1), null)).toThrow(ENV_ERR.big)
     fs.writeFileSync(path.join(main, '.env.big'), 'x'.repeat(MAX_ENV_BYTES + 1))
     expect(() => s.read(main, '.env.big')).toThrow(ENV_ERR.big)

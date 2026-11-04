@@ -174,16 +174,16 @@ Proof: walk - click the eye of the first row: input with the real value; click a
 Proof: walk - click "Mostrar todos": no masked row left, label "Ocultar todos"; click it: every row masked
 
 **C9** - An added variable starts revealed (ENV-02, AC 4)
-Proof: `npx vitest run tests/env.test.ts -t "new row starts revealed"`
+Proof: `npx vitest run tests/env.test.ts -t "new row starts revealed"`; walk - "Adicionar variável": the new row shows an editable value field, the others stay masked
 
 **C10** - Removing a row keeps the other rows' revealed state (ENV-02, AC 5)
-Proof: `npx vitest run tests/env.test.ts -t "reveal follows removal"`
+Proof: `npx vitest run tests/env.test.ts -t "reveal follows removal"`; walk - reveal row 3, remove row 1: the row formerly 3 is still revealed, the rest masked
 
 **C11** - Values read like dotenv: export, single/double quotes, inline comments, multi-line (ENV-03, AC 1)
 Proof: `npx vitest run tests/env.test.ts -t "reads values like dotenv"`
 
 **C12** - An untouched file is written back byte for byte, LF and CRLF (ENV-03, AC 2)
-Proof: `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte"`
+Proof: `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte|text mode keeps line endings"`
 
 **C13** - Editing one variable rewrites only its line, keeping `export` and the inline comment (ENV-03, AC 3)
 Proof: `npx vitest run tests/env.test.ts -t "edits only the changed line"`
@@ -256,7 +256,7 @@ Proof: `npx vitest run tests/env-service.test.ts -t "unreadable folder or failin
 ## Handoff
 
 **Settled mid-build:** user: "ja pode criar spec e commitar tudo. lembre-se de sempre criar as specs para documentarmos melhor o projeto"
-**Dispatched:** none
+**Dispatched:** Verifier at `7d0c348` (feature commits `713337c..7d0c348`)
 **Walked:** 2026-11-04, built app with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` that replaces `dialog:confirm` (records the message, answers Cancelar); clicks dispatched on the real elements. Projects: scratch repo `repo` (`.env` gitignored with a `# Banco` comment, `.env.example` committed) plus an isolated worktree, and scratch repo `repo2` with no `.env*`. C1: inspector hidden, key icon → tabs "Variáveis" and `.env` selected. Masked: 3 rows of dots. C7: eye on row 1 → input `postgres://u:secret@localhost/db`, 2 masked; eye again → 3 masked. C8: "Mostrar todos" → 0 masked, label "Ocultar todos"; click → 3 masked. Save: edit DATABASE_URL + add `NEW_VAR=hello world` → disk keeps `# Banco` and `export API_KEY="abc def" # chave`, ends with `NEW_VAR='hello world'`, Salvar disabled after. C24: edit, Conversas, back → value `EDITED`, Salvar enabled. C23: `.env.example` tab with the edit → confirm "Descartar alterações?", Cancelar → still `.env` with `EDITED`. C25: Texto → textarea has `# Banco` and the real URL. C26: append `FROM_TEXT=1`, Tabela → keys DATABASE_URL, API_KEY, PORT, FROM_TEXT. C33: `.env.example` shows ".env.example é versionado no git"; `.env` shows none. Isolated worktree: tab `.env.example` only, "Copiar .env do principal" → same content as main. C5: `repo2` → "Nenhum .env neste worktree" + "Criar arquivo" → dialog "Novo arquivo de ambiente" → Criar → tab `.env`, empty file, mode 600. IPC: `env:read('/etc','passwd')` → "Pasta fora dos worktrees conhecidos"; `'../x'` → "Nome de arquivo inválido". Walk found: key input took the full row width pushing value and buttons off the panel, and the copy offer only showed when no `.env*` existed - both fixed before the T4 commit.
 
 ---
