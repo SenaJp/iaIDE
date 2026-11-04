@@ -259,8 +259,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Walk: bell counts, item opens the chat, buttons clear
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Walk: bell counts, item opens the chat, buttons clear
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

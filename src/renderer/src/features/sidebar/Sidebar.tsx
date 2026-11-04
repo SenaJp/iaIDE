@@ -10,6 +10,7 @@ import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { findWorktree, liveForPath, useStore } from '../../store'
 import { ChatList } from './ChatList'
 import { MusicWidget } from '../music/MusicWidget'
+import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
@@ -58,8 +59,9 @@ export function Sidebar(): ReactNode {
 
   return (
     <aside className="flex h-full flex-col border-r border-line bg-panel">
-      <div className="drag flex h-[42px] shrink-0 items-center justify-end pr-3 pl-20">
+      <div className="drag flex h-[42px] shrink-0 items-center justify-end gap-1.5 pr-2 pl-20">
         <span className="font-cond text-[13px] font-semibold tracking-wide text-ink-muted">IAide</span>
+        <NotificationCenter />
       </div>
 
       <nav className="px-2 pb-2">
