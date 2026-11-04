@@ -2,6 +2,7 @@
 import type { BackgroundPref } from './backgrounds'
 import type { MusicSettings } from './music'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
+import type { SoundPrefs } from './sounds'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
 
 export interface Project {
@@ -201,14 +202,26 @@ export interface PricingUpdate {
 /** User profile preferences, persisted in the kv table and applied live. */
 export interface Preferences {
   notifications: {
+    /** Desktop (system) notifications. */
     enabled: boolean
     /** Claude asks for permission or input (hook `Notification`). */
     onAttention: boolean
     /** Claude finished its turn (hook `Stop`). */
     onStop: boolean
+    /** System sound of a desktop notification. */
     sound: boolean
     /** Also notify while the iaIDE window is focused. */
     whenFocused: boolean
+    /** Pending chats (waiting + unread) as the Dock icon's number. */
+    dockBadge: boolean
+    /** Dock icon bounces once for a waiting chat while the window is not focused. */
+    dockBounce: boolean
+    toasts: boolean
+    /** Notification center (bell in the sidebar). */
+    center: boolean
+    /** The app's own sound per event (`sounds`). */
+    appSound: boolean
+    sounds: SoundPrefs
   }
   /** Id from src/shared/themes.ts. */
   theme: string

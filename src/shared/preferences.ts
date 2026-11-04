@@ -2,11 +2,24 @@ import { DEFAULT_BACKGROUND, clampBackground } from './backgrounds'
 import { DEFAULT_MUSIC, clampMusic } from './music'
 import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
+import { DEFAULT_SOUNDS, clampSounds } from './sounds'
 import { DEFAULT_THEME } from './themes'
 import type { Preferences } from './types'
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  notifications: { enabled: true, onAttention: true, onStop: true, sound: true, whenFocused: false },
+  notifications: {
+    enabled: true,
+    onAttention: true,
+    onStop: true,
+    sound: true,
+    whenFocused: false,
+    dockBadge: true,
+    dockBounce: true,
+    toasts: true,
+    center: true,
+    appSound: true,
+    sounds: DEFAULT_SOUNDS
+  },
   theme: DEFAULT_THEME,
   terminalFontSize: 12.5,
   openClaudeOnCreate: true,
@@ -27,7 +40,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   return {
     ...DEFAULT_PREFERENCES,
     ...stored,
-    notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications },
+    notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications, sounds: clampSounds(stored?.notifications?.sounds) },
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
     music: clampMusic(stored?.music),

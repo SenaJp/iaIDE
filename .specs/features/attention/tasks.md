@@ -119,8 +119,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Old prefs get the new defaults and keep their values
-- [ ] Gate check passes: `npm test`
+- [x] Old prefs get the new defaults and keep their values
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
