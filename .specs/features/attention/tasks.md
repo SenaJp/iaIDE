@@ -278,7 +278,7 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 **Done when**:
 
 - [ ] Walk: each toggle stops its channel; sounds pick, preview, import, remove
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

@@ -5,8 +5,10 @@ import {
   SOUND_EXTENSIONS,
   SOUND_PRESETS,
   clampSounds,
+  dropSoundFile,
   isSoundName,
   resolveSound,
+  shownChoice,
   soundOptions,
   userSoundUrl
 } from '../src/shared/sounds'
@@ -62,6 +64,22 @@ describe('sound choices', () => {
     expect(resolveSound(`file:${FILE}`, 'stop', ['outro-0a1b2c3d.wav'])).toEqual(soft)
     expect(resolveSound('file:../x.mp3', 'stop', ['../x.mp3'])).toEqual(soft)
     expect(resolveSound('lixo', 'attention', [])).toEqual(chime)
+  })
+
+  it('select shows the saved choice or the event default', () => {
+    expect(shownChoice('preset:ping', 'attention', [])).toBe('preset:ping')
+    expect(shownChoice('none', 'stop', [])).toBe('none')
+    expect(shownChoice(`file:${FILE}`, 'stop', [FILE])).toBe(`file:${FILE}`)
+    expect(shownChoice(`file:${FILE}`, 'stop', [])).toBe('preset:soft')
+    expect(shownChoice('preset:trompete', 'attention', [])).toBe('preset:chime')
+  })
+
+  it('removing a file resets the events that used it', () => {
+    const s = { attention: `file:${FILE}`, stop: `file:${FILE}`, volume: 40 }
+    expect(dropSoundFile(s, FILE)).toEqual({ attention: 'preset:chime', stop: 'preset:soft', volume: 40 })
+    const other = { attention: 'preset:ping', stop: `file:${FILE}`, volume: 40 }
+    expect(dropSoundFile(other, 'outro-0a1b2c3d.wav')).toEqual(other)
+    expect(dropSoundFile(other, FILE)).toEqual({ attention: 'preset:ping', stop: 'preset:soft', volume: 40 })
   })
 
   it('volume clamps to 0–100, rounded', () => {

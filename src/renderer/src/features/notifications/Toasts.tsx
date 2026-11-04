@@ -48,16 +48,19 @@ function Toast({ item }: { item: AttentionItem }): ReactNode {
           <span className={clsx('shrink-0 text-2xs font-medium', wait ? 'text-wait' : 'text-run')}>{label}</span>
         </div>
         <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{item.body}</p>
-        <Button
-          size="sm"
-          className="mt-2"
-          onClick={() => {
-            openAttentionChat(item.sessionId, item.cwd)
-            dismiss(item.id)
-          }}
-        >
-          Abrir chat
-        </Button>
+        {/* The Preferências test toast has no chat behind it. */}
+        {item.sessionId && (
+          <Button
+            size="sm"
+            className="mt-2"
+            onClick={() => {
+              openAttentionChat(item.sessionId, item.cwd)
+              dismiss(item.id)
+            }}
+          >
+            Abrir chat
+          </Button>
+        )}
       </div>
       <IconButton label="Fechar aviso" className="size-5" onClick={() => dismiss(item.id)}>
         <X size={12} />

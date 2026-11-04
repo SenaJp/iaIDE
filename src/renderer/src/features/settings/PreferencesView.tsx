@@ -1,15 +1,20 @@
+import { Play, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
+import type { AttentionKind } from '@shared/attention'
 import { BACKGROUND_PRESETS, clampBackground, presetUrl, userImageUrl } from '@shared/backgrounds'
 import { clampSettings } from '@shared/pomodoro'
 import { DEFAULT_PREFERENCES, prefsEffects } from '@shared/preferences'
+import { dropSoundFile, shownChoice, soundOptions } from '@shared/sounds'
 import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
-import { Button } from '../../components/ui'
+import { Button, IconButton } from '../../components/ui'
 import { call, errorText } from '../../lib/api'
 import { applyBackground } from '../../lib/background'
+import { playSound } from '../../lib/sound'
 import { applyTheme } from '../../lib/theme'
 import { useStore } from '../../store'
 import { PageHeader } from '../config/ConfigPanel'
+import { refreshSoundFiles } from '../notifications/useAttention'
 import { setTerminalFontSize, setTerminalTheme } from '../terminal/registry'
 
 /** Apply preferences in this window right away and persist them to the profile. */
@@ -28,9 +33,6 @@ export async function savePrefs(next: Preferences): Promise<void> {
 
 export function PreferencesView(): ReactNode {
   const prefs = useStore((s) => s.prefs)
-  const [test, setTest] = useState<'sent' | 'unsupported' | null>(null)
-  const n = prefs.notifications
-  const setN = (patch: Partial<Preferences['notifications']>): void => void savePrefs({ ...prefs, notifications: { ...n, ...patch } })
   const pomo = prefs.pomodoro
   const setPomo = (patch: Partial<Preferences['pomodoro']>): void => void savePrefs({ ...prefs, pomodoro: clampSettings({ ...pomo, ...patch }) })
 
@@ -53,33 +55,7 @@ export function PreferencesView(): ReactNode {
 
           <BackgroundSection prefs={prefs} />
 
-          <Section title="Notificações">
-            <Toggle checked={n.enabled} onChange={(v) => setN({ enabled: v })} label="Ativar notificações do sistema" />
-            <div className={n.enabled ? 'flex flex-col gap-2.5 pl-6' : 'pointer-events-none flex flex-col gap-2.5 pl-6 opacity-40'}>
-              <Toggle checked={n.onAttention} onChange={(v) => setN({ onAttention: v })} label="Quando o Claude pedir permissão ou resposta" />
-              <Toggle checked={n.onStop} onChange={(v) => setN({ onStop: v })} label="Quando o Claude terminar o turno" />
-              <Toggle checked={n.sound} onChange={(v) => setN({ sound: v })} label="Tocar som quando o Claude pedir atenção" />
-              <Toggle
-                checked={n.whenFocused}
-                onChange={(v) => setN({ whenFocused: v })}
-                label="Avisar mesmo com a janela do IAide em foco"
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <Button
-                size="sm"
-                onClick={() => {
-                  call('notifications:test').then((ok) => setTest(ok ? 'sent' : 'unsupported'))
-                }}
-              >
-                Enviar notificação de teste
-              </Button>
-              {test === 'sent' && (
-                <span className="text-2xs text-ink-faint">Não apareceu? Libere o IAide em Ajustes do Sistema › Notificações.</span>
-              )}
-              {test === 'unsupported' && <span className="text-2xs text-err">Este sistema não suporta notificações.</span>}
-            </div>
-          </Section>
+          <NotificationsSection prefs={prefs} />
 
           <Section title="Pomodoro">
             <Toggle checked={pomo.enabled} onChange={(v) => setPomo({ enabled: v })} label="Mostrar o Pomodoro na barra lateral" />
@@ -128,6 +104,158 @@ export function PreferencesView(): ReactNode {
         </div>
       </div>
     </div>
+  )
+}
+
+function NotificationsSection({ prefs }: { prefs: Preferences }): ReactNode {
+  const [test, setTest] = useState<'sent' | 'unsupported' | null>(null)
+  const files = useStore((s) => s.soundFiles)
+  const n = prefs.notifications
+  const setN = (patch: Partial<Preferences['notifications']>): void => void savePrefs({ ...prefs, notifications: { ...n, ...patch } })
+  const off = (on: boolean): string => (on ? 'flex flex-col gap-2.5 pl-6' : 'pointer-events-none flex flex-col gap-2.5 pl-6 opacity-40')
+
+  function testInApp(): void {
+    const at = Date.now()
+    useStore.getState().pushAttention(
+      { id: `test-${at}`, sessionId: '', cwd: '', kind: 'attention', title: 'IAide', body: 'Assim chegam os avisos dentro do app 🎉', at, read: false },
+      { toast: true, center: false }
+    )
+    playSound(n.sounds.attention, 'attention', n.sounds.volume, files)
+  }
+
+  return (
+    <Section title="Notificações">
+      <Group title="Quando avisar">
+        <Toggle checked={n.onAttention} onChange={(v) => setN({ onAttention: v })} label="Quando o Claude pedir permissão ou resposta" />
+        <Toggle checked={n.onStop} onChange={(v) => setN({ onStop: v })} label="Quando o Claude terminar o turno" />
+      </Group>
+
+      <Group title="No sistema">
+        <Toggle checked={n.enabled} onChange={(v) => setN({ enabled: v })} label="Notificações do sistema" />
+        <div className={off(n.enabled)}>
+          <Toggle checked={n.sound} onChange={(v) => setN({ sound: v })} label="Tocar som do sistema quando o Claude pedir atenção" />
+          <Toggle checked={n.whenFocused} onChange={(v) => setN({ whenFocused: v })} label="Avisar mesmo com a janela do IAide em foco" />
+        </div>
+        {/* The Dock does not depend on the system notifications (routeAttention). */}
+        <Toggle checked={n.dockBadge} onChange={(v) => setN({ dockBadge: v })} label="Mostrar número de pendências no Dock" />
+        <Toggle checked={n.dockBounce} onChange={(v) => setN({ dockBounce: v })} label="Dock pula quando o Claude pedir atenção" />
+        <div className="flex items-center gap-3">
+          <Button
+            size="sm"
+            onClick={() => {
+              call('notifications:test').then((ok) => setTest(ok ? 'sent' : 'unsupported'))
+            }}
+          >
+            Enviar notificação de teste
+          </Button>
+          {test === 'sent' && <span className="text-2xs text-ink-faint">Não apareceu? Libere o IAide em Ajustes do Sistema › Notificações.</span>}
+          {test === 'unsupported' && <span className="text-2xs text-err">Este sistema não suporta notificações.</span>}
+        </div>
+      </Group>
+
+      <Group title="No app">
+        <Toggle checked={n.toasts} onChange={(v) => setN({ toasts: v })} label="Avisos flutuantes (toasts)" />
+        <Toggle checked={n.center} onChange={(v) => setN({ center: v })} label="Central de notificações" />
+        <div>
+          <Button size="sm" onClick={testInApp}>
+            Testar
+          </Button>
+        </div>
+      </Group>
+
+      <SoundsGroup prefs={prefs} files={files} />
+    </Section>
+  )
+}
+
+function SoundsGroup({ prefs, files }: { prefs: Preferences; files: string[] }): ReactNode {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const n = prefs.notifications
+  const setSounds = (patch: Partial<Preferences['notifications']['sounds']>): void =>
+    void savePrefs({ ...prefs, notifications: { ...n, sounds: { ...n.sounds, ...patch } } })
+  const options = soundOptions(files)
+
+  async function importSound(): Promise<void> {
+    setError(null)
+    setBusy(true)
+    try {
+      if (await call('sounds:import')) await refreshSoundFiles()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(name: string): Promise<void> {
+    setError(null)
+    try {
+      await call('sounds:remove', name)
+      await refreshSoundFiles()
+      const next = dropSoundFile(n.sounds, name)
+      if (next.attention !== n.sounds.attention || next.stop !== n.sounds.stop) setSounds(next)
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
+  const row = (kind: AttentionKind, label: string): ReactNode => {
+    const value = shownChoice(n.sounds[kind], kind, files)
+    return (
+      <div className="flex items-center gap-3 text-xs text-ink-muted">
+        <span className="w-40">{label}</span>
+        <select
+          aria-label={label}
+          value={value}
+          onChange={(e) => setSounds({ [kind]: e.target.value })}
+          className="h-6 w-48 rounded-[4px] border border-line bg-ground px-1.5 text-xs text-ink outline-none focus:border-focus"
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <IconButton label="Ouvir som" disabled={value === 'none'} onClick={() => playSound(value, kind, n.sounds.volume, files)}>
+          <Play size={12} />
+        </IconButton>
+      </div>
+    )
+  }
+
+  return (
+    <Group title="Sons">
+      <Toggle checked={n.appSound} onChange={(v) => void savePrefs({ ...prefs, notifications: { ...n, appSound: v } })} label="Tocar sons do IAide" />
+      <div className={n.appSound ? 'flex flex-col gap-2.5 pl-6' : 'pointer-events-none flex flex-col gap-2.5 pl-6 opacity-40'}>
+        {row('attention', 'Quando aguardar interação')}
+        {row('stop', 'Quando terminar o turno')}
+        <Slider label="Volume" unit="%" min={0} max={100} value={n.sounds.volume} onChange={(v) => setSounds({ volume: v })} />
+        <div className="flex items-center gap-3">
+          <Button size="sm" disabled={busy} onClick={() => void importSound()}>
+            {busy ? 'Copiando…' : 'Importar som…'}
+          </Button>
+          <span className="text-2xs text-ink-faint">mp3, wav, ogg, m4a, aac ou aiff, até 5 MB</span>
+        </div>
+        {error && <p className="text-2xs text-err selectable">{error}</p>}
+        {files.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {options
+              .filter((o) => o.value.startsWith('file:'))
+              .map((o) => (
+                <li key={o.value} className="flex items-center gap-2 text-xs text-ink-muted">
+                  <span className="w-40 truncate text-ink" title={o.value.slice('file:'.length)}>
+                    {o.label}
+                  </span>
+                  <IconButton label={`Remover ${o.label}`} className="hover:text-err" onClick={() => void remove(o.value.slice('file:'.length))}>
+                    <Trash2 size={12} />
+                  </IconButton>
+                </li>
+              ))}
+          </ul>
+        )}
+      </div>
+    </Group>
   )
 }
 
@@ -195,6 +323,16 @@ function Section({ title, children }: { title: string; children: ReactNode }): R
       <h2 className="mb-3 text-2xs font-medium tracking-wide text-ink-faint uppercase">{title}</h2>
       <div className="flex flex-col gap-2.5">{children}</div>
     </section>
+  )
+}
+
+/** Sub-heading inside a section. */
+function Group({ title, children }: { title: string; children: ReactNode }): ReactNode {
+  return (
+    <div className="flex flex-col gap-2.5 [&+&]:mt-3">
+      <h3 className="text-xs font-medium text-ink">{title}</h3>
+      {children}
+    </div>
   )
 }
 

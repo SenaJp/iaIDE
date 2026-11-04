@@ -107,6 +107,17 @@ export function resolveSound(choice: SoundChoice, kind: AttentionKind, files: st
   return defaultPreset(kind)
 }
 
+/** The option a select shows for a saved choice: itself when listed, otherwise the event default. */
+export function shownChoice(choice: SoundChoice, kind: AttentionKind, files: string[]): SoundChoice {
+  return soundOptions(files).some((o) => o.value === choice) ? choice : DEFAULT_SOUNDS[kind]
+}
+
+/** After a file is removed: the events that used it go back to their default. */
+export function dropSoundFile(s: SoundPrefs, name: string): SoundPrefs {
+  const used = (c: SoundChoice): boolean => c === `file:${name}`
+  return { ...s, attention: used(s.attention) ? DEFAULT_SOUNDS.attention : s.attention, stop: used(s.stop) ? DEFAULT_SOUNDS.stop : s.stop }
+}
+
 function validChoice(v: unknown): v is SoundChoice {
   if (v === 'none') return true
   if (typeof v !== 'string') return false
