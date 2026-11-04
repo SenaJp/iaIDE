@@ -21,7 +21,7 @@ import { PomodoroService } from './services/pomodoro'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
-import { SkillInstaller } from './services/skillInstaller'
+import { SkillInstaller, readBodyLimited } from './services/skillInstaller'
 import { MarketCatalog } from './services/skillsMarket'
 import { SkillsService } from './services/skillsService'
 import { Indexer } from './services/transcripts/indexer'
@@ -174,7 +174,7 @@ app.whenReady().then(async () => {
     download: async (url, signal) => {
       const res = await net.fetch(url, { signal })
       if (!res.ok) throw new Error(`HTTP ${res.status} ao baixar ${url}`)
-      return new Uint8Array(await res.arrayBuffer())
+      return readBodyLimited(res)
     },
     trash: (p) => shell.trashItem(p)
   })

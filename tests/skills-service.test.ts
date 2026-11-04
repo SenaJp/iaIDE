@@ -271,3 +271,34 @@ describe('SkillsService updates', () => {
     expect(downloads).toEqual([])
   })
 })
+
+describe('SkillsService limits', () => {
+  it('github sizes refuse an oversized skill before any download', async () => {
+    const API = 'https://api.github.com/repos'
+    const RAW = 'https://raw.githubusercontent.com'
+    const serve = (repo: string, files: { path: string; size: number }[]): void => {
+      routes.set(`${API}/${repo}/commits/HEAD`, JSON.stringify({ sha: 'c1', commit: { tree: { sha: 't0' } } }))
+      routes.set(
+        `${API}/${repo}/git/trees/c1?recursive=1`,
+        JSON.stringify({
+          sha: 'c1',
+          tree: [{ path: 'skills/big', type: 'tree', sha: 'tb' }, ...files.map((f) => ({ path: `skills/big/${f.path}`, type: 'blob', sha: 'b', size: f.size }))]
+        })
+      )
+      routes.set(`${RAW}/${repo}/c1/skills/big/SKILL.md`, '---\nname: big\ndescription: Big\n---\n')
+    }
+    const MB = 1024 * 1024
+    // One file over 1 MB, and files of 1 MB each adding past 5 MB.
+    serve('o/onefile', [
+      { path: 'SKILL.md', size: 40 },
+      { path: 'data.bin', size: MB + 1 }
+    ])
+    serve('o/total', [{ path: 'SKILL.md', size: 40 }, ...['a', 'b', 'c', 'd', 'e'].map((n) => ({ path: `${n}.bin`, size: MB }))])
+    const svc = service()
+    for (const repo of ['o/onefile', 'o/total']) {
+      await expect(svc.install(rendererItem({ id: `github:${repo}:skills/big` }), { kind: 'global' })).rejects.toThrow('Skill grande demais')
+    }
+    expect(downloads).toEqual([])
+    expect(fs.existsSync(path.join(home, 'skills'))).toBe(false)
+  })
+})

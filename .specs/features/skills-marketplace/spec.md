@@ -196,6 +196,8 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 4. IF a skill do Tech Leads não tem `contentHash` no registry (ausente ou vazio) THEN o sistema SHALL recusar a instalação com "Conteúdo não confere com o registry".
 5. IF `.claude`, `.claude/skills`, `<claudeHome>/skills` ou a pasta da skill é um link simbólico, ou o caminho real do diretório de skills difere de `realpath(<repo ou worktree>)/.claude/skills` e de `realpath(<claudeHome>)/skills` THEN o sistema SHALL recusar instalar, reinstalar, atualizar e remover com "Link simbólico no caminho da skill", sem tocar nada fora do destino.
 6. IF o `repo` gravado em `.iaide-source.json` não segue `owner/repo` THEN o sistema SHALL tratar a skill como sem `.iaide-source.json` e SHALL não fazer nenhuma chamada de rede para verificar sua versão.
+7. IF os tamanhos que a árvore do GitHub informa passam de 200 arquivos, 1 MB num arquivo ou 5 MB no total THEN o sistema SHALL recusar com "Skill grande demais" antes de baixar qualquer arquivo.
+8. WHILE baixa um arquivo da skill o sistema SHALL parar de ler a resposta assim que ela passa de 1 MB (ou recusá-la sem ler quando o `Content-Length` já passa) e SHALL recusar com "Skill grande demais".
 
 ---
 

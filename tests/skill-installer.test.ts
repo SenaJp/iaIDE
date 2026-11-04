@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { SkillInstaller, type ResolvedSkill } from '../src/main/services/skillInstaller'
+import { SkillInstaller, readBodyLimited, type ResolvedSkill } from '../src/main/services/skillInstaller'
 import type { InstallScope } from '../src/shared/skillsMarket'
 
 let tmp: string
@@ -371,5 +371,53 @@ describe('SkillInstaller symlinks', () => {
     expect(snapshot(outside)).toEqual(before)
     expect(trashed).toEqual([])
     expect(fs.existsSync(path.join(tmp, 'elsewhere'))).toBe(false)
+  })
+})
+
+describe('readBodyLimited', () => {
+  it('bounded reader stops past 1 MB', async () => {
+    const chunk = new Uint8Array(256 * 1024).fill(7)
+    let pulls = 0
+    let cancelled = false
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (ctl) => {
+        pulls++
+        ctl.enqueue(chunk)
+      },
+      cancel: () => {
+        cancelled = true
+      }
+    })
+    await expect(readBodyLimited({ body: endless, headers: new Headers() })).rejects.toThrow('Skill grande demais')
+    expect(cancelled).toBe(true)
+    // 1 MB is 4 chunks: the fifth passes the limit and nothing more is read.
+    expect(pulls).toBeLessThanOrEqual(6)
+
+    // A declared Content-Length over 1 MB is refused before reading the body.
+    let read = false
+    const declared = new ReadableStream<Uint8Array>({
+      pull: (ctl) => {
+        read = true
+        ctl.close()
+      }
+    })
+    await expect(readBodyLimited({ body: declared, headers: new Headers({ 'content-length': String(1024 * 1024 + 1) }) })).rejects.toThrow(
+      'Skill grande demais'
+    )
+    expect(read).toBe(false)
+
+    // Exactly 1 MB passes, byte for byte.
+    const parts = [new Uint8Array(1024 * 1024 - 3).fill(1), new Uint8Array([2, 3, 4])]
+    const ok = new ReadableStream<Uint8Array>({
+      pull: (ctl) => {
+        const p = parts.shift()
+        if (p) ctl.enqueue(p)
+        else ctl.close()
+      }
+    })
+    const bytes = await readBodyLimited({ body: ok, headers: new Headers() })
+    expect(bytes.byteLength).toBe(1024 * 1024)
+    expect([...bytes.slice(-4)]).toEqual([1, 2, 3, 4])
+    expect(await readBodyLimited({ body: null, headers: new Headers() })).toEqual(new Uint8Array())
   })
 })

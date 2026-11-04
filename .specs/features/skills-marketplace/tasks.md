@@ -516,6 +516,12 @@ Proof: `npx vitest run tests/skill-installer.test.ts -t "refuses symlinked skill
 **C72** - A `.iaide-source.json` whose `repo` is not `owner/repo` is ignored and its version check makes no request (SKM-09, AC 6)
 Proof: `npx vitest run tests/skills-service.test.ts -t "update check skips a repo that is not owner/repo"`
 
+**C73** - GitHub tree sizes over the limits refuse with "Skill grande demais" before any download (SKM-09, AC 7)
+Proof: `npx vitest run tests/skills-service.test.ts -t "github sizes refuse an oversized skill before any download"`
+
+**C74** - A download stops reading past 1 MB (or refuses a larger Content-Length unread) with "Skill grande demais" (SKM-09, AC 8)
+Proof: `npx vitest run tests/skill-installer.test.ts -t "bounded reader stops past 1 MB"`
+
 ---
 
 ## Handoff

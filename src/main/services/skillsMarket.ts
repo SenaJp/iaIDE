@@ -150,7 +150,7 @@ export class MarketCatalog {
             name: d.name,
             description: frontmatterField(md, 'description'),
             author: repo,
-            ref: { repo, path: d.dir, files: d.files.map((f) => f.path), commit: sha, version: d.version, skillName: frontmatterField(md, 'name') }
+            ref: { repo, path: d.dir, files: d.files.map((f) => f.path), sizes: d.files.map((f) => f.size), commit: sha, version: d.version, skillName: frontmatterField(md, 'name') }
           }
         })
       )
@@ -242,7 +242,10 @@ export class MarketCatalog {
     return {
       name: item.name,
       meta: { source: item.source as 'github' | 'skillssh', itemId: item.id, repo: target.ref.repo ?? '', path: target.ref.path ?? '', version: target.ref.version ?? '' },
-      files: (target.ref.files ?? []).map((f) => ({ path: f, url: this.fileUrl(target, f) }))
+      files: (target.ref.files ?? []).map((f, i) => {
+        const size = target.ref.sizes?.[i]
+        return { path: f, url: this.fileUrl(target, f), ...(typeof size === 'number' ? { size } : {}) }
+      })
     }
   }
 

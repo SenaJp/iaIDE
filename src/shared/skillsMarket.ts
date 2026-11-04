@@ -19,6 +19,8 @@ export interface MarketItem {
     path?: string
     /** File paths relative to the skill folder. */
     files?: string[]
+    /** Byte size of each of `files`, same order (GitHub tree listings). */
+    sizes?: number[]
     contentHash?: string
     pluginId?: string
     /** skills.sh skill id, resolved to a folder of `repo` at install time. */

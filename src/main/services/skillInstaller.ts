@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  SKILL_LIMITS,
   SKILL_SOURCE_FILE,
   SKM_ERR,
   checkLimits,
@@ -23,8 +24,8 @@ export interface ResolvedSkill {
   /** Folder name under `skills/`. */
   name: string
   meta: Omit<SkillSourceMeta, 'installedAt'>
-  /** Paths relative to the skill folder, with the URL each one downloads from. */
-  files: { path: string; url: string }[]
+  /** Paths relative to the skill folder, with the URL each one downloads from and its size when the source lists it. */
+  files: { path: string; url: string; size?: number }[]
   /** Tech Leads registry hash the downloaded files must match. */
   contentHash?: string
 }
@@ -71,6 +72,42 @@ function isDir(p: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Body of a download, refused with "Skill grande demais" as soon as it passes `limit` bytes (1 MB, the per-file limit):
+ * a declared Content-Length over it is refused unread, and a stream is cancelled at the first chunk past it.
+ */
+export async function readBodyLimited(
+  res: { body: ReadableStream<Uint8Array> | null; headers?: { get(name: string): string | null } },
+  limit: number = SKILL_LIMITS.fileBytes
+): Promise<Uint8Array> {
+  const declared = Number(res.headers?.get('content-length') ?? NaN)
+  if (declared > limit) {
+    await res.body?.cancel().catch(() => undefined)
+    throw new Error(SKM_ERR.tooBig)
+  }
+  if (!res.body) return new Uint8Array()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > limit) {
+      await reader.cancel().catch(() => undefined)
+      throw new Error(SKM_ERR.tooBig)
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(total)
+  let at = 0
+  for (const c of chunks) {
+    out.set(c, at)
+    at += c.byteLength
+  }
+  return out
 }
 
 export class SkillInstaller {
@@ -144,7 +181,8 @@ export class SkillInstaller {
     if (!isSkillName(name)) throw new Error(SKM_ERR.name)
     if (files.some((f) => !isSafeRelPath(f.path))) throw new Error(SKM_ERR.unsafePath)
     if (!files.some((f) => f.path === 'SKILL.md')) throw new Error(SKM_ERR.noSkillMd)
-    if (checkLimits(files.map(() => ({ size: 0 })))) throw new Error(SKM_ERR.tooBig)
+    // Sizes the source lists (GitHub tree) are checked before any download; unknown sizes are checked as they arrive.
+    if (checkLimits(files.map((f) => ({ size: typeof f.size === 'number' ? f.size : 0 })))) throw new Error(SKM_ERR.tooBig)
     const dest = path.join(skillsDir, name)
     if (isLink(dest)) throw new Error(SKM_ERR.symlink)
     const exists = fs.existsSync(dest)

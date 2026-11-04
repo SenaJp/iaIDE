@@ -164,8 +164,8 @@ describe('MarketCatalog skills.sh', () => {
       name: 'vercel-react-best',
       meta: { source: 'skillssh', itemId: 'skillssh:o/r/vercel-react-best', repo: 'o/r', path: 'skills/react-best', version: 'treeA' },
       files: [
-        { path: 'SKILL.md', url: `${RAW}/o/r/c1/skills/react-best/SKILL.md` },
-        { path: 'rules/a.md', url: `${RAW}/o/r/c1/skills/react-best/rules/a.md` }
+        { path: 'SKILL.md', url: `${RAW}/o/r/c1/skills/react-best/SKILL.md`, size: 10 },
+        { path: 'rules/a.md', url: `${RAW}/o/r/c1/skills/react-best/rules/a.md`, size: 10 }
       ]
     })
     expect((await catalog().resolve(ss('pdf'))).meta.path).toBe('skills/pdf')
