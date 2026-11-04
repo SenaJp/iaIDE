@@ -137,8 +137,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Import, rejection messages and removal follow the ACs
-- [ ] Gate check passes: `npm test`
+- [x] Import, rejection messages and removal follow the ACs
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
