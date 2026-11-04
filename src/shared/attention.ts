@@ -1,0 +1,136 @@
+// Pending chats and how each attention event reaches the user. Pure rules shared by main and renderer.
+import type { LiveStatus } from './types'
+
+/** `waiting` = Claude asks for permission or input; `unread` = it finished its turn and the chat was not seen since. */
+export type Pending = 'waiting' | 'unread' | null
+
+/** `attention` = hook `Notification` (not the idle reminder); `stop` = hook `Stop`. */
+export type AttentionKind = 'attention' | 'stop'
+
+/** One event shown as a toast and kept in the notification center. */
+export interface AttentionItem {
+  id: string
+  sessionId: string
+  cwd: string
+  kind: AttentionKind
+  /** Worktree title, or 'Claude'. */
+  title: string
+  body: string
+  at: number
+  read: boolean
+}
+
+/** The `notifications` preferences the routing reads. `sounds` holds each event's sound choice ('none' = no app sound). */
+export interface AttentionPrefs {
+  /** Desktop (system) notifications. */
+  enabled: boolean
+  onAttention: boolean
+  onStop: boolean
+  /** System sound of an attention notification. */
+  sound: boolean
+  whenFocused: boolean
+  dockBounce: boolean
+  toasts: boolean
+  center: boolean
+  appSound: boolean
+  sounds: Record<AttentionKind, string>
+}
+
+export interface AttentionRoute {
+  desktop: boolean
+  desktopSilent: boolean
+  bounce: boolean
+  toast: boolean
+  center: boolean
+  appSound: boolean
+}
+
+export const INBOX_MAX = 50
+export const TOASTS_MAX = 3
+
+/** `seenAt` = last time the chat was the active tab of the open worktree with the window focused. */
+export function pendingOf(status: LiveStatus | undefined, seenAt: number | undefined): Pending {
+  if (!status) return null
+  if (status.state === 'waiting') return 'waiting'
+  if (status.state === 'idle' && status.lastEvent === 'Stop' && status.at > (seenAt ?? 0)) return 'unread'
+  return null
+}
+
+const inside = (cwd: string, paths: string[]): boolean => paths.some((p) => cwd === p || cwd.startsWith(p + '/'))
+
+/** Pending counts over every live session, or only those inside `paths` (worktree roots). */
+export function pendingSummary(live: Record<string, LiveStatus>, seen: Record<string, number>, paths?: string[]): { waiting: number; unread: number } {
+  const sum = { waiting: 0, unread: 0 }
+  for (const s of Object.values(live)) {
+    if (paths && !inside(s.cwd, paths)) continue
+    const p = pendingOf(s, seen[s.sessionId])
+    if (p) sum[p]++
+  }
+  return sum
+}
+
+/** Chip shown in place of the time on a pending chat row. */
+export function chatBadge(p: Pending): { label: string; tone: 'wait' | 'run' } | null {
+  if (p === 'waiting') return { label: 'Aguardando você', tone: 'wait' }
+  if (p === 'unread') return { label: 'Nova resposta', tone: 'run' }
+  return null
+}
+
+/** Past chats are listed only for the worktree being viewed; pinned, open and pending ones always. */
+export function chatVisible(c: { active: boolean; pinned: boolean; open: boolean; pending: Pending }): boolean {
+  return c.active || c.pinned || c.open || c.pending !== null
+}
+
+const RANK = (c: { pending: Pending; pinned: boolean }): number => (c.pending === 'waiting' ? 3 : c.pending === 'unread' ? 2 : c.pinned ? 1 : 0)
+
+/** Waiting first, then unread, then pinned, then most recent. Returns a new array. */
+export function sortChats<T extends { pending: Pending; pinned: boolean; lastAt: number }>(list: T[]): T[] {
+  return [...list].sort((a, b) => RANK(b) - RANK(a) || b.lastAt - a.lastAt)
+}
+
+/** Which channels an event goes to. `viewing` = the user is looking at that chat right now. */
+export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean }): AttentionRoute {
+  const wanted = kind === 'attention' ? n.onAttention : n.onStop
+  if (!wanted) return { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
+  const appSound = n.appSound && n.sounds[kind] !== 'none' && !ctx.viewing
+  return {
+    desktop: n.enabled && (n.whenFocused || !ctx.focused),
+    // One sound per event: the app's own when it plays; otherwise the system one, for attention only.
+    desktopSilent: appSound || !(n.sound && kind === 'attention'),
+    bounce: n.dockBounce && kind === 'attention' && !ctx.focused,
+    toast: n.toasts && ctx.focused && !ctx.viewing,
+    center: n.center && !ctx.viewing,
+    appSound
+  }
+}
+
+/** Number on the Dock icon; 0 shows none. */
+export function badgeCount(s: { waiting: number; unread: number }, dockBadge: boolean): number {
+  return dockBadge ? s.waiting + s.unread : 0
+}
+
+export function toastMs(kind: AttentionKind): number {
+  return kind === 'attention' ? 10_000 : 6_000
+}
+
+/** Toasts on screen, oldest first; a fourth drops the oldest. */
+export function pushToast(list: AttentionItem[], item: AttentionItem): AttentionItem[] {
+  return [...list, item].slice(-TOASTS_MAX)
+}
+
+/** Center items, newest first, stored unread, capped at 50. */
+export function pushInbox(list: AttentionItem[], item: AttentionItem): AttentionItem[] {
+  return [{ ...item, read: false }, ...list].slice(0, INBOX_MAX)
+}
+
+export function readInbox(list: AttentionItem[], sessionId: string): AttentionItem[] {
+  return list.map((x) => (x.sessionId === sessionId && !x.read ? { ...x, read: true } : x))
+}
+
+export function markAllRead(list: AttentionItem[]): AttentionItem[] {
+  return list.map((x) => (x.read ? x : { ...x, read: true }))
+}
+
+export function unreadCount(list: AttentionItem[]): number {
+  return list.filter((x) => !x.read).length
+}

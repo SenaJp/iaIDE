@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest'
+import {
+  badgeCount,
+  chatBadge,
+  chatVisible,
+  markAllRead,
+  pendingOf,
+  pendingSummary,
+  pushInbox,
+  pushToast,
+  readInbox,
+  routeAttention,
+  sortChats,
+  toastMs,
+  unreadCount,
+  type AttentionItem,
+  type AttentionPrefs,
+  type Pending
+} from '../src/shared/attention'
+import type { LiveState, LiveStatus } from '../src/shared/types'
+
+const T0 = 1_700_000_000_000
+
+const st = (state: LiveState, lastEvent: string, at = T0, cwd = '/repo', sessionId = 's1'): LiveStatus => ({
+  sessionId,
+  cwd,
+  state,
+  lastEvent,
+  lastTool: null,
+  at
+})
+
+const prefs = (p: Partial<AttentionPrefs> = {}): AttentionPrefs => ({
+  enabled: true,
+  onAttention: true,
+  onStop: true,
+  sound: true,
+  whenFocused: false,
+  dockBounce: true,
+  toasts: true,
+  center: true,
+  appSound: true,
+  sounds: { attention: 'preset:chime', stop: 'preset:soft' },
+  ...p
+})
+
+const away = { focused: false, viewing: false }
+const here = { focused: true, viewing: false }
+const viewing = { focused: true, viewing: true }
+
+let n = 0
+const item = (p: Partial<AttentionItem> = {}): AttentionItem => ({
+  id: `i${++n}`,
+  sessionId: 's1',
+  cwd: '/repo',
+  kind: 'attention',
+  title: 'repo',
+  body: 'Claude aguarda você',
+  at: T0 + n,
+  read: false,
+  ...p
+})
+
+describe('pending state', () => {
+  it('waiting state is pending waiting', () => {
+    expect(pendingOf(st('waiting', 'Notification'), undefined)).toBe('waiting')
+    // Opening the chat does not answer the question: still waiting.
+    expect(pendingOf(st('waiting', 'Notification', T0), T0 + 5_000)).toBe('waiting')
+  })
+
+  it('stop newer than seen is unread', () => {
+    expect(pendingOf(st('idle', 'Stop', T0), undefined)).toBe('unread')
+    expect(pendingOf(st('idle', 'Stop', T0), T0 - 1)).toBe('unread')
+  })
+
+  it('seen after stop clears unread', () => {
+    expect(pendingOf(st('idle', 'Stop', T0), T0)).toBeNull()
+    expect(pendingOf(st('idle', 'Stop', T0), T0 + 1)).toBeNull()
+    // A new turn that ends after the last view is unread again.
+    expect(pendingOf(st('idle', 'Stop', T0 + 10), T0 + 1)).toBe('unread')
+  })
+
+  it('running exited and plain idle are not pending', () => {
+    expect(pendingOf(st('running', 'PreToolUse'), undefined)).toBeNull()
+    expect(pendingOf(st('exited', 'SessionEnd'), undefined)).toBeNull()
+    expect(pendingOf(st('exited', 'Stop'), undefined)).toBeNull()
+    expect(pendingOf(st('idle', 'SessionStart'), undefined)).toBeNull()
+    expect(pendingOf(undefined, undefined)).toBeNull()
+  })
+
+  it('summary counts waiting and unread', () => {
+    const live = {
+      a: st('waiting', 'Notification', T0, '/repo', 'a'),
+      b: st('waiting', 'Notification', T0, '/other', 'b'),
+      c: st('idle', 'Stop', T0, '/repo', 'c'),
+      d: st('idle', 'Stop', T0, '/repo', 'd'),
+      e: st('idle', 'Stop', T0, '/repo', 'e'),
+      f: st('running', 'PreToolUse', T0, '/repo', 'f')
+    }
+    // `e` was seen after its Stop.
+    expect(pendingSummary(live, { e: T0 + 1 })).toEqual({ waiting: 2, unread: 2 })
+    expect(pendingSummary({}, {})).toEqual({ waiting: 0, unread: 0 })
+  })
+
+  it('summary filters by worktree paths', () => {
+    const live = {
+      a: st('waiting', 'Notification', T0, '/repo', 'a'),
+      b: st('idle', 'Stop', T0, '/repo/packages/web', 'b'),
+      c: st('waiting', 'Notification', T0, '/repo-other', 'c'),
+      d: st('idle', 'Stop', T0, '/wt/feature', 'd')
+    }
+    expect(pendingSummary(live, {}, ['/repo'])).toEqual({ waiting: 1, unread: 1 })
+    expect(pendingSummary(live, {}, ['/repo', '/wt/feature'])).toEqual({ waiting: 1, unread: 2 })
+    expect(pendingSummary(live, {}, ['/repo-other'])).toEqual({ waiting: 1, unread: 0 })
+    expect(pendingSummary(live, {}, [])).toEqual({ waiting: 0, unread: 0 })
+  })
+})
+
+describe('sidebar rows', () => {
+  it('waiting badge', () => {
+    expect(chatBadge('waiting')).toEqual({ label: 'Aguardando você', tone: 'wait' })
+  })
+
+  it('unread badge', () => {
+    expect(chatBadge('unread')).toEqual({ label: 'Nova resposta', tone: 'run' })
+    expect(chatBadge(null)).toBeNull()
+  })
+
+  it('sorts waiting unread pinned recent', () => {
+    const c = (id: string, pending: Pending, pinned: boolean, lastAt: number) => ({ id, pending, pinned, lastAt })
+    const list = [
+      c('old', null, false, 1),
+      c('pin', null, true, 2),
+      c('new', null, false, 9),
+      c('unread', 'unread', false, 3),
+      c('wait-old', 'waiting', false, 4),
+      c('wait-new', 'waiting', false, 8),
+      c('unread-pin', 'unread', true, 1)
+    ]
+    const before = list.map((x) => x.id)
+    expect(sortChats(list).map((x) => x.id)).toEqual(['wait-new', 'wait-old', 'unread', 'unread-pin', 'pin', 'new', 'old'])
+    expect(list.map((x) => x.id)).toEqual(before)
+  })
+
+  it('pending chats stay visible', () => {
+    const none = { active: false, pinned: false, open: false }
+    expect(chatVisible({ ...none, pending: 'waiting' })).toBe(true)
+    expect(chatVisible({ ...none, pending: 'unread' })).toBe(true)
+    expect(chatVisible({ ...none, pending: null })).toBe(false)
+    expect(chatVisible({ ...none, active: true, pending: null })).toBe(true)
+    expect(chatVisible({ ...none, pinned: true, pending: null })).toBe(true)
+    expect(chatVisible({ ...none, open: true, pending: null })).toBe(true)
+  })
+})
+
+describe('routing', () => {
+  it('toast only when focused and not viewing', () => {
+    expect(routeAttention('attention', prefs(), here).toast).toBe(true)
+    expect(routeAttention('stop', prefs(), here).toast).toBe(true)
+    expect(routeAttention('attention', prefs(), away).toast).toBe(false)
+    expect(routeAttention('attention', prefs(), viewing).toast).toBe(false)
+    expect(routeAttention('attention', prefs({ toasts: false }), here).toast).toBe(false)
+  })
+
+  it('inbox keeps the 50 newest, never for the viewed chat', () => {
+    expect(routeAttention('attention', prefs(), away).center).toBe(true)
+    expect(routeAttention('stop', prefs(), here).center).toBe(true)
+    expect(routeAttention('attention', prefs(), viewing).center).toBe(false)
+    expect(routeAttention('attention', prefs({ center: false }), away).center).toBe(false)
+
+    let list: AttentionItem[] = []
+    const items = Array.from({ length: 55 }, (_, i) => item({ id: `n${i}`, read: true }))
+    for (const it of items) list = pushInbox(list, it)
+    expect(list).toHaveLength(50)
+    expect(list[0].id).toBe('n54')
+    expect(list[49].id).toBe('n5')
+    // Stored as unread.
+    expect(list.every((x) => x.read === false)).toBe(true)
+    const kept = pushInbox(list, item({ id: 'x' }))
+    expect(kept).not.toBe(list)
+    expect(list[0].id).toBe('n54')
+  })
+
+  it('unread count', () => {
+    expect(unreadCount([])).toBe(0)
+    expect(unreadCount([item(), item({ read: true }), item()])).toBe(2)
+  })
+
+  it('reading a session marks its items read', () => {
+    const list = [item({ sessionId: 'a' }), item({ sessionId: 'b' }), item({ sessionId: 'a', kind: 'stop' })]
+    const next = readInbox(list, 'a')
+    expect(next.map((x) => x.read)).toEqual([true, false, true])
+    expect(unreadCount(next)).toBe(1)
+    expect(list.map((x) => x.read)).toEqual([false, false, false])
+  })
+
+  it('mark all read and clear', () => {
+    const list = [item(), item({ sessionId: 'b' }), item({ read: true })]
+    const next = markAllRead(list)
+    expect(next.map((x) => x.read)).toEqual([true, true, true])
+    expect(next).toHaveLength(3)
+    expect(unreadCount(next)).toBe(0)
+    expect(list.map((x) => x.read)).toEqual([false, false, true])
+    // "Limpar" empties the center.
+    expect(unreadCount([])).toBe(0)
+  })
+
+  it('toast queue keeps the 3 newest', () => {
+    let list: AttentionItem[] = []
+    for (const id of ['a', 'b', 'c']) list = pushToast(list, item({ id }))
+    expect(list.map((x) => x.id)).toEqual(['a', 'b', 'c'])
+    const next = pushToast(list, item({ id: 'd' }))
+    expect(next.map((x) => x.id)).toEqual(['b', 'c', 'd'])
+    expect(list.map((x) => x.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('toast lasts 10s for attention and 6s for stop', () => {
+    expect(toastMs('attention')).toBe(10_000)
+    expect(toastMs('stop')).toBe(6_000)
+  })
+
+  it('desktop follows enabled and focus', () => {
+    expect(routeAttention('attention', prefs(), away).desktop).toBe(true)
+    expect(routeAttention('stop', prefs(), away).desktop).toBe(true)
+    expect(routeAttention('attention', prefs(), here).desktop).toBe(false)
+    expect(routeAttention('attention', prefs({ whenFocused: true }), here).desktop).toBe(true)
+    expect(routeAttention('attention', prefs({ enabled: false }), away).desktop).toBe(false)
+    expect(routeAttention('attention', prefs({ enabled: false, whenFocused: true }), here).desktop).toBe(false)
+  })
+
+  it('badge counts waiting plus unread', () => {
+    expect(badgeCount({ waiting: 2, unread: 3 }, true)).toBe(5)
+    expect(badgeCount({ waiting: 0, unread: 1 }, true)).toBe(1)
+    expect(badgeCount({ waiting: 0, unread: 0 }, true)).toBe(0)
+  })
+
+  it('badge is 0 when dockBadge is off', () => {
+    expect(badgeCount({ waiting: 2, unread: 3 }, false)).toBe(0)
+  })
+
+  it('bounce only for attention when unfocused', () => {
+    expect(routeAttention('attention', prefs(), away).bounce).toBe(true)
+    expect(routeAttention('attention', prefs(), here).bounce).toBe(false)
+    expect(routeAttention('stop', prefs(), away).bounce).toBe(false)
+    expect(routeAttention('attention', prefs({ dockBounce: false }), away).bounce).toBe(false)
+  })
+
+  it('app sound plays the chosen sound unless viewing', () => {
+    expect(routeAttention('attention', prefs(), away).appSound).toBe(true)
+    expect(routeAttention('stop', prefs(), here).appSound).toBe(true)
+    expect(routeAttention('attention', prefs(), viewing).appSound).toBe(false)
+    expect(routeAttention('stop', prefs(), viewing).appSound).toBe(false)
+    // Each event follows its own choice.
+    const onlyStop = prefs({ sounds: { attention: 'none', stop: 'file:meu-som-0a1b2c3d.mp3' } })
+    expect(routeAttention('attention', onlyStop, away).appSound).toBe(false)
+    expect(routeAttention('stop', onlyStop, away).appSound).toBe(true)
+  })
+
+  it('no app sound for none or appSound off', () => {
+    expect(routeAttention('attention', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).appSound).toBe(false)
+    expect(routeAttention('stop', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).appSound).toBe(false)
+    expect(routeAttention('attention', prefs({ appSound: false }), away).appSound).toBe(false)
+    expect(routeAttention('stop', prefs({ appSound: false }), here).appSound).toBe(false)
+  })
+
+  it('desktop is silent when the app sound plays', () => {
+    expect(routeAttention('attention', prefs(), away)).toMatchObject({ desktop: true, appSound: true, desktopSilent: true })
+    // No app sound: the system sound follows `sound`, and a stop was always silent.
+    expect(routeAttention('attention', prefs({ appSound: false }), away).desktopSilent).toBe(false)
+    expect(routeAttention('attention', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).desktopSilent).toBe(false)
+    expect(routeAttention('attention', prefs({ appSound: false, sound: false }), away).desktopSilent).toBe(true)
+    expect(routeAttention('stop', prefs({ appSound: false }), away).desktopSilent).toBe(true)
+  })
+
+  it('trigger off blocks every channel', () => {
+    const silent = { desktop: false, bounce: false, toast: false, center: false, appSound: false }
+    const wide = { whenFocused: true }
+    for (const ctx of [away, here]) {
+      expect(routeAttention('attention', prefs({ ...wide, onAttention: false }), ctx)).toMatchObject(silent)
+      expect(routeAttention('stop', prefs({ ...wide, onStop: false }), ctx)).toMatchObject(silent)
+    }
+    // The other trigger keeps working.
+    expect(routeAttention('stop', prefs({ onAttention: false }), away)).toMatchObject({ desktop: true, center: true, appSound: true })
+    expect(routeAttention('attention', prefs({ onStop: false }), here)).toMatchObject({ toast: true, center: true, appSound: true })
+  })
+
+  it('in-app channels ignore desktop settings', () => {
+    for (const desk of [{ enabled: false }, { enabled: true, whenFocused: true }, { sound: false }]) {
+      expect(routeAttention('attention', prefs(desk), here)).toMatchObject({ toast: true, center: true, appSound: true })
+      expect(routeAttention('stop', prefs(desk), away)).toMatchObject({ toast: false, center: true, appSound: true })
+    }
+  })
+})

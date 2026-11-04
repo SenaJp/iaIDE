@@ -65,8 +65,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Each rule returns the outcome its AC names
-- [ ] Gate check passes: `npm test`
+- [x] Each rule returns the outcome its AC names
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
