@@ -290,8 +290,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Walk: Independent Tests of P1 (skills do projeto) and P2 (atualizar) pass in the built app
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Walk: Independent Tests of P1 (skills do projeto) and P2 (atualizar) pass in the built app
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
@@ -501,4 +501,12 @@ Proof: `npx vitest run tests/claude-config.test.ts -t "lists global project and 
 
 **Settled mid-build:** 2026-11-04 plugin list = "Tudo que o CLI lista (Recommended)" → spec SKM-04 AC 1 reworded; execution = "Sub-agentes por lote (Recommended)"
 **Dispatched:** batch 1 (Phases 1-2, T1-T8) at `HEAD` after `docs(skills): specify skills marketplace` - returned (ef95e86, 242 tests); batch 2 (Phases 3-4, T9-T13) at `ef95e86`
-**Walked:** pending
+**Walked:** 2026-11-04, built app (`npm run build`, then `npx electron-vite preview --skipBuild`) with isolated state: `CLAUDE_CONFIG_DIR=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/cfg` (official marketplace added with `claude plugin marketplace add anthropics/claude-plugins-official`), `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/profile`, test repo `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/demo` (git init + 1 commit) added through `projects:add`. Driven by `IAIDE_DRIVER=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/driver.js` (`WALK_PHASE=a|b|c`): clicks real buttons/tabs by aria-label or text, sets inputs/selects through the native value setter + input/change event, log in `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/walk.log`. Native dialogs: the driver replaces `dialog.showMessageBox` in main and answers 0 (confirm) or 1 (cancel), logging the message. To capture "Instalando…" the driver delays `net.fetch` of skill files by 2.5 s.
+- P1 install: sidebar "Marketplace" → tabs "Plugins Claude, Tech Leads, skills.sh, GitHub" → Tech Leads lists 94 skills with author and category (01); category "Development" filters (02); search "CODING-Guidelines" finds coding-guidelines (case ignored); click → SKILL.md preview (03); "Instalar em" = "Projeto: demo" → Instalar → button disabled "Instalando…" (04) → badge "Instalada (demo)" + "Disponível nas próximas sessões do Claude" (05); `demo/.claude/skills/coding-guidelines/` has SKILL.md and `.iaide-source.json` (source techleads, itemId, repo, path, version = contentHash). Global target → `cfg/skills/coding-guidelines/SKILL.md` exists, badge "Instalada (global)" (06). Opened from the non-main worktree "walk extra": target preselected "Projeto: demo", after install the note "aparece neste worktree depois do commit/merge" (30).
+- P2 reinstall: same target shows "Reinstalar"; dialog "Substituir coding-guidelines em demo? A versão atual vai para a Lixeira."; cancel keeps the folder (same inode), confirm replaces it.
+- skills.sh: "r" shows "Digite ao menos 2 caracteres para buscar" (07); "react" lists 50 results, installs descending 1.215.670, 916.901, … (08).
+- P3 GitHub: chip anthropics/skills, skills with frontmatter descriptions (09); "not a repo" → "Use o formato owner/repo" (10).
+- P2 plugins: list from the CLI with marketplace filter and installs (11); frontend-design@claude-plugins-official, target Projeto demo → Instalar (12, 13) → badge "Instalado (projeto)" + CLI message, `demo/.claude/settings.json` has `enabledPlugins["frontend-design@claude-plugins-official"]: true` (14) → Desinstalar → dialog "Desinstalar frontend-design@claude-plugins-official?" → `enabledPlugins: {}`, button back to Instalar (15).
+- P1 skills tab: sidebar "main" of demo → Inspector "Skills" → Projeto 1, Global 1, Plugins 1 (frontend-design installed in cfg with `claude plugin install --scope user`), plugin skill shows "Parte do plugin frontend-design@claude-plugins-official" and no Remover (20, 26); search "zzz" → every group "Nenhuma skill" with count 0 (21); click → SKILL.md viewer with Voltar (22); "Buscar no Marketplace" → Marketplace with "Projeto: demo" (25); Remover → "Mover coding-guidelines para a Lixeira?" → folder gone from demo, Projeto 0 without reload (26).
+- P2 update: `.iaide-source.json` version set to "old", tab reopened → "Atualização disponível" + Atualizar (23) → confirm → version back to the registry hash, badge gone (24).
+Screenshots: `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/e303935b-4af5-4dcc-8c61-09acddf44fe9/scratchpad/walk/shots/` (01-15, 20-26, 30). Left in place: demo has coding-guidelines in Projeto (from phase c), cfg has coding-guidelines global and frontend-design plugin, worktree "walk extra".

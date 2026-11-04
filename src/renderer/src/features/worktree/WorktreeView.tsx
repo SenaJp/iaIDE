@@ -13,6 +13,7 @@ import { DecisionsPanel } from '../decisions/DecisionsPanel'
 import { EnvPanel } from '../env/EnvPanel'
 import { SessionDetail } from '../sessions/SessionDetail'
 import { SessionsList } from '../sessions/SessionsList'
+import { SkillsPanel } from '../skills/SkillsPanel'
 import { savePrefs } from '../settings/PreferencesView'
 import { reloadProjects } from '../sidebar/Sidebar'
 import { TerminalArea } from '../terminal/TerminalArea'
@@ -181,6 +182,7 @@ function Inspector({ wt }: { wt: Worktree }): ReactNode {
           { id: 'usage', label: 'Uso' },
           { id: 'decisions', label: 'Decisões' },
           { id: 'config', label: 'MCPs e config' },
+          { id: 'skills', label: 'Skills' },
           { id: 'env', label: 'Variáveis' }
         ]}
       />
@@ -194,6 +196,7 @@ function Inspector({ wt }: { wt: Worktree }): ReactNode {
         {tab === 'usage' && <UsagePanel worktreePath={wt.path} onOpenSession={open} />}
         {tab === 'decisions' && <DecisionsPanel filter={{ worktreePath: wt.path }} onOpenSession={open} />}
         {tab === 'config' && <ConfigPanel cwd={wt.path} />}
+        {tab === 'skills' && <SkillsPanel wt={wt} />}
         {/* Stays mounted once opened, so unsaved edits survive switching tabs. */}
         {envSeen && (
           <div className={clsx('h-full', tab !== 'env' && 'hidden')}>
