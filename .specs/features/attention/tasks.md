@@ -356,8 +356,11 @@ Proof: walk - open the bell, click chat A's item: chat A opens, the bell count d
 **C21** - Viewing a chat marks its center items read (ATTN-03, AC 8)
 Proof: `npx vitest run tests/attention.test.ts -t "reading a session marks its items read"`
 
-**C22** - "Marcar todas como lidas" reads all; "Limpar" empties (ATTN-03, AC 9)
-Proof: `npx vitest run tests/attention.test.ts -t "mark all read and clear"`
+**C22** - "Marcar todas como lidas" reads all (ATTN-03, AC 9)
+Proof: `npx vitest run tests/attention.test.ts -t "mark all read"`
+
+**C49** - "Limpar" empties the center (ATTN-03, AC 9)
+Proof: walk - bell with items, click "Limpar": the popover shows "Nenhuma notificação" and the bell shows no count
 
 **C23** - Desktop fires when enabled and (whenFocused or unfocused) (ATTN-04, AC 1)
 Proof: `npx vitest run tests/attention.test.ts -t "desktop follows enabled and focus"`

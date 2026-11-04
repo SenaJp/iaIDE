@@ -218,15 +218,13 @@ describe('routing', () => {
     expect(list.map((x) => x.read)).toEqual([false, false, false])
   })
 
-  it('mark all read and clear', () => {
+  it('mark all read', () => {
     const list = [item(), item({ sessionId: 'b' }), item({ read: true })]
     const next = markAllRead(list)
     expect(next.map((x) => x.read)).toEqual([true, true, true])
     expect(next).toHaveLength(3)
     expect(unreadCount(next)).toBe(0)
     expect(list.map((x) => x.read)).toEqual([false, false, true])
-    // "Limpar" empties the center.
-    expect(unreadCount([])).toBe(0)
   })
 
   it('toast queue keeps the 3 newest', () => {
