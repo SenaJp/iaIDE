@@ -12,8 +12,9 @@ import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQ
 import { kvGet, kvSet, openDb } from './db'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { readClaudeConfig } from './services/claudeConfig'
+import { EnvFiles } from './services/envFiles'
 import { popupMenu } from './services/menu'
-import { ProjectService, WorktreeService } from './services/git'
+import { ProjectService, WorktreeService, git } from './services/git'
 import { HookBridge } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
 import { PtyService, cleanEnv } from './services/pty'
@@ -115,6 +116,14 @@ app.whenReady().then(async () => {
 
   const projects = new ProjectService(db)
   const worktrees = new WorktreeService(db, projects, path.join(userData, 'worktrees'))
+  const envFiles = new EnvFiles({
+    isRoot: (p) => worktrees.locate(p)?.path === p,
+    mainRoot: (root) => {
+      const w = worktrees.locate(root)
+      return w && !w.isMain ? (worktrees.roots(w.projectId)[0] ?? null) : null
+    },
+    tracked: async (root, names) => new Set((await git(root, ['ls-files', '--', ...names])).split('\n').filter(Boolean))
+  })
   const queries = new Queries(db)
   const indexer = new Indexer(db, path.join(claudeHome, 'projects'), pricing)
   indexer.ensureVersion()
@@ -311,6 +320,12 @@ app.whenReady().then(async () => {
 
     'config:get': (cwd) => readClaudeConfig(claudeHome, claudeJson, cwd),
     'config:mcpHealth': (cwd) => loginShell(cwd ?? os.homedir(), 'claude mcp list'),
+
+    'env:list': (root) => envFiles.list(root),
+    'env:read': (root, name) => envFiles.read(root, name),
+    'env:write': (root, name, text, expectedMtimeMs) => envFiles.write(root, name, text, expectedMtimeMs),
+    'env:copyable': (root) => envFiles.copyable(root),
+    'env:copyFromMain': (root, name) => envFiles.copyFromMain(root, name),
 
     'pricing:get': () => pricing(),
     'pricing:set': (table) => {

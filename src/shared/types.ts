@@ -32,6 +32,20 @@ export interface WorktreeStatus {
   upstream: string | null
 }
 
+/** A `.env*` file at a worktree root. */
+export interface EnvFileInfo {
+  name: string
+  size: number
+  /** Tracked by git: secrets in it would be committed. */
+  tracked: boolean
+}
+
+export interface EnvFileContent {
+  text: string
+  /** Modification time when read; passed back on write to detect edits made outside the app. */
+  mtimeMs: number
+}
+
 export interface TokenTotals {
   input: number
   output: number
@@ -285,6 +299,15 @@ export interface IpcApi {
 
   'config:get': (cwd: string | null) => ClaudeConfigView
   'config:mcpHealth': (cwd: string | null) => string
+
+  /** `.env*` files at the root of a known worktree. */
+  'env:list': (root: string) => EnvFileInfo[]
+  'env:read': (root: string, name: string) => EnvFileContent
+  /** `expectedMtimeMs` = null creates the file (fails if it exists). Returns the new content stamp. */
+  'env:write': (root: string, name: string, text: string, expectedMtimeMs: number | null) => EnvFileContent
+  /** `.env*` names the project's main worktree has and this worktree lacks. */
+  'env:copyable': (root: string) => string[]
+  'env:copyFromMain': (root: string, name: string) => void
 
   'pricing:get': () => PricingTable
   'pricing:set': (table: PricingTable) => void
