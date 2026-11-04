@@ -8,6 +8,7 @@ export function applyTheme(t: Theme): void {
   for (const [token, value] of Object.entries(t.ui) as [UiToken, string][]) {
     root.style.setProperty(`--color-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value)
   }
+  root.style.setProperty('--color-popover', t.ui.panel)
   root.style.colorScheme = t.kind
   root.dataset.theme = t.id
   try {

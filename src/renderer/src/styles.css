@@ -3,6 +3,8 @@
 @theme {
   --color-ground: #141a21;
   --color-panel: #1a222b;
+  /* Panel color that stays opaque over a background image (lib/background.ts never touches it). */
+  --color-popover: #1a222b;
   --color-raised: #222c37;
   --color-line: #2c3845;
   --color-line-soft: #232d38;

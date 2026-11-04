@@ -82,7 +82,7 @@ export function MusicWidget(): ReactNode {
       </div>
 
       {open && (
-        <div className="absolute right-0 bottom-full left-0 z-40 mb-1 rounded-[6px] border border-line bg-panel p-1.5 shadow-lg shadow-black/30">
+        <div className="absolute right-0 bottom-full left-0 z-40 mb-1 rounded-[6px] border border-line bg-popover p-1.5 shadow-lg shadow-black/30">
           <div className="max-h-[50vh] overflow-y-auto">
             {MUSIC_CATEGORIES.map((c) => (
               <div key={c.id} className="mb-1">
