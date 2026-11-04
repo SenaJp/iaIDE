@@ -60,7 +60,8 @@ describe('music catalog', () => {
   it('csp media-src matches the catalog origins exactly', () => {
     const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8')
     const media = /media-src ([^;"]+)/.exec(html)?.[1].trim().split(/\s+/)
-    expect(media?.sort()).toEqual(["'self'", ...stationOrigins()].sort())
+    // iaide-sound: = user sounds of the attention feature, served by main.
+    expect(media?.sort()).toEqual(["'self'", 'iaide-sound:', ...stationOrigins()].sort())
     expect(stationOrigins()).toContain('https://ice1.somafm.com')
   })
 
