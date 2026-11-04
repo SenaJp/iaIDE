@@ -76,8 +76,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Stored prefs without `music` get the defaults (C18)
-- [ ] Gate check passes: `npm test`
+- [x] Stored prefs without `music` get the defaults (C18)
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

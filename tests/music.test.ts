@@ -10,6 +10,8 @@ import {
   type MusicSettings,
   type MusicState
 } from '../src/shared/music'
+import { withDefaults } from '../src/shared/preferences'
+import type { Preferences } from '../src/shared/types'
 
 const on: MusicSettings = { enabled: true, stationId: 'box-lofi', volume: 0.5 }
 const at = (status: MusicState['status'], stationId = 'box-lofi'): MusicState => ({ status, stationId })
@@ -70,6 +72,13 @@ describe('music settings', () => {
     expect(clampMusic({ volume: 0.25 }).volume).toBe(0.25)
     expect(clampMusic({ volume: Number.NaN }).volume).toBe(0.5)
     expect(clampMusic({ volume: '0.8' as unknown as number }).volume).toBe(0.5)
+  })
+
+  it('older preferences get music defaults', () => {
+    const old = { theme: 'midnight', terminalFontSize: 13 } as Partial<Preferences>
+    expect(withDefaults(old).music).toEqual({ enabled: true, stationId: 'box-lofi', volume: 0.5 })
+    expect(withDefaults({ music: { enabled: false, stationId: 'brown', volume: 0.2 } }).music).toEqual({ enabled: false, stationId: 'brown', volume: 0.2 })
+    expect(withDefaults({ music: { volume: 3 } as MusicSettings }).music).toEqual({ enabled: true, stationId: 'box-lofi', volume: 1 })
   })
 
   it('unknown station falls back to Box Lofi', () => {

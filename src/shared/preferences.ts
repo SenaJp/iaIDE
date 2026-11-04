@@ -1,4 +1,5 @@
 import { DEFAULT_BACKGROUND, clampBackground } from './backgrounds'
+import { DEFAULT_MUSIC, clampMusic } from './music'
 import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_THEME } from './themes'
 import type { Preferences } from './types'
@@ -10,7 +11,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   openClaudeOnCreate: true,
   showInspector: true,
   pomodoro: DEFAULT_POMODORO,
-  background: DEFAULT_BACKGROUND
+  background: DEFAULT_BACKGROUND,
+  music: DEFAULT_MUSIC
 }
 
 /** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
@@ -25,6 +27,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     ...stored,
     notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications },
     pomodoro: clampSettings(stored?.pomodoro),
-    background: clampBackground(stored?.background)
+    background: clampBackground(stored?.background),
+    music: clampMusic(stored?.music)
   }
 }

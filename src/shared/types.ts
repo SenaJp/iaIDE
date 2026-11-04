@@ -1,5 +1,6 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
 import type { BackgroundPref } from './backgrounds'
+import type { MusicSettings } from './music'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 
 export interface Project {
@@ -215,6 +216,7 @@ export interface Preferences {
   showInspector: boolean
   pomodoro: PomodoroSettings
   background: BackgroundPref
+  music: MusicSettings
 }
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */
