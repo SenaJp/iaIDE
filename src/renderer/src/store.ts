@@ -8,8 +8,8 @@ export type View =
   | { kind: 'config' }
   | { kind: 'settings' }
   | { kind: 'preferences' }
-  /** `projectId` preselects the install target (from a worktree's Skills tab). */
-  | { kind: 'marketplace'; projectId?: string }
+  /** `projectId` preselects the install target; `worktreePath` = the worktree it was opened from. */
+  | { kind: 'marketplace'; projectId?: string; worktreePath?: string }
 export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config' | 'skills' | 'env'
 
 interface State {

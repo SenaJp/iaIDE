@@ -272,8 +272,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Walk: Independent Tests of P1 (install) and P2 (plugins) pass in the built app
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Walk: Independent Tests of P1 (install) and P2 (plugins) pass in the built app
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

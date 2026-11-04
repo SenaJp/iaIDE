@@ -5,7 +5,7 @@ import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
-import { liveForPath, useStore } from '../../store'
+import { findWorktree, liveForPath, useStore } from '../../store'
 import { ChatList } from './ChatList'
 import { MusicWidget } from '../music/MusicWidget'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
@@ -34,6 +34,12 @@ export function Sidebar(): ReactNode {
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // With a worktree open, the Marketplace comes with its project as the install target.
+  const openMarketplace = (): void => {
+    const s = useStore.getState()
+    const wt = s.view.kind === 'worktree' ? findWorktree(s.worktrees, s.view.path) : null
+    setView(wt ? { kind: 'marketplace', projectId: wt.projectId, worktreePath: wt.path } : { kind: 'marketplace' })
+  }
 
   async function addProject(): Promise<void> {
     setError(null)
@@ -58,7 +64,7 @@ export function Sidebar(): ReactNode {
         <NavItem active={view.kind === 'overview'} onClick={() => setView({ kind: 'overview' })} icon={<LayoutDashboard size={14} />}>
           Visão geral
         </NavItem>
-        <NavItem active={view.kind === 'marketplace'} onClick={() => setView({ kind: 'marketplace' })} icon={<Store size={14} />}>
+        <NavItem active={view.kind === 'marketplace'} onClick={openMarketplace} icon={<Store size={14} />}>
           Marketplace
         </NavItem>
       </nav>

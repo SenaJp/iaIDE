@@ -65,7 +65,7 @@ export function App(): ReactNode {
   } else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
   else if (view.kind === 'preferences') main = <PreferencesView />
-  else if (view.kind === 'marketplace') main = <MarketplaceView projectId={view.projectId} />
+  else if (view.kind === 'marketplace') main = <MarketplaceView key={view.worktreePath ?? view.projectId ?? ''} projectId={view.projectId} worktreePath={view.worktreePath} />
   else main = <Overview />
 
   return (
