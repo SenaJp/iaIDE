@@ -191,7 +191,9 @@ describe('SkillsService install', () => {
     // Confirming replaces it, the old folder going to the Trash.
     confirmAnswer = true
     expect(await svc.install(rendererItem(), { kind: 'global' })).toEqual({ name: 'create-adr', dest: 'global' })
-    expect(trashed).toEqual([path.join(home, 'skills', 'create-adr')])
+    expect(trashed).toHaveLength(1)
+    expect(fs.readFileSync(path.join(trashDir, `${path.basename(trashed[0])}-0`, 'SKILL.md'), 'utf8')).toBe('edited by hand')
+    expect(fs.readdirSync(path.join(home, 'skills'))).toEqual(['create-adr'])
     expect(fs.readFileSync(path.join(home, 'skills', 'create-adr', 'SKILL.md'))).toEqual(fs.readFileSync(path.join(FIX, 'create-adr', 'SKILL.md')))
   })
 

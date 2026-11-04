@@ -46,6 +46,8 @@ export interface InstallerDeps {
   /** Per file; default 20 s. */
   timeoutMs?: number
   now?: () => Date
+  /** fs.renameSync; injected so tests can make the swap fail. */
+  rename?: (from: string, to: string) => void
 }
 
 const sha256 = (): Hasher => {
@@ -173,7 +175,8 @@ export class SkillInstaller {
 
   /**
    * Validates, downloads into a temp sibling, writes `.iaide-source.json` and renames into place.
-   * With `replace`, the existing folder goes to the Trash right before the rename. Any failure leaves `skillsDir` as it was.
+   * With `replace`, the existing folder moves to a hidden sibling, the new one takes its place, and only then does the
+   * old one go to the Trash. Any failure leaves `skillsDir` as it was.
    */
   async install(resolved: ResolvedSkill, skillsDir: string, opts: { replace: boolean }): Promise<InstalledSkill> {
     this.checkWritable(skillsDir)
@@ -200,7 +203,9 @@ export class SkillInstaller {
 
     const meta: SkillSourceMeta = { ...resolved.meta, installedAt: (this.deps.now?.() ?? new Date()).toISOString() }
     const created = fs.mkdirSync(skillsDir, { recursive: true })
+    const rename = this.deps.rename ?? fs.renameSync
     let tmp: string | null = null
+    let backup: string | null = null
     let done = false
     try {
       tmp = fs.mkdtempSync(path.join(skillsDir, `.${name}.iaide-`))
@@ -210,13 +215,32 @@ export class SkillInstaller {
         fs.writeFileSync(file, d.bytes)
       }
       fs.writeFileSync(path.join(tmp, SKILL_SOURCE_FILE), JSON.stringify(meta, null, 2) + '\n')
-      if (exists) await this.deps.trash(dest)
-      fs.renameSync(tmp, dest)
+      // Swap through a hidden sibling: the old folder goes to the Trash only once the new one is in place.
+      if (exists) {
+        backup = `${tmp}-old`
+        rename(dest, backup)
+      }
+      try {
+        rename(tmp, dest)
+      } catch (e) {
+        if (backup) rename(backup, dest)
+        throw e
+      }
       done = true
     } finally {
       if (!done) {
         if (tmp) fs.rmSync(tmp, { recursive: true, force: true })
         if (created) fs.rmSync(created, { recursive: true, force: true })
+      }
+    }
+    if (backup) {
+      try {
+        await this.deps.trash(backup)
+      } catch (e) {
+        // The Trash refused the old folder: put it back.
+        fs.rmSync(dest, { recursive: true, force: true })
+        rename(backup, dest)
+        throw e
       }
     }
     return { name, dir: dest, meta }

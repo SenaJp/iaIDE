@@ -289,6 +289,18 @@ describe('SkillInstaller install', () => {
     await expect(noTrash.install(skill('pdf', { 'SKILL.md': 'v3' }, 'v3'), dir, { replace: true })).rejects.toThrow('trash failed')
     expect(snapshot(dir)).toEqual(before)
     expect(trashed).toEqual([])
+    // The swap failing after the old folder was moved aside puts the old folder back.
+    let renames = 0
+    const failSwap = installer({
+      rename: (from, to) => {
+        renames++
+        if (renames === 2) throw new Error('rename failed')
+        fs.renameSync(from, to)
+      }
+    })
+    await expect(failSwap.install(skill('pdf', { 'SKILL.md': 'v4' }, 'v4'), dir, { replace: true })).rejects.toThrow('rename failed')
+    expect(snapshot(dir)).toEqual(before)
+    expect(trashed).toEqual([])
     // A first install into a project that fails while writing leaves no .claude/skills behind.
     const pdir = ins.skillsDirFor({ kind: 'project', projectId: 'p1' })
     const clash = skill('x', { 'SKILL.md': 'x', 'SKILL.md/inner.md': 'y' })
