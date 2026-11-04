@@ -131,8 +131,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Stored prefs without the field get the default; invalid entries dropped
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Stored prefs without the field get the default; invalid entries dropped
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: unit
 **Gate**: build

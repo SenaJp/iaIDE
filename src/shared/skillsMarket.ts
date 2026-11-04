@@ -487,3 +487,13 @@ export function addRepo(repos: string[], text: string): { ok: true; repos: strin
 export function removeRepo(repos: string[], slug: string): string[] {
   return repos.filter((r) => r !== slug)
 }
+
+export const DEFAULT_SKILL_REPOS: string[] = ['anthropics/skills']
+
+/** Stored repo list: valid slugs only, first spelling of each kept; anything but an array falls back to the default. */
+export function clampSkillRepos(v: unknown): string[] {
+  if (!Array.isArray(v)) return [...DEFAULT_SKILL_REPOS]
+  const out: string[] = []
+  for (const r of v) if (typeof r === 'string' && isRepoSlug(r) && !out.some((o) => o.toLowerCase() === r.toLowerCase())) out.push(r)
+  return out
+}

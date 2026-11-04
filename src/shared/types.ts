@@ -217,6 +217,8 @@ export interface Preferences {
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings
+  /** GitHub `owner/repo` list browsed by the Marketplace "GitHub" tab. */
+  skillRepos: string[]
 }
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */

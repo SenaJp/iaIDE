@@ -1,6 +1,7 @@
 import { DEFAULT_BACKGROUND, clampBackground } from './backgrounds'
 import { DEFAULT_MUSIC, clampMusic } from './music'
 import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
+import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
 import { DEFAULT_THEME } from './themes'
 import type { Preferences } from './types'
 
@@ -12,7 +13,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   showInspector: true,
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
-  music: DEFAULT_MUSIC
+  music: DEFAULT_MUSIC,
+  skillRepos: DEFAULT_SKILL_REPOS
 }
 
 /** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
@@ -28,6 +30,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications },
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
-    music: clampMusic(stored?.music)
+    music: clampMusic(stored?.music),
+    skillRepos: clampSkillRepos(stored?.skillRepos)
   }
 }

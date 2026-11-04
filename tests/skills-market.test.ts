@@ -38,6 +38,8 @@ import {
   parseTechLeads,
   techLeadsHash
 } from '../src/shared/skillsMarket'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import type { Preferences } from '../src/shared/types'
 
 const FIX = path.join(__dirname, 'fixtures', 'skills-market')
 const fixture = (name: string) => JSON.parse(fs.readFileSync(path.join(FIX, name), 'utf8'))
@@ -447,5 +449,20 @@ describe('github repos', () => {
   it('removeRepo drops the slug', () => {
     expect(removeRepo(['anthropics/skills', 'a/b'], 'anthropics/skills')).toEqual(['a/b'])
     expect(removeRepo(['a/b'], 'x/y')).toEqual(['a/b'])
+  })
+})
+
+describe('skillRepos preference', () => {
+  it('stored prefs without skillRepos get anthropics/skills', () => {
+    expect(DEFAULT_PREFERENCES.skillRepos).toEqual(['anthropics/skills'])
+    expect(withDefaults(null).skillRepos).toEqual(['anthropics/skills'])
+    expect(withDefaults({ theme: 'x' }).skillRepos).toEqual(['anthropics/skills'])
+    expect(withDefaults({ skillRepos: 'anthropics/skills' } as unknown as Partial<Preferences>).skillRepos).toEqual(['anthropics/skills'])
+  })
+
+  it('invalid and repeated repos are dropped, an emptied list stays empty', () => {
+    const stored = { skillRepos: ['a/b', 'bad', 'A/B', 7, 'c/d;rm', 'c/d'] } as unknown as Partial<Preferences>
+    expect(withDefaults(stored).skillRepos).toEqual(['a/b', 'c/d'])
+    expect(withDefaults({ skillRepos: [] }).skillRepos).toEqual([])
   })
 })
