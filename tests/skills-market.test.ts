@@ -1,5 +1,9 @@
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  type Hasher,
   MARKET_TABS,
   SKILL_LIMITS,
   SKM_ERR,
@@ -9,8 +13,22 @@ import {
   isCliId,
   isRepoSlug,
   isSafeRelPath,
-  isSkillName
+  isSkillName,
+  parseCliResult,
+  parseGithubTree,
+  parsePluginsAvailable,
+  parsePluginsInstalled,
+  parseSkillsSh,
+  parseTechLeads,
+  techLeadsHash
 } from '../src/shared/skillsMarket'
+
+const FIX = path.join(__dirname, 'fixtures', 'skills-market')
+const fixture = (name: string) => JSON.parse(fs.readFileSync(path.join(FIX, name), 'utf8'))
+const sha256 = (): Hasher => {
+  const h = createHash('sha256')
+  return { update: (d) => h.update(d), digest: () => h.digest('hex') }
+}
 
 describe('marketplace tabs', () => {
   it('market tabs in order', () => {
@@ -88,5 +106,143 @@ describe('frontmatterField', () => {
     const block = '---\r\nname: x\r\ndescription: >-\r\n  first line\r\n  second line\r\nother: y\r\n---\r\n'
     expect(frontmatterField(block, 'description')).toBe('first line second line')
     expect(frontmatterField('# no frontmatter\ndescription: x', 'description')).toBe('')
+  })
+})
+
+describe('source parsers', () => {
+  it('techleads registry parses name description category', () => {
+    const items = parseTechLeads(fixture('techleads-registry.json'))
+    const adr = items.find((i) => i.name === 'create-adr')!
+    expect(items).toHaveLength(4)
+    expect(adr).toMatchObject({
+      id: 'techleads:create-adr',
+      source: 'techleads',
+      kind: 'skill',
+      category: 'Skill & Agent Creation',
+      ref: {
+        repo: 'tech-leads-club/agent-skills',
+        path: '(creation)/create-adr',
+        files: ['README.md', 'SKILL.md'],
+        contentHash: '47ec663c849e8c1620c6f33a7be0055acdcf838c27ab7c16f44260244b80195a'
+      }
+    })
+    expect(adr.description.length).toBeGreaterThan(20)
+    expect(items.find((i) => i.name === 'best-practices')!.category).toBe('Quality')
+    // A category key missing from `categories` still shows, as the key.
+    expect(parseTechLeads({ skills: [{ name: 'x', path: '(y)/x', files: ['SKILL.md'], category: 'y' }] })[0].category).toBe('y')
+  })
+
+  it('techleads registry refuses a malformed body', () => {
+    expect(() => parseTechLeads({ version: '1' })).toThrow()
+    expect(() => parseTechLeads(null)).toThrow()
+    expect(parseTechLeads({ skills: [{ description: 'no name' }, null] })).toEqual([])
+  })
+
+  it('skills.sh results sorted by installs', () => {
+    const items = parseSkillsSh(fixture('skillssh-search.json'))
+    expect(items.map((i) => i.installs)).toEqual([...items.map((i) => i.installs!)].sort((a, b) => b - a))
+    expect(items[0]).toMatchObject({
+      id: 'skillssh:designed-by-ai/skills/design-mobile-apps',
+      source: 'skillssh',
+      name: 'design-mobile-apps',
+      author: 'designed-by-ai/skills',
+      installs: 1215670,
+      ref: { repo: 'designed-by-ai/skills', skillId: 'design-mobile-apps' }
+    })
+    expect(items.at(-1)!.installs).toBe(14)
+  })
+
+  it('skills.sh refuses an error or malformed body', () => {
+    expect(() => parseSkillsSh({ error: 'Query must be at least 2 characters' })).toThrow('Query must be at least 2 characters')
+    expect(() => parseSkillsSh({ query: 'x' })).toThrow()
+  })
+
+  it('github tree finds every folder with SKILL.md and its tree sha', () => {
+    const dirs = parseGithubTree('anthropics/skills', fixture('github-tree.json'))
+    expect(dirs.map((d) => [d.dir, d.name])).toEqual([
+      ['skills/algorithmic-art', 'algorithmic-art'],
+      ['skills/brand-guidelines', 'brand-guidelines'],
+      ['template', 'template']
+    ])
+    const art = dirs[0]
+    expect(art.version).toBe(fixture('github-tree.json').tree.find((e: { path: string }) => e.path === 'skills/algorithmic-art').sha)
+    expect(art.files.map((f) => f.path).sort()).toEqual(['LICENSE.txt', 'SKILL.md', 'templates/generator_template.js', 'templates/viewer.html'])
+    expect(art.files.find((f) => f.path === 'SKILL.md')!.size).toBe(19769)
+  })
+
+  it('github tree gives nested skills their own files and a root skill the root sha', () => {
+    const tree = {
+      sha: 'commit1',
+      tree: [
+        { path: 'SKILL.md', type: 'blob', sha: 'a', size: 5 },
+        { path: 'notes.md', type: 'blob', sha: 'b', size: 6 },
+        { path: 'sub', type: 'tree', sha: 'subtree' },
+        { path: 'sub/SKILL.md', type: 'blob', sha: 'c', size: 7 },
+        { path: 'sub/x.md', type: 'blob', sha: 'd', size: 8 }
+      ]
+    }
+    const dirs = parseGithubTree('Owner/My-Skill', tree, 'roottree')
+    expect(dirs).toEqual([
+      { dir: '', name: 'my-skill', version: 'roottree', files: [{ path: 'SKILL.md', size: 5 }, { path: 'notes.md', size: 6 }] },
+      { dir: 'sub', name: 'sub', version: 'subtree', files: [{ path: 'SKILL.md', size: 7 }, { path: 'x.md', size: 8 }] }
+    ])
+    expect(() => parseGithubTree('a/b', { message: 'Not Found' })).toThrow()
+    expect(parseGithubTree('a/b', { sha: 'x', tree: [{ path: 'README.md', type: 'blob', sha: 'r' }] })).toEqual([])
+  })
+
+  it('plugins available parse', () => {
+    const items = parsePluginsAvailable(fixture('plugins-available.json'))
+    expect(items).toHaveLength(3)
+    expect(items[0]).toMatchObject({
+      id: 'plugins:42crunch-api-security-testing@claude-plugins-official',
+      source: 'plugins',
+      kind: 'plugin',
+      name: '42crunch-api-security-testing',
+      author: 'claude-plugins-official',
+      category: 'claude-plugins-official',
+      installs: 3474,
+      ref: { pluginId: '42crunch-api-security-testing@claude-plugins-official' }
+    })
+    expect(items[0].description).toMatch(/^Automate API security/)
+    expect(items[2].installs).toBeUndefined()
+    expect(() => parsePluginsAvailable([])).toThrow()
+  })
+
+  it('plugins installed parse', () => {
+    const list = parsePluginsInstalled(fixture('plugins-list.json'))
+    expect(list[0]).toEqual({ id: 'caveman@caveman', version: '84cc3c14fa1e', scope: 'user', enabled: true })
+    expect(parsePluginsInstalled({ installed: [{ id: 'a@m', version: '1', scope: 'project', enabled: true, projectPath: '/private/var/p' }] })).toEqual([
+      { id: 'a@m', version: '1', scope: 'project', enabled: true, projectPath: '/private/var/p' }
+    ])
+    expect(() => parsePluginsInstalled({ nope: 1 })).toThrow()
+  })
+
+  it('cli result reads ok, failed, confirm and a missing CLI', () => {
+    const ok = parseCliResult('{"command":"install","outcome":"ok","plugin":"a","pluginId":"a@m","scope":"user","message":"Installed a"}\n✔ Installed a\n')
+    expect(ok).toMatchObject({ kind: 'ok', message: 'Installed a' })
+    expect(parseCliResult('{"command":"install","outcome":"failed","message":"Plugin x not found","failureCode":"not_found"}\nerror')).toEqual({
+      kind: 'failed',
+      message: 'Plugin x not found'
+    })
+    expect(parseCliResult('{"command":"install","outcome":"failed","message":"needs ok","shownCommand":{"command":"npm i -g x","sha256":"abc123"}}')).toEqual({
+      kind: 'confirm',
+      command: 'npm i -g x',
+      sha256: 'abc123',
+      message: 'needs ok'
+    })
+    expect(parseCliResult('', 'zsh:1: command not found: claude')).toEqual({ kind: 'failed', message: 'Claude Code CLI não encontrado' })
+    expect(parseCliResult('zsh: command not found: claude\n')).toEqual({ kind: 'failed', message: 'Claude Code CLI não encontrado' })
+    expect(parseCliResult('garbage', 'boom')).toEqual({ kind: 'failed', message: 'boom' })
+  })
+
+  it('techleads hash matches registry algorithm', () => {
+    const dir = path.join(FIX, 'create-adr')
+    // Files given out of order: the hash sorts by path (README.md before SKILL.md).
+    const files = ['SKILL.md', 'README.md'].map((p) => ({ path: p, bytes: new Uint8Array(fs.readFileSync(path.join(dir, p))) }))
+    const registry = parseTechLeads(fixture('techleads-registry.json')).find((i) => i.name === 'create-adr')!
+    expect(techLeadsHash(files, sha256)).toBe(registry.ref.contentHash)
+    expect(techLeadsHash(files, sha256)).toBe('47ec663c849e8c1620c6f33a7be0055acdcf838c27ab7c16f44260244b80195a')
+    const changed = [files[0], { path: 'README.md', bytes: new Uint8Array([...files[1].bytes, 10]) }]
+    expect(techLeadsHash(changed, sha256)).not.toBe(registry.ref.contentHash)
   })
 })

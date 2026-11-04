@@ -1,0 +1,85 @@
+{
+  "version": "1.0.0",
+  "categories": {
+    "creation": {
+      "name": "Skill & Agent Creation",
+      "description": "Skills for creating new skills and subagents"
+    },
+    "gtm": {
+      "name": "Go-to-Market",
+      "description": "Skills for GTM, pricing, outbound, inbound, paid, retention, and GTM operations"
+    },
+    "quality": {
+      "name": "Quality",
+      "description": "Skills for code quality, testing, and best practices"
+    }
+  },
+  "skills": [
+    {
+      "name": "accessibility",
+      "description": "Audit and improve web accessibility following WCAG 2.1 guidelines. Use when asked to \"improve accessibility\", \"a11y audit\", \"WCAG compliance\", \"screen reader su",
+      "category": "quality",
+      "path": "(quality)/web-accessibility",
+      "files": [
+        "SKILL.md",
+        "references/WCAG.md"
+      ],
+      "author": "web-quality-skills",
+      "version": "1.0",
+      "contentHash": "706129400c8c91a9264582940b36007116faffcaf27bb0780bdab87337b4f881"
+    },
+    {
+      "name": "ai-seo",
+      "description": "When the user wants to build programmatic SEO with AI, create competitor alternative pages, optimize for AI Overviews, or scale content production. Also use whe",
+      "category": "gtm",
+      "path": "(gtm)/ai-seo",
+      "files": [
+        "SKILL.md"
+      ],
+      "author": "Chad Boyda / agent-gtm-skills",
+      "version": "1.0.0",
+      "contentHash": "8ff9c7d6181c37c92fb225a8559d50ee5413c20e6a7ae240e05bb6a532d64f9b"
+    },
+    {
+      "name": "best-practices",
+      "description": "Apply modern web development best practices for security, compatibility, and code quality. Use when asked to \"apply best practices\", \"security audit\", \"moderniz",
+      "category": "quality",
+      "path": "(quality)/web-best-practices",
+      "files": [
+        "SKILL.md"
+      ],
+      "author": "web-quality-skills",
+      "version": "1.0",
+      "contentHash": "e22b6d3e9c7d29cc5f92a89a1a393aa2686aa5c0cd70b7159a7fc9a2bc779461"
+    },
+    {
+      "name": "create-adr",
+      "description": "Creates Architecture Decision Records (ADRs) to document significant architectural choices and their rationale for future team members. Use when the user says \"",
+      "category": "creation",
+      "path": "(creation)/create-adr",
+      "files": [
+        "README.md",
+        "SKILL.md"
+      ],
+      "author": "Tech Leads Club - github.com/tech-leads-club",
+      "version": "1.0.0",
+      "contentHash": "47ec663c849e8c1620c6f33a7be0055acdcf838c27ab7c16f44260244b80195a"
+    }
+  ],
+  "deprecated": [
+    {
+      "name": "react-native-skills",
+      "message": "Use react-native-expert instead",
+      "alternatives": [
+        "react-native-expert"
+      ]
+    },
+    {
+      "name": "cursor-skill-creator",
+      "message": "Use skill-architect instead",
+      "alternatives": [
+        "skill-architect"
+      ]
+    }
+  ]
+}

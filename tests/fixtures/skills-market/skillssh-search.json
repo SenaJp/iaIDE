@@ -1,0 +1,42 @@
+{
+  "query": "react",
+  "searchType": "fuzzy",
+  "skills": [
+    {
+      "id": "vercel-labs/agent-skills/vercel-react-best-practices",
+      "source": "vercel-labs/agent-skills",
+      "skillId": "vercel-react-best-practices",
+      "name": "vercel-react-best-practices",
+      "installs": 870199
+    },
+    {
+      "id": "designed-by-ai/skills/design-mobile-apps",
+      "source": "designed-by-ai/skills",
+      "skillId": "design-mobile-apps",
+      "name": "design-mobile-apps",
+      "installs": 1215670
+    },
+    {
+      "id": "heygen-com/hyperframes/hyperframes-creative",
+      "source": "heygen-com/hyperframes",
+      "skillId": "hyperframes-creative",
+      "name": "hyperframes-creative",
+      "installs": 916901
+    },
+    {
+      "id": "open.feishu.cn/lark-event",
+      "source": "open.feishu.cn",
+      "skillId": "lark-event",
+      "name": "lark-event",
+      "installs": 849557
+    },
+    {
+      "id": "inference-sh/skills/remotion-render",
+      "source": "inference-sh/skills",
+      "skillId": "remotion-render",
+      "name": "remotion-render",
+      "installs": 14
+    }
+  ],
+  "count": 5
+}

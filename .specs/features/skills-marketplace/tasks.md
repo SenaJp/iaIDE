@@ -95,8 +95,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Each parser covered with a real-shaped fixture and a malformed one
-- [ ] Gate check passes: `npm test`
+- [x] Each parser covered with a real-shaped fixture and a malformed one
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

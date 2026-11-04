@@ -1,0 +1,121 @@
+{
+  "sha": "ca45fc496a3436251f191354091d557da31c15b5",
+  "url": "https://api.github.com/repos/anthropics/skills/git/trees/ca45fc496a3436251f191354091d557da31c15b5",
+  "tree": [
+    {
+      "path": ".claude-plugin",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3b43ef818bb86902fb0b95119dc089eed1f3aec2",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/3b43ef818bb86902fb0b95119dc089eed1f3aec2"
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1969092344b3405a5459f82c1dd252d30b335a6e",
+      "size": 2213,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/1969092344b3405a5459f82c1dd252d30b335a6e"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eb54ee8b92f2d40b4b26569be0772be3c1e23156",
+      "size": 5552,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/eb54ee8b92f2d40b4b26569be0772be3c1e23156"
+    },
+    {
+      "path": "skills",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7ac5ebce1362dd8b1f825026a8e31bcea338be81",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/7ac5ebce1362dd8b1f825026a8e31bcea338be81"
+    },
+    {
+      "path": "skills/algorithmic-art",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4aef6bcad51d058ec32b1acb9da436851863e56e",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/4aef6bcad51d058ec32b1acb9da436851863e56e"
+    },
+    {
+      "path": "skills/algorithmic-art/LICENSE.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+      "size": 11345,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/4f881c52d1f72f4cfb720e339e2d35c3058d01a9"
+    },
+    {
+      "path": "skills/algorithmic-art/SKILL.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "634f6fa42e4e697fa6afd293acd7fb8246574876",
+      "size": 19769,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/634f6fa42e4e697fa6afd293acd7fb8246574876"
+    },
+    {
+      "path": "skills/algorithmic-art/templates",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "fbced8d7bac7407275a6661d11f5ac7fcd7a329e",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/fbced8d7bac7407275a6661d11f5ac7fcd7a329e"
+    },
+    {
+      "path": "skills/algorithmic-art/templates/generator_template.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e263fbde985cd4b84b28e6a8eaf07fca3fcd3557",
+      "size": 7826,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/e263fbde985cd4b84b28e6a8eaf07fca3fcd3557"
+    },
+    {
+      "path": "skills/algorithmic-art/templates/viewer.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "630cc1f62df51deac69b3246b2dfeb1e68dae024",
+      "size": 20844,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/630cc1f62df51deac69b3246b2dfeb1e68dae024"
+    },
+    {
+      "path": "skills/brand-guidelines",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1dc8bd3584b80568edae7da16382363e24ecf0f0",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/1dc8bd3584b80568edae7da16382363e24ecf0f0"
+    },
+    {
+      "path": "skills/brand-guidelines/LICENSE.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+      "size": 11345,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/4f881c52d1f72f4cfb720e339e2d35c3058d01a9"
+    },
+    {
+      "path": "skills/brand-guidelines/SKILL.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47c72c607bdb5dd81bdea5de2b5e4f3992a5fd59",
+      "size": 2235,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/47c72c607bdb5dd81bdea5de2b5e4f3992a5fd59"
+    },
+    {
+      "path": "template",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a38aa7fa73fd2835b9ce77a60274f7dc62d015a6",
+      "url": "https://api.github.com/repos/anthropics/skills/git/trees/a38aa7fa73fd2835b9ce77a60274f7dc62d015a6"
+    },
+    {
+      "path": "template/SKILL.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "50a4f9b104357d96361e257adb70454604cd15c0",
+      "size": 140,
+      "url": "https://api.github.com/repos/anthropics/skills/git/blobs/50a4f9b104357d96361e257adb70454604cd15c0"
+    }
+  ],
+  "truncated": false
+}

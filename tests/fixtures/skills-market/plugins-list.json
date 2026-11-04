@@ -1,0 +1,22 @@
+[
+  {
+    "id": "caveman@caveman",
+    "version": "84cc3c14fa1e",
+    "scope": "user",
+    "enabled": true,
+    "installPath": "/Users/joaopedrogomes/.claude/plugins/cache/caveman/caveman/84cc3c14fa1e",
+    "installedAt": "2026-04-20T21:22:53.830Z",
+    "lastUpdated": "2026-04-20T21:22:53.830Z",
+    "projectEnabled": false
+  },
+  {
+    "id": "frontend-design@claude-plugins-official",
+    "version": "ea10b213686c",
+    "scope": "user",
+    "enabled": true,
+    "installPath": "/Users/joaopedrogomes/.claude/plugins/cache/claude-plugins-official/frontend-design/ea10b213686c",
+    "installedAt": "2026-07-22T23:19:55.321Z",
+    "lastUpdated": "2026-10-16T17:49:42.757Z",
+    "projectEnabled": false
+  }
+]
