@@ -167,8 +167,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] `tests/skill-installer.test.ts` covers every installer check below with fake `download`/`trash`
-- [ ] Gate check passes: `npm test`
+- [x] `tests/skill-installer.test.ts` covers every installer check below with fake `download`/`trash`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
