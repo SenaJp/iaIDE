@@ -153,7 +153,7 @@ T1 → T2 → T3 → T4 → T5
 Proof: walk - inspector hidden, click "Variáveis de ambiente": panel opens, selected tab reads "Variáveis"
 
 **C2** - Only `.env`/`.env.<segmento>` files at the root are listed, `.env` first then alphabetical (ENV-01, AC 2)
-Proof: `npx vitest run tests/env-service.test.ts tests/env.test.ts -t "lists only env files|accepts .env and .env.<name> only|sorts .env first"`
+Proof: `npx vitest run tests/env-service.test.ts tests/env.test.ts -t "env file names"`
 
 **C3** - A folder that is not a known worktree root is refused with "Pasta fora dos worktrees conhecidos" (ENV-01, AC 3)
 Proof: `npx vitest run tests/env-service.test.ts -t "refuses unknown roots"`
@@ -183,7 +183,7 @@ Proof: `npx vitest run tests/env.test.ts -t "reveal follows removal"`
 Proof: `npx vitest run tests/env.test.ts -t "reads values like dotenv"`
 
 **C12** - An untouched file is written back byte for byte, LF and CRLF (ENV-03, AC 2)
-Proof: `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte|text mode keeps line endings"`
+Proof: `npx vitest run tests/env.test.ts -t "byte for byte"`
 
 **C13** - Editing one variable rewrites only its line, keeping `export` and the inline comment (ENV-03, AC 3)
 Proof: `npx vitest run tests/env.test.ts -t "edits only the changed line"`

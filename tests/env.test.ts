@@ -107,7 +107,7 @@ describe('env parsing and writing', () => {
     expect(serializeEnv(removeLine(parseEnv('A=1\nB=2'), 1))).toBe('A=1')
   })
 
-  it('text mode keeps line endings', () => {
+  it('text mode keeps line endings byte for byte', () => {
     const crlf = 'A=1\r\n# c\r\nB=2\r\n'
     // A textarea hands back the same text with LF only.
     expect(restoreEol(crlf.replace(/\r\n/g, '\n'), crlf)).toBe(crlf)

@@ -30,7 +30,7 @@ const service = (tracked: string[] | Error = []): EnvFiles =>
   })
 
 describe('EnvFiles', () => {
-  it('lists only env files', async () => {
+  it('lists only env file names at the root', async () => {
     fs.writeFileSync(path.join(main, '.env.local'), 'A=1')
     fs.writeFileSync(path.join(main, '.env'), 'B=2')
     fs.writeFileSync(path.join(main, '.envrc'), 'x')
