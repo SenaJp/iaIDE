@@ -148,11 +148,11 @@ Quem passa horas no IAide ouve som de fundo para manter o foco, e hoje precisa d
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| MUSIC-01 | P1: Tocar uma estação | Tasks | Pending |
-| MUSIC-02 | P1: Ruído marrom offline | Tasks | Pending |
-| MUSIC-03 | P1: Volume, preferência e visibilidade | Tasks | Pending |
-| MUSIC-04 | P1: Falha de conexão | Tasks | Pending |
-| MUSIC-05 | P1: Mídia só de origens conhecidas | Tasks | Pending |
+| MUSIC-01 | P1: Tocar uma estação | Tasks | Verified |
+| MUSIC-02 | P1: Ruído marrom offline | Tasks | Verified |
+| MUSIC-03 | P1: Volume, preferência e visibilidade | Tasks | Verified |
+| MUSIC-04 | P1: Falha de conexão | Tasks | Verified |
+| MUSIC-05 | P1: Mídia só de origens conhecidas | Tasks | Verified |
 
 **Coverage:** 5 total, 5 mapped to tasks, 0 unmapped
 

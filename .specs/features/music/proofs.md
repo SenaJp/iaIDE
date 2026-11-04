@@ -1,8 +1,8 @@
 # music proofs
 
-**HEAD**: 9b972ab
+**HEAD**: b48c8b7
 **Tree**: clean
-**Result**: 31 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 32 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@
 | C9 | `walk - tocar "Box Lofi", abrir Preferências, Visão geral e uma worktree: o som segue e o widget mostra "Tocand` | - | - | pass (Walked) |
 | C10 | `walk - widget e lista mostram só ícones, nomes, status e volume; nenhum <video> ou <img> no DOM do widget` | - | - | pass (Walked) |
 | C11 | `npx vitest run tests/music.test.ts -t "brown noise needs no network"` | 1 | 1 | pass |
+| C30 | `walk - sessão com proxy para 127.0.0.1:9 (sem rede): Groove Salad "Sem conexão"; escolher "Ruído marrom": "Toc` | - | - | pass (Walked) |
 | C12 | `npx vitest run tests/music.test.ts -t "brown noise stays in range"` | 1 | 1 | pass |
 | C13 | `npx vitest run tests/music.test.ts -t "brown noise is low frequency"` | 1 | 1 | pass |
 | C14 | `npx vitest run tests/music.test.ts -t "brown noise loops without a click"` | 1 | 1 | pass |
@@ -37,3 +38,11 @@
 | C29 | `walk - tocando "Ruído marrom", escolher "Box Lofi": só o lofi soa, o ruído para` | - | - | pass (Walked) |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C3 view shows the saved station instead of the one selected | `src/shared/music.ts:110` | yes |
+| C28 reselecting the station while it loads restarts it | `src/shared/music.ts:78` | yes |
+| C6/C8 pause while idle turns idle into Pausado | `src/shared/music.ts:80` | yes |

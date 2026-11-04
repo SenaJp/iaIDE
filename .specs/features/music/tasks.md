@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-a-possibilidade-de-shiny-cookie.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-04 - user: "User has approved your plan." (plan-mode approval; the plan lists these steps, one per section)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -252,5 +252,5 @@ Proof: walk - tocando "Ruído marrom", escolher "Box Lofi": só o lofi soa, o ru
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** Verifier at `9b972ab` (diff `3556dbb..9b972ab`)
+**Dispatched:** Verifier at `88d51b1` (diff `3556dbb..88d51b1`, code = `9b972ab`) - returned FAIL, 5 findings; all closed (603be0a, b48c8b7), round 2 = `check_proofs.py --mutations`: 3 killed
 **Walked:** 2026-11-04, built app (`npm run build`) launched with `IAIDE_USER_DATA=<scratch profile>` and an `IAIDE_DRIVER` script clicking the widget's aria-labelled controls; it patches `HTMLMediaElement.play` and `AudioBufferSourceNode.start/stop` to read the live `<audio>` and noise source, and measures `currentTime` over 1.5 s to prove sound is flowing. Run A (fresh profile): idle "Box Lofi · Lofi" → list › Box Lofi → "Tocando", stream `currentTime` +1.5 s; no `<video>`/`<img>`/`<audio>` in the DOM (C10). Preferências then Visão geral → still "Tocando", +1.5 s (C9). Slider to 0.2 → element volume 0.2 at once, prefs `music.volume` 0.2 after the rest (C19). Pausar → "Pausado", `src` dropped, paused. Tocar → "Tocando". Ruído marrom while lofi plays → "Tocando", AudioContext running, `<audio>` paused (C29). Drone Zone while noise plays → noise `stop()` called once, stream playing (C29). Drone Zone again → stays "Tocando", same stream. Session proxy to `127.0.0.1:9` (offline) → Groove Salad "Sem conexão" in red. Ruído marrom offline → "Tocando", context time advancing (MUSIC-02). Proxy direct → Groove Salad "Tocando". Run B (same profile, relaunched): "Drone Zone · Música", parado, slider 0.2, no audio element created (C20); Tocar → "Tocando"; Preferências › Música › uncheck "Mostrar o player na barra lateral" → widget gone, stream paused with no `src` (C22); re-check → "Drone Zone · Pausado". Walk found the volume row scrolled out of view under the 11-station list - fixed before the T5 commit by keeping it outside the scroll area.
