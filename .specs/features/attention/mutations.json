@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "at: keep?.at ?? Date.now()",
+    "new": "at: Date.now()",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"idle_prompt keeps the previous state\"",
+    "label": "C5 an idle_prompt reminder refreshes the time, so a Stop the user already saw turns unread again"
+  },
+  {
+    "file": "src/main/index.ts",
+    "old": "ev.event === 'Notification' && ev.notificationType !== 'idle_prompt' ? 'attention'",
+    "new": "ev.event === 'Notification' ? 'attention'",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"idle_prompt keeps the previous state\"",
+    "label": "C5 the idle_prompt reminder fires a desktop notification, bounce, toast, center item and sound (event-kind gate inline in main/index.ts)"
+  },
+  {
+    "file": "src/renderer/src/features/notifications/useAttention.ts",
+    "old": "  }, [viewing, viewedAt])",
+    "new": "  }, [viewing])",
+    "proof": "npx vitest run tests/attention.test.ts -t \"seen after stop clears unread\"",
+    "label": "C3 a Stop on the chat the user is looking at turns it unread (seen is not re-marked on the viewed chat's live events, useAttention.ts)"
+  }
+]
