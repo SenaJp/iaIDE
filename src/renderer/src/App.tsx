@@ -3,6 +3,7 @@ import { Group, Panel, Separator } from 'react-resizable-panels'
 import { themeById } from '@shared/themes'
 import { Empty } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
+import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Overview } from './features/overview/Overview'
 import { PreferencesView } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
@@ -64,6 +65,7 @@ export function App(): ReactNode {
   } else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
   else if (view.kind === 'preferences') main = <PreferencesView />
+  else if (view.kind === 'marketplace') main = <MarketplaceView projectId={view.projectId} />
   else main = <Overview />
 
   return (

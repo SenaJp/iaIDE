@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
@@ -57,6 +57,9 @@ export function Sidebar(): ReactNode {
       <nav className="px-2 pb-2">
         <NavItem active={view.kind === 'overview'} onClick={() => setView({ kind: 'overview' })} icon={<LayoutDashboard size={14} />}>
           Visão geral
+        </NavItem>
+        <NavItem active={view.kind === 'marketplace'} onClick={() => setView({ kind: 'marketplace' })} icon={<Store size={14} />}>
+          Marketplace
         </NavItem>
       </nav>
 
