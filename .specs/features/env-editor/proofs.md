@@ -1,8 +1,8 @@
 # env-editor proofs
 
-**HEAD**: 7d0c348
+**HEAD**: b8865a6
 **Tree**: clean
-**Result**: 36 pass, 0 fail; mutations 0 killed, 3 not
+**Result**: 38 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@
 | C9 | `npx vitest run tests/env.test.ts -t "new row starts revealed"` | 1 | 1 | pass |
 | C10 | `npx vitest run tests/env.test.ts -t "reveal follows removal"` | 1 | 1 | pass |
 | C11 | `npx vitest run tests/env.test.ts -t "reads values like dotenv"` | 1 | 1 | pass |
-| C12 | `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte"` | 1 | 1 | pass |
+| C12 | `npx vitest run tests/env.test.ts -t "untouched file round-trips byte for byte|text mode keeps line endings"` | 2 | 2 | pass |
 | C13 | `npx vitest run tests/env.test.ts -t "edits only the changed line"` | 1 | 1 | pass |
 | C14 | `npx vitest run tests/env.test.ts -t "quotes unsafe values so they read back unchanged"` | 1 | 1 | pass |
 | C15 | `npx vitest run tests/env.test.ts -t "adds before the trailing newline"` | 1 | 1 | pass |
@@ -39,6 +39,8 @@
 | C31 | `npx vitest run tests/env-service.test.ts -t "copy never overwrites"` | 1 | 1 | pass |
 | C32 | `npx vitest run tests/env-service.test.ts -t "main worktree gets no copy offer"` | 1 | 1 | pass |
 | C33 | `walk - open the committed .env.example: the warning text is on screen; .env (ignored) shows none` | - | - | pass (Walked) |
+| C35 | `walk - "Adicionar variável": the new row shows an editable value field, the others stay masked` | - | - | pass (Walked) |
+| C36 | `walk - reveal row 3, remove row 1: the row formerly 3 is still revealed, the rest masked` | - | - | pass (Walked) |
 | C34 | `npx vitest run tests/env-service.test.ts -t "unreadable folder or failing git degrade"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
@@ -47,6 +49,6 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| C11 inline comment starts at any # instead of only after whitespace | `src/shared/env.ts:71` | no |
-| C14 value with # written bare instead of quoted | `src/shared/env.ts:92` | no |
-| C21 write limit counts UTF-16 chars instead of bytes | `src/main/services/envFiles.ts:67` | no |
+| C11 inline comment starts at any # instead of only after whitespace | `src/shared/env.ts:83` | yes |
+| C14 value with # written bare instead of quoted | `src/shared/env.ts:105` | yes |
+| C21 write limit counts UTF-16 chars instead of bytes | `src/main/services/envFiles.ts:67` | yes |
