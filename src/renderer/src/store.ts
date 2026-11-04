@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
@@ -24,6 +25,14 @@ interface State {
   activePty: Record<string, string | null>
   exited: Record<string, number>
   live: Record<string, LiveStatus>
+  /** Last time each chat was viewed (active tab of the open worktree, window focused), per session. */
+  seen: Record<string, number>
+  /** Notification center, newest first. */
+  inbox: AttentionItem[]
+  /** Toasts on screen, oldest first. */
+  toasts: AttentionItem[]
+  /** Imported sound files (userData/sounds). */
+  soundFiles: string[]
   prefs: Preferences
 
   setProjects: (p: Project[]) => void
@@ -39,6 +48,14 @@ interface State {
   markExited: (ptyId: string, code: number) => void
   setActivePty: (wt: string, ptyId: string | null) => void
   setLive: (s: LiveStatus) => void
+  markSeen: (sessionId: string) => void
+  /** Deliver an attention event to the in-app channels its route picked. */
+  pushAttention: (item: AttentionItem, route: Pick<AttentionRoute, 'toast' | 'center'>) => void
+  readInbox: (sessionId: string) => void
+  markAllRead: () => void
+  clearInbox: () => void
+  dismissToast: (id: string) => void
+  setSoundFiles: (files: string[]) => void
   setPrefs: (p: Preferences) => void
 }
 
@@ -53,6 +70,10 @@ export const useStore = create<State>((set) => ({
   activePty: {},
   exited: {},
   live: {},
+  seen: {},
+  inbox: [],
+  toasts: [],
+  soundFiles: [],
   prefs: DEFAULT_PREFERENCES,
 
   setProjects: (projects) => set({ projects }),
@@ -86,6 +107,15 @@ export const useStore = create<State>((set) => ({
   markExited: (ptyId, code) => set((s) => ({ exited: { ...s.exited, [ptyId]: code } })),
   setActivePty: (wt, ptyId) => set((s) => ({ activePty: { ...s.activePty, [wt]: ptyId } })),
   setLive: (st) => set((s) => ({ live: { ...s.live, [st.sessionId]: st } })),
+  markSeen: (sessionId) => set((s) => ({ seen: { ...s.seen, [sessionId]: Date.now() } })),
+  pushAttention: (item, route) =>
+    set((s) => ({ inbox: route.center ? pushInbox(s.inbox, item) : s.inbox, toasts: route.toast ? pushToast(s.toasts, item) : s.toasts })),
+  // Skip the write when nothing changes: it runs on every view/live change of the viewed chat.
+  readInbox: (sessionId) => set((s) => (s.inbox.some((x) => x.sessionId === sessionId && !x.read) ? { inbox: readInbox(s.inbox, sessionId) } : {})),
+  markAllRead: () => set((s) => ({ inbox: markAllRead(s.inbox) })),
+  clearInbox: () => set({ inbox: [] }),
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
+  setSoundFiles: (soundFiles) => set({ soundFiles }),
   setPrefs: (prefs) => set({ prefs })
 }))
 

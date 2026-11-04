@@ -172,7 +172,7 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
@@ -424,5 +424,5 @@ Proof: `npx vitest run tests/attention.test.ts -t "in-app channels ignore deskto
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** batch worker 1 (Phase 1, T1-T6) from `HEAD` after `docs(attention): spec and tasks`
+**Dispatched:** batch worker 1 (Phase 1, T1-T6) from `d9e4ce1` - returned, T1-T6 at `c8ea1cf`; batch worker 2 (Phase 2, T7-T13) from `c8ea1cf`
 **Walked:** pending
