@@ -513,6 +513,9 @@ Proof: `npx vitest run tests/skills-service.test.ts -t "techleads skill without 
 **C71** - A symlinked `.claude`, skills dir or skill folder refuses install, replace and remove with "Link simbólico no caminho da skill" (SKM-09, AC 5)
 Proof: `npx vitest run tests/skill-installer.test.ts -t "refuses symlinked skills dirs and skill folders"`
 
+**C72** - A `.iaide-source.json` whose `repo` is not `owner/repo` is ignored and its version check makes no request (SKM-09, AC 6)
+Proof: `npx vitest run tests/skills-service.test.ts -t "update check skips a repo that is not owner/repo"`
+
 ---
 
 ## Handoff

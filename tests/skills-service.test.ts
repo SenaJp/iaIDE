@@ -235,3 +235,39 @@ describe('SkillsService install', () => {
     expect(fs.existsSync(path.join(home, 'skills'))).toBe(false)
   })
 })
+
+describe('SkillsService updates', () => {
+  it('update check skips a repo that is not owner/repo', async () => {
+    const bad = ['../../user/keys?x=', 'o/r/../../x', 'o', '', 'o/r?a=b']
+    const fetched: { url: string; headers: Record<string, string> }[] = []
+    const catalog = new MarketCatalog({
+      fetch: async (url, init) => {
+        fetched.push({ url, headers: init?.headers ?? {} })
+        return { ok: true, status: 200, text: async () => '{"sha":"c"}' }
+      },
+      cache: { get: () => undefined, set: () => undefined },
+      now: () => 0,
+      token: async () => 'gho_secret'
+    })
+    for (const repo of bad) {
+      for (const source of ['github', 'skillssh'] as const) {
+        const meta = { source, itemId: `github:${repo}:skills/x`, repo, path: 'skills/x', version: 'v1', installedAt: '2026-11-04T00:00:00.000Z' }
+        expect(await catalog.remoteVersion(meta)).toBeNull()
+      }
+    }
+    expect(fetched).toEqual([])
+
+    // The same file on disk is not read as source meta, so the Skills tab checks nothing for it.
+    const svc = service()
+    for (const [i, repo] of bad.entries()) {
+      write(path.join(wt, '.claude', 'skills', `s${i}`, 'SKILL.md'), 'x')
+      write(
+        path.join(wt, '.claude', 'skills', `s${i}`, '.iaide-source.json'),
+        JSON.stringify({ source: 'github', itemId: 'github:o/r:x', repo, path: 'x', version: 'v1', installedAt: '2026-11-04T00:00:00.000Z' })
+      )
+    }
+    expect(await svc.updates(wt)).toEqual([])
+    await expect(svc.update(wt, 'project', 's0')).rejects.toThrow('Skill sem .iaide-source.json')
+    expect(downloads).toEqual([])
+  })
+})

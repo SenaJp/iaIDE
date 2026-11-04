@@ -7,6 +7,7 @@ import {
   SKILL_SOURCE_FILE,
   SKM_ERR,
   checkLimits,
+  isRepoSlug,
   isSafeRelPath,
   isSkillName,
   techLeadsHash,
@@ -208,7 +209,8 @@ export class SkillInstaller {
       const m = JSON.parse(fs.readFileSync(path.join(this.skillDir(skillsDir, name), SKILL_SOURCE_FILE), 'utf8'))
       const ok =
         ['techleads', 'skillssh', 'github'].includes(m?.source) &&
-        ['itemId', 'repo', 'path', 'version', 'installedAt'].every((k) => typeof m[k] === 'string')
+        ['itemId', 'repo', 'path', 'version', 'installedAt'].every((k) => typeof m[k] === 'string') &&
+        isRepoSlug(m.repo)
       return ok ? { source: m.source, itemId: m.itemId, repo: m.repo, path: m.path, version: m.version, installedAt: m.installedAt } : null
     } catch {
       return null

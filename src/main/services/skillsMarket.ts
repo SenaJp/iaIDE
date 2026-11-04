@@ -249,6 +249,8 @@ export class MarketCatalog {
   /** Current remote version of an installed skill; null when it has no source meta or the check fails. */
   async remoteVersion(meta: SkillSourceMeta | null): Promise<string | null> {
     if (!meta) return null
+    // `.iaide-source.json` can come from a cloned repo: only an `owner/repo` reaches the GitHub API (and the gh token).
+    if (!isRepoSlug(meta.repo)) return null
     try {
       if (meta.source === 'techleads') return (await this.techleads(false)).find((i) => i.id === meta.itemId)?.ref.contentHash || null
       return (await this.githubRepo(meta.repo, false)).find((i) => i.ref.path === meta.path)?.ref.version || null

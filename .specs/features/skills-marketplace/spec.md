@@ -195,6 +195,7 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 3. WHEN o renderer pede a instalação de um item THEN o sistema SHALL instalar o item com o mesmo `id` do catálogo do próprio main, ignorando o `ref`, o nome e a fonte enviados pelo renderer.
 4. IF a skill do Tech Leads não tem `contentHash` no registry (ausente ou vazio) THEN o sistema SHALL recusar a instalação com "Conteúdo não confere com o registry".
 5. IF `.claude`, `.claude/skills`, `<claudeHome>/skills` ou a pasta da skill é um link simbólico, ou o caminho real do diretório de skills difere de `realpath(<repo ou worktree>)/.claude/skills` e de `realpath(<claudeHome>)/skills` THEN o sistema SHALL recusar instalar, reinstalar, atualizar e remover com "Link simbólico no caminho da skill", sem tocar nada fora do destino.
+6. IF o `repo` gravado em `.iaide-source.json` não segue `owner/repo` THEN o sistema SHALL tratar a skill como sem `.iaide-source.json` e SHALL não fazer nenhuma chamada de rede para verificar sua versão.
 
 ---
 
