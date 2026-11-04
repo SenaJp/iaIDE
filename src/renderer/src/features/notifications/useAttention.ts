@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react'
+import { type AttentionItem, badgeCount, pendingSummary, routeAttention, viewedSession } from '@shared/attention'
+import { api, call } from '../../lib/api'
+import { playSound } from '../../lib/sound'
+import { useStore } from '../../store'
+import { openChat } from '../sessions/sessionMenu'
+
+/** Go to the chat an attention item came from: its tab, or a resumed one when no tab is open. */
+export function openAttentionChat(sessionId: string, cwd: string): void {
+  const t = useStore.getState().terminals.find((x) => x.sessionId === sessionId)
+  openChat({ sessionId, cwd: t?.cwd ?? cwd, ptyId: t?.ptyId ?? null, indexed: true, pinned: false })
+}
+
+export function refreshSoundFiles(): Promise<void> {
+  return call('sounds:list').then((f) => useStore.getState().setSoundFiles(f))
+}
+
+/** The window's attention controller: routes main's events, tracks the chat on screen, keeps the Dock count. Mount once. */
+export function useAttention(): void {
+  const [focused, setFocused] = useState(() => document.hasFocus())
+  const viewing = useStore((s) => viewedSession(s.view, s.activePty, s.terminals, focused))
+  const live = useStore((s) => s.live)
+  const seen = useStore((s) => s.seen)
+  const dockBadge = useStore((s) => s.prefs.notifications.dockBadge)
+
+  useEffect(() => {
+    void refreshSoundFiles()
+    const onFocus = (): void => setFocused(true)
+    const onBlur = (): void => setFocused(false)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('blur', onBlur)
+    const offEvent = api.on('attention:event', (item: AttentionItem) => {
+      const s = useStore.getState()
+      const n = s.prefs.notifications
+      const r = routeAttention(item.kind, n, { focused: document.hasFocus(), viewing: viewedSession(s.view, s.activePty, s.terminals, document.hasFocus()) === item.sessionId })
+      s.pushAttention(item, r)
+      if (r.appSound) playSound(n.sounds[item.kind], item.kind, n.sounds.volume, s.soundFiles)
+    })
+    const offOpen = api.on('attention:open', ({ sessionId, cwd }) => openAttentionChat(sessionId, cwd))
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('blur', onBlur)
+      offEvent()
+      offOpen()
+    }
+  }, [])
+
+  // The chat on screen is seen; re-run on its live events, so a Stop while looking at it never turns unread.
+  const viewedAt = viewing ? live[viewing]?.at : undefined
+  useEffect(() => {
+    if (!viewing) return
+    useStore.getState().markSeen(viewing)
+    useStore.getState().readInbox(viewing)
+  }, [viewing, viewedAt])
+
+  useEffect(() => {
+    void call('attention:viewing', viewing)
+  }, [viewing])
+
+  const count = badgeCount(pendingSummary(live, seen), dockBadge)
+  useEffect(() => {
+    void call('attention:badge', count)
+  }, [count])
+}

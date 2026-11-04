@@ -58,6 +58,22 @@ export function pendingOf(status: LiveStatus | undefined, seenAt: number | undef
 
 const inside = (cwd: string, paths: string[]): boolean => paths.some((p) => cwd === p || cwd.startsWith(p + '/'))
 
+/**
+ * Session of the chat on screen: the active tab (or, with none picked, the last one, as the tab bar shows)
+ * of the worktree being viewed, only while the window has focus.
+ */
+export function viewedSession(
+  view: { kind: string; path?: string },
+  activePty: Record<string, string | null>,
+  terminals: { ptyId: string; cwd: string; sessionId: string | null }[],
+  focused: boolean
+): string | null {
+  if (!focused || view.kind !== 'worktree' || !view.path) return null
+  const tabs = terminals.filter((t) => t.cwd === view.path)
+  const tab = tabs.find((t) => t.ptyId === activePty[view.path!]) ?? tabs[tabs.length - 1]
+  return tab?.sessionId ?? null
+}
+
 /** Pending counts over every live session, or only those inside `paths` (worktree roots). */
 export function pendingSummary(live: Record<string, LiveStatus>, seen: Record<string, number>, paths?: string[]): { waiting: number; unread: number } {
   const sum = { waiting: 0, unread: 0 }

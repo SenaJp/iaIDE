@@ -13,6 +13,7 @@ import {
   sortChats,
   toastMs,
   unreadCount,
+  viewedSession,
   type AttentionItem,
   type AttentionPrefs,
   type Pending
@@ -113,6 +114,27 @@ describe('pending state', () => {
     expect(pendingSummary(live, {}, ['/repo', '/wt/feature'])).toEqual({ waiting: 1, unread: 2 })
     expect(pendingSummary(live, {}, ['/repo-other'])).toEqual({ waiting: 1, unread: 0 })
     expect(pendingSummary(live, {}, [])).toEqual({ waiting: 0, unread: 0 })
+  })
+})
+
+describe('viewed chat', () => {
+  const tabs = [
+    { ptyId: 'p1', cwd: '/repo', sessionId: 's1' },
+    { ptyId: 'p2', cwd: '/repo', sessionId: 's2' },
+    { ptyId: 'p3', cwd: '/other', sessionId: 's3' },
+    { ptyId: 'p4', cwd: '/shell', sessionId: null }
+  ]
+  const wt = (path: string) => ({ kind: 'worktree', path })
+
+  it('viewed chat is the active tab of the open worktree while focused', () => {
+    expect(viewedSession(wt('/repo'), { '/repo': 'p1' }, tabs, true)).toBe('s1')
+    expect(viewedSession(wt('/repo'), { '/repo': 'p2' }, tabs, true)).toBe('s2')
+    // No tab picked: the tab bar shows the last one.
+    expect(viewedSession(wt('/repo'), {}, tabs, true)).toBe('s2')
+    expect(viewedSession(wt('/repo'), { '/repo': 'p1' }, tabs, false)).toBeNull()
+    expect(viewedSession({ kind: 'overview' }, { '/repo': 'p1' }, tabs, true)).toBeNull()
+    expect(viewedSession(wt('/shell'), { '/shell': 'p4' }, tabs, true)).toBeNull()
+    expect(viewedSession(wt('/empty'), {}, tabs, true)).toBeNull()
   })
 })
 

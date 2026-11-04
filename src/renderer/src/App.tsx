@@ -4,6 +4,7 @@ import { themeById } from '@shared/themes'
 import { Empty } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
+import { useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
 import { PreferencesView } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
@@ -19,6 +20,7 @@ import { findWorktree, useStore } from './store'
 export function App(): ReactNode {
   const view = useStore((s) => s.view)
   const worktrees = useStore((s) => s.worktrees)
+  useAttention()
 
   useEffect(() => {
     const s = useStore.getState()
