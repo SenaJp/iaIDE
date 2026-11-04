@@ -7,6 +7,7 @@ import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { liveForPath, useStore } from '../../store'
 import { ChatList } from './ChatList'
+import { MusicWidget } from '../music/MusicWidget'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
@@ -83,6 +84,7 @@ export function Sidebar(): ReactNode {
 
       <div className="border-t border-line px-2 py-2">
         <PomodoroWidget />
+        <MusicWidget />
         <NavItem active={view.kind === 'preferences'} onClick={() => setView({ kind: 'preferences' })} icon={<UserCog size={14} />}>
           Preferências
         </NavItem>

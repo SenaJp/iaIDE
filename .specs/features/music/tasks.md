@@ -124,13 +124,13 @@ T1 → T2 → T3 → T4 → T5 → T6
 **What**: `MusicWidget` (station, status, play/pause, popover with grouped stations and volume), mounted under `PomodoroWidget` in the sidebar footer.
 **Where**: `src/renderer/src/features/music/MusicWidget.tsx`
 **Depends on**: T4
-**Reuses**: `IconButton`, `savePrefs`, `leadingThrottle`, outside-click popover from `ProjectColor`
+**Reuses**: `IconButton`, `savePrefs`, outside-click popover from `ProjectColor` (volume saves after a 300 ms rest instead of `leadingThrottle`: a leading save would drag the live volume back mid-drag)
 **Requirement**: MUSIC-01, MUSIC-03, MUSIC-04
 
 **Done when**:
 
-- [ ] Walk: pick a station, pause, play, volume
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Walk: pick a station, pause, play, volume
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
