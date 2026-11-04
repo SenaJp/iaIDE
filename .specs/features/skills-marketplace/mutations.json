@@ -1,0 +1,23 @@
+[
+  {
+    "label": "skills:* handlers accept any root path (knownRoot check dropped)",
+    "file": "src/main/index.ts",
+    "old": "if (typeof root !== 'string' || worktrees.locate(root)?.path !== root) throw new Error('Worktree desconhecida')",
+    "new": "if (typeof root !== 'string') throw new Error('Worktree desconhecida')",
+    "proof": "npx vitest run tests/skill-installer.test.ts -t \"remove refuses outside skills\""
+  },
+  {
+    "label": "Tech Leads resolve drops the registry contentHash (hash check skipped)",
+    "file": "src/main/services/skillsMarket.ts",
+    "old": "...(item.ref.contentHash ? { contentHash: item.ref.contentHash } : {})",
+    "new": "...({})",
+    "proof": "npx vitest run tests/skills-market-service.test.ts -t \"lists the registry and resolves files with encoded paths and the registry hash\""
+  },
+  {
+    "label": "market:install replaces an installed skill without asking (Reinstalar confirm dropped)",
+    "file": "src/main/index.ts",
+    "old": "if (exists && !(await confirmBox(SKM_MSG.replaceConfirm(item.name, dest), '', 'Substituir'))) return null",
+    "new": "if (false) return null",
+    "proof": "npx vitest run tests/skill-installer.test.ts -t \"existing folder untouched without replace\""
+  }
+]
