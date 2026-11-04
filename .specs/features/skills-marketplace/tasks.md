@@ -23,7 +23,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 | Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
 | ---------- | ------------------ | -------------------- | ---------------- | ----------- |
 | Shared domain logic (`src/shared/skillsMarket.ts`, `src/shared/preferences.ts`) | unit | All branches; 1:1 to spec ACs; every listed edge case | `tests/skills-market.test.ts` | `npx vitest run` |
-| Main services (`src/main/services/{skillInstaller,skillsMarket,pluginCli,claudeConfig}.ts`) | unit (temp dir + injected fetch/run/trash fakes) | Happy + every edge case + error path; no real network or CLI | `tests/<service>.test.ts` | `npx vitest run` |
+| Main services (`src/main/services/{skillInstaller,skillsMarket,pluginCli,claudeConfig,skillsService}.ts`) | unit (temp dir + injected fetch/run/trash fakes) | Happy + every edge case + error path; no real network or CLI | `tests/<service>.test.ts` | `npx vitest run` |
 | IPC contract (`src/shared/types.ts`) | none | build gate only | - | `npm run typecheck` |
 | IPC wiring (`src/main/index.ts`) and React (`src/renderer/src/**`) | none | build gate + walk (no DOM test setup in repo) | - | `npm run typecheck` |
 
@@ -497,6 +497,18 @@ Proof: `npx vitest run tests/claude-config.test.ts -t "lists global project and 
 
 **C66** - `enabledPlugins` merge per plugin across user, project and local settings; an empty project map hides nothing (SKM-03, AC 11)
 Proof: `npx vitest run tests/claude-config.test.ts -t "enabledPlugins merge per plugin"`
+
+**C67** - `skills:*` accept only a registered worktree's path, refuse any other with "Worktree desconhecida" before touching the disk, and derive every dir from that record (SKM-09, AC 1)
+Proof: `npx vitest run tests/skills-service.test.ts -t "unknown worktree refused before any fs work"`
+
+**C68** - Cancelling "Substituir … ?" downloads nothing and leaves the folder byte-identical (SKM-09, AC 2)
+Proof: `npx vitest run tests/skills-service.test.ts -t "cancelled replace leaves the folder and downloads nothing"`
+
+**C69** - Install takes the item with the same id from main's catalog, ignoring the renderer's ref, name and source (SKM-09, AC 3)
+Proof: `npx vitest run tests/skills-service.test.ts -t "install takes the item from main's catalog by id"`
+
+**C70** - A Tech Leads skill with no registry `contentHash` is refused with "Conteúdo não confere com o registry" (SKM-09, AC 4)
+Proof: `npx vitest run tests/skills-service.test.ts -t "techleads skill without contentHash is refused"`
 
 ---
 

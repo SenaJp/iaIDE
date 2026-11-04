@@ -182,6 +182,21 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 
 ---
 
+### P1: Edge Cases do Verifier
+
+**User Story**: Como usuário, quero que o iaIDE só grave, troque e remova skills onde eu pedi, com o conteúdo que a fonte publica, mesmo quando o renderer, o disco ou a rede se comportam mal.
+
+**Why P1**: Achados do Verifier (`verification.md`) sobre segurança e integridade da instalação.
+
+**Acceptance Criteria**:
+
+1. The system SHALL aceitar nos canais `skills:*` só um caminho igual ao `path` de um worktree registrado (o `path` é o id do worktree), SHALL recusar qualquer outro com "Worktree desconhecida" antes de ler ou gravar no disco, e SHALL derivar em main todo diretório a gravar ou remover a partir desse registro: `<worktree>/.claude/skills` ou `<claudeHome>/skills`.
+2. WHEN o usuário cancela a confirmação "Substituir <nome> em <destino>? A versão atual vai para a Lixeira." THEN o sistema SHALL não baixar nenhum arquivo e a pasta existente SHALL ficar byte a byte igual.
+3. WHEN o renderer pede a instalação de um item THEN o sistema SHALL instalar o item com o mesmo `id` do catálogo do próprio main, ignorando o `ref`, o nome e a fonte enviados pelo renderer.
+4. IF a skill do Tech Leads não tem `contentHash` no registry (ausente ou vazio) THEN o sistema SHALL recusar a instalação com "Conteúdo não confere com o registry".
+
+---
+
 ## Edge Cases
 
 - IF uma fonte falha (rede, HTTP ≠ 200, JSON inválido) THEN o sistema SHALL mostrar "Não foi possível carregar <fonte>: <motivo>" com "Tentar de novo" naquela aba, e as outras abas SHALL seguir funcionando.
@@ -214,8 +229,9 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 | SKM-06 | P2: Reinstalar skill já instalada | Tasks | Pending |
 | SKM-07 | P3: Gerenciar repos GitHub | Tasks | Pending |
 | SKM-08 | Edge Cases: validação, segurança e falhas | Tasks | Pending |
+| SKM-09 | P1: Edge Cases do Verifier | Execute | Done |
 
-**Coverage:** 8 total, 0 mapped to tasks, 8 unmapped ⚠️ (tasks pending)
+**Coverage:** 9 total, 0 mapped to tasks, 9 unmapped ⚠️ (tasks pending)
 
 ---
 

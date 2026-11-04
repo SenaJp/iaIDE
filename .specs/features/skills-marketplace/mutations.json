@@ -1,10 +1,10 @@
 [
   {
     "label": "skills:* handlers accept any root path (knownRoot check dropped)",
-    "file": "src/main/index.ts",
-    "old": "if (typeof root !== 'string' || worktrees.locate(root)?.path !== root) throw new Error('Worktree desconhecida')",
-    "new": "if (typeof root !== 'string') throw new Error('Worktree desconhecida')",
-    "proof": "npx vitest run tests/skill-installer.test.ts -t \"remove refuses outside skills\""
+    "file": "src/main/services/skillsService.ts",
+    "old": "if (typeof root !== 'string' || this.deps.worktree(root)?.path !== root) throw new Error(SKM_ERR.unknownWorktree)",
+    "new": "if (typeof root !== 'string') throw new Error(SKM_ERR.unknownWorktree)",
+    "proof": "npx vitest run tests/skills-service.test.ts -t \"unknown worktree refused before any fs work\""
   },
   {
     "label": "Tech Leads resolve drops the registry contentHash (hash check skipped)",
@@ -15,9 +15,9 @@
   },
   {
     "label": "market:install replaces an installed skill without asking (Reinstalar confirm dropped)",
-    "file": "src/main/index.ts",
-    "old": "if (exists && !(await confirmBox(SKM_MSG.replaceConfirm(item.name, dest), '', 'Substituir'))) return null",
+    "file": "src/main/services/skillsService.ts",
+    "old": "if (exists && !(await this.deps.confirm(SKM_MSG.replaceConfirm(found.name, dest), '', 'Substituir'))) return null",
     "new": "if (false) return null",
-    "proof": "npx vitest run tests/skill-installer.test.ts -t \"existing folder untouched without replace\""
+    "proof": "npx vitest run tests/skills-service.test.ts -t \"cancelled replace leaves the folder and downloads nothing\""
   }
 ]

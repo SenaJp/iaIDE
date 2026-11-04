@@ -7,7 +7,7 @@ import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nat
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
-import { SKM_ERR, SKM_MSG, isSkillName, type CliResult, type InstallScope, type MarketItem, type SkillSourceMeta } from '@shared/skillsMarket'
+import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
@@ -21,8 +21,9 @@ import { PomodoroService } from './services/pomodoro'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
-import { type ResolvedSkill, SkillInstaller } from './services/skillInstaller'
+import { SkillInstaller } from './services/skillInstaller'
 import { MarketCatalog } from './services/skillsMarket'
+import { SkillsService } from './services/skillsService'
 import { Indexer } from './services/transcripts/indexer'
 import { TranscriptWatcher } from './services/transcripts/watcher'
 import icon from '../../resources/icon.png?asset'
@@ -190,47 +191,22 @@ app.whenReady().then(async () => {
     const { response } = await dialog.showMessageBox(win!, { type: 'warning', buttons: [confirmLabel, 'Cancelar'], defaultId: 1, cancelId: 1, message, detail })
     return response === 0
   }
-  /** Skills dir of an install target, how messages name it, and the root `skills:changed` reports. */
-  const target = (scope: InstallScope): { dir: string; dest: string; root: string } => {
-    const dir = installer.skillsDirFor(scope)
-    if (scope.kind === 'global') return { dir, dest: 'global', root: claudeHome }
-    const p = projects.get(scope.projectId)
-    return { dir, dest: p.name, root: p.repoPath }
-  }
-  /** A worktree the app knows; the Skills tab never passes anything else. */
-  const knownRoot = (root: string): string => {
-    if (typeof root !== 'string' || worktrees.locate(root)?.path !== root) throw new Error('Worktree desconhecida')
-    return root
-  }
-  /** Skills dir of a removable skill seen from a worktree: global, or the worktree's own `.claude/skills`. */
-  const ownSkillsDir = (root: string, scope: 'user' | 'project'): { dir: string; dest: string; changed: { scope: 'global' | 'project'; root: string } } => {
-    const wt = knownRoot(root)
-    if (scope === 'user') return { dir: installer.skillsDirFor({ kind: 'global' }), dest: 'global', changed: { scope: 'global', root: claudeHome } }
-    if (scope === 'project') {
-      const w = worktrees.locate(wt)
-      return { dir: path.join(wt, '.claude', 'skills'), dest: w ? projects.get(w.projectId).name : path.basename(wt), changed: { scope: 'project', root: wt } }
-    }
-    throw new Error(SKM_ERR.unsafePath)
-  }
   const cliOk = (r: CliResult | { kind: 'cancelled' }): string => {
     if (r.kind === 'ok') return r.message
     if (r.kind === 'failed') throw new Error(r.message)
     if (r.kind === 'confirm') throw new Error(r.message || r.command)
     return ''
   }
-  /** The current remote files of an installed skill, recorded under its original source. */
-  const resolveInstalled = async (meta: SkillSourceMeta, name: string): Promise<ResolvedSkill> => {
-    let item: MarketItem | undefined
-    if (meta.source === 'techleads') item = (await catalog.list('techleads')).items.find((i) => i.id === meta.itemId)
-    else {
-      const r = await catalog.list('github', { repos: [meta.repo] })
-      if (r.errors.length) throw new Error(r.errors[0])
-      item = r.items.find((i) => i.ref.path === meta.path)
-    }
-    if (!item) throw new Error(SKM_ERR.noSkillMd)
-    const resolved = await catalog.resolve(item)
-    return { ...resolved, name, meta: { ...resolved.meta, source: meta.source, itemId: meta.itemId } }
-  }
+  const skillsService = new SkillsService({
+    claudeHome,
+    worktree: (root) => worktrees.locate(root),
+    project: (id) => projects.list().find((p) => p.id === id) ?? null,
+    installer,
+    catalog,
+    confirm: confirmBox,
+    readSkills: (root) => readClaudeConfig(claudeHome, claudeJson, root).skills,
+    changed: (ev) => send('skills:changed', ev)
+  })
   const indexer = new Indexer(db, path.join(claudeHome, 'projects'), pricing)
   indexer.ensureVersion()
   const watcher = new TranscriptWatcher(
@@ -494,16 +470,7 @@ app.whenReady().then(async () => {
       return catalog.list(source, { query: opts?.query, force: opts?.force === true, repos: prefs().skillRepos })
     },
     'market:skillMd': (item) => catalog.skillMd(item),
-    'market:install': async (item, scope) => {
-      if (item?.kind !== 'skill') throw new Error(SKM_ERR.noSkillMd)
-      const { dir, dest, root } = target(scope)
-      if (!isSkillName(item.name)) throw new Error(SKM_ERR.name)
-      const exists = fs.existsSync(path.join(dir, item.name))
-      if (exists && !(await confirmBox(SKM_MSG.replaceConfirm(item.name, dest), '', 'Substituir'))) return null
-      const done = await installer.install(await catalog.resolve(item), dir, { replace: exists })
-      send('skills:changed', { scope: scope.kind, root })
-      return { name: done.name, dest }
-    },
+    'market:install': (item, scope) => skillsService.install(item, scope),
     'market:status': async (projectId, withPlugins) => {
       const global = [...installer.installedNames(installer.skillsDirFor({ kind: 'global' }))]
       let project: string[] = []
@@ -545,41 +512,11 @@ app.whenReady().then(async () => {
       return message
     },
     'plugins:addMarketplace': async (source) => cliOk(await pluginCli.addMarketplace(String(source ?? '').trim())),
-    'skills:list': (root) => readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills,
-    'skills:read': (root, scope, name) => {
-      const skill = readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills.find((s) => s.scope === scope && s.name === name)
-      if (!skill) throw new Error(SKM_ERR.noSkillMd)
-      const dir = path.dirname(skill.path)
-      return installer.readSkillMd(path.dirname(dir), path.basename(dir))
-    },
-    'skills:remove': async (root, scope, name) => {
-      const { dir, changed } = ownSkillsDir(root, scope)
-      if (!installer.installedNames(dir).has(name)) throw new Error(SKM_ERR.noSkillMd)
-      if (!(await confirmBox(SKM_MSG.removeConfirm(name), 'A pasta vai para a Lixeira do sistema (dá para restaurar de lá).', 'Mover para a Lixeira'))) return false
-      await installer.remove(dir, name)
-      send('skills:changed', changed)
-      return true
-    },
-    'skills:updates': async (root) => {
-      const skills = readClaudeConfig(claudeHome, claudeJson, knownRoot(root)).skills
-      const out = await Promise.all(
-        skills.map(async (s) => {
-          if (s.scope === 'plugin') return null
-          const meta = installer.sourceMeta(ownSkillsDir(root, s.scope).dir, s.name)
-          return meta ? { scope: s.scope, name: s.name, meta, remote: await catalog.remoteVersion(meta) } : null
-        })
-      )
-      return out.filter((u) => u !== null)
-    },
-    'skills:update': async (root, scope, name) => {
-      const { dir, dest, changed } = ownSkillsDir(root, scope)
-      const meta = installer.sourceMeta(dir, name)
-      if (!meta) throw new Error('Skill sem .iaide-source.json')
-      if (!(await confirmBox(SKM_MSG.replaceConfirm(name, dest), '', 'Atualizar'))) return false
-      await installer.install(await resolveInstalled(meta, name), dir, { replace: true })
-      send('skills:changed', changed)
-      return true
-    }
+    'skills:list': (root) => skillsService.list(root),
+    'skills:read': (root, scope, name) => skillsService.read(root, scope, name),
+    'skills:remove': (root, scope, name) => skillsService.remove(root, scope, name),
+    'skills:updates': (root) => skillsService.updates(root),
+    'skills:update': (root, scope, name) => skillsService.update(root, scope, name)
   }
 
   for (const [channel, fn] of Object.entries(handlers)) {

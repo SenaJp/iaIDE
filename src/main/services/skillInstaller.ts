@@ -127,6 +127,8 @@ export class SkillInstaller {
       downloaded.push({ path: f.path, bytes })
       if (checkLimits(downloaded.map((d) => ({ size: d.bytes.byteLength })))) throw new Error(SKM_ERR.tooBig)
     }
+    // A Tech Leads skill is only written when its registry hash is known and matches.
+    if (resolved.meta.source === 'techleads' && !resolved.contentHash) throw new Error(SKM_ERR.hash)
     if (resolved.contentHash && techLeadsHash(downloaded, sha256) !== resolved.contentHash) throw new Error(SKM_ERR.hash)
 
     const meta: SkillSourceMeta = { ...resolved.meta, installedAt: (this.deps.now?.() ?? new Date()).toISOString() }

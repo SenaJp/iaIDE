@@ -174,6 +174,30 @@ export class MarketCatalog {
     return { items: results.flatMap((r) => r.items), errors: results.flatMap((r) => (r.error ? [r.error] : [])) }
   }
 
+  /**
+   * The item with this id in main's own catalog (cached listings), never the renderer's copy. A skills.sh id is rebuilt
+   * from its parts (`skillssh:<repo>/<skillId>`); `resolve` then finds its folder in the GitHub repo. Null when unknown.
+   */
+  async lookup(id: string): Promise<MarketItem | null> {
+    if (typeof id !== 'string') return null
+    if (id.startsWith('techleads:')) return (await this.techleads(false)).find((i) => i.id === id) ?? null
+    if (id.startsWith('github:')) {
+      const rest = id.slice('github:'.length)
+      const repo = rest.slice(0, Math.max(rest.indexOf(':'), 0))
+      if (!isRepoSlug(repo)) return null
+      return (await this.githubRepo(repo, false)).find((i) => i.id === id) ?? null
+    }
+    if (id.startsWith('skillssh:')) {
+      const rest = id.slice('skillssh:'.length)
+      const cut = rest.lastIndexOf('/')
+      const repo = rest.slice(0, Math.max(cut, 0))
+      const skillId = rest.slice(cut + 1)
+      if (cut < 1 || !skillId) return null
+      return { id, source: 'skillssh', kind: 'skill', name: skillId, description: '', author: repo, ref: { repo, skillId } }
+    }
+    return null
+  }
+
   /** The GitHub item a skills.sh result points at: folder named `skillId`, else the one whose frontmatter name is `skillId`. */
   private async skillsShTarget(item: MarketItem): Promise<MarketItem> {
     const repo = item.ref.repo ?? ''

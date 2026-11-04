@@ -69,6 +69,7 @@ export const SKM_ERR = {
   noCli: 'Claude Code CLI não encontrado',
   repoFormat: 'Use o formato owner/repo',
   noSkills: (repo: string) => `Nenhuma skill encontrada em ${repo}`,
+  unknownWorktree: 'Worktree desconhecida',
   // Not user-facing in the spec: guards behind a confirmation the UI always asks first.
   exists: (name: string) => `${name} já está instalada`,
   cliId: (id: string) => `Id inválido: ${id}`
