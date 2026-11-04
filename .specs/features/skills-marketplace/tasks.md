@@ -77,8 +77,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Validators reject every bad input listed in spec Edge Cases
-- [ ] Gate check passes: `npm test`
+- [x] Validators reject every bad input listed in spec Edge Cases
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
