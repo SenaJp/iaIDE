@@ -2,6 +2,7 @@
 // Never surfaces env values or headers (they routinely contain secrets).
 import fs from 'node:fs'
 import path from 'node:path'
+import { frontmatterField } from '@shared/skillsMarket'
 import type { ClaudeConfigView, HookInfo, McpScope, McpServerInfo, SkillInfo } from '@shared/types'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,28 +39,13 @@ function mcpEntries(servers: Json, scope: McpScope, source: string, isEnabled: (
 
 function frontmatterDescription(file: string): string {
   try {
-    const head = fs.readFileSync(file, 'utf8').slice(0, 4000)
-    const fm = head.match(/^---\n([\s\S]*?)\n---/)
-    const lines = fm?.[1].split('\n') ?? []
-    const i = lines.findIndex((l) => /^description:/.test(l))
-    if (i < 0) return ''
-    let value = lines[i].replace(/^description:\s*/, '')
-    if (/^[>|][-+]?$/.test(value.trim()) || value.trim() === '') {
-      // YAML block scalar: gather the indented continuation lines.
-      const rest: string[] = []
-      for (const l of lines.slice(i + 1)) {
-        if (!/^\s+\S/.test(l)) break
-        rest.push(l.trim())
-      }
-      value = rest.join(' ')
-    }
-    return value.replace(/^["']|["']$/g, '').slice(0, 300)
+    return frontmatterField(fs.readFileSync(file, 'utf8').slice(0, 4000), 'description').slice(0, 300)
   } catch {
     return ''
   }
 }
 
-function skillsIn(dir: string, scope: SkillInfo['scope'], prefix = ''): SkillInfo[] {
+function skillsIn(dir: string, scope: SkillInfo['scope'], prefix = '', plugin?: string): SkillInfo[] {
   let names: string[] = []
   try {
     names = fs.readdirSync(dir)
@@ -69,7 +55,7 @@ function skillsIn(dir: string, scope: SkillInfo['scope'], prefix = ''): SkillInf
   const out: SkillInfo[] = []
   for (const n of names) {
     const file = path.join(dir, n, 'SKILL.md')
-    if (fs.existsSync(file)) out.push({ name: prefix + n, scope, path: file, description: frontmatterDescription(file) })
+    if (fs.existsSync(file)) out.push({ name: prefix + n, scope, path: file, description: frontmatterDescription(file), ...(plugin ? { plugin } : {}) })
   }
   return out
 }
@@ -125,7 +111,7 @@ export function readClaudeConfig(claudeHome: string, claudeJsonPath: string, cwd
     const install: string | undefined = installed[p.name]?.[0]?.installPath
     if (!install) continue
     const short = p.name.split('@')[0]
-    skills.push(...skillsIn(path.join(install, 'skills'), 'plugin', `${short}:`))
+    skills.push(...skillsIn(path.join(install, 'skills'), 'plugin', `${short}:`, p.name))
     const pj = readJson(path.join(install, '.mcp.json'))?.mcpServers ?? readJson(path.join(install, '.claude-plugin', 'plugin.json'))?.mcpServers
     mcpServers.push(...mcpEntries(pj, 'plugin', p.name, () => true))
   }

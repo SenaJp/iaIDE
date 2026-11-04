@@ -158,6 +158,8 @@ export interface SkillInfo {
   scope: 'user' | 'project' | 'plugin'
   path: string
   description: string
+  /** Plugin id (`name@marketplace`) of a plugin skill. */
+  plugin?: string
 }
 
 export interface HookInfo {

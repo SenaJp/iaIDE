@@ -149,8 +149,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] `tests/claude-config.test.ts` covers global, project and enabled-plugin skills against a temp `claudeHome`
-- [ ] Gate check passes: `npm test`
+- [x] `tests/claude-config.test.ts` covers global, project and enabled-plugin skills against a temp `claudeHome`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
