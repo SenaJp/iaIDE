@@ -180,12 +180,12 @@ Quando o Claude para e precisa do usuário, a barra lateral mostra só um ponto 
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| ATTN-01 | P1: Estado de pendência | Tasks | Pending |
-| ATTN-02 | P1: Destaque na barra lateral | Tasks | Pending |
-| ATTN-03 | P1: Notificações dentro do app | Tasks | Pending |
-| ATTN-04 | P1: Notificações fora do app | Tasks | Pending |
-| ATTN-05 | P1: Sons personalizados | Tasks | Pending |
-| ATTN-06 | P1: Configuração | Tasks | Pending |
+| ATTN-01 | P1: Estado de pendência | Tasks | Verified |
+| ATTN-02 | P1: Destaque na barra lateral | Tasks | Verified |
+| ATTN-03 | P1: Notificações dentro do app | Tasks | Verified |
+| ATTN-04 | P1: Notificações fora do app | Tasks | Verified |
+| ATTN-05 | P1: Sons personalizados | Tasks | Verified |
+| ATTN-06 | P1: Configuração | Tasks | Verified |
 
 **Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 

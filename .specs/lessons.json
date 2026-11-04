@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 29,
+  "next_id": 33,
   "lessons": [
     {
       "id": "L-001",
@@ -18,14 +18,14 @@
         "context-menus"
       ],
       "recurrence": 3,
-      "harmful": 0,
+      "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
         "mutations.json C20 (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-03T21:47:05Z"
+      "last_seen": "2026-11-04T19:46:38Z"
     },
     {
       "id": "L-002",
@@ -512,6 +512,78 @@
       ],
       "created": "2026-11-04T18:20:33Z",
       "last_seen": "2026-11-04T18:20:33Z"
+    },
+    {
+      "id": "L-029",
+      "key": "surviving_mutant::put main process event routing rules in a pure shared function with a unit test conditions inline in src main index ts have no tests and survive mutation",
+      "text": "Put main-process event routing rules in a pure shared function with a unit test; conditions inline in src/main/index.ts have no tests and survive mutation.",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "attention"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C5/C45 (src/main/index.ts) (main)"
+      ],
+      "created": "2026-11-04T19:46:38Z",
+      "last_seen": "2026-11-04T19:46:38Z"
+    },
+    {
+      "id": "L-030",
+      "key": "spec_precision_gap::prove a check the driver cannot walk with a unit test of an extracted handler never list it as a walk proof",
+      "text": "Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.",
+      "signal": "spec_precision_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "attention"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "proofs.md C24 (specs)"
+      ],
+      "created": "2026-11-04T19:46:38Z",
+      "last_seen": "2026-11-04T19:46:38Z"
+    },
+    {
+      "id": "L-031",
+      "key": "ac_gap::on macos the app runs with no window main must not rely on the renderer for sound navigation or state when no window exists",
+      "text": "On macOS the app runs with no window; main must not rely on the renderer for sound, navigation or state when no window exists.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "attention"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:269 (window closed on macOS) (main)"
+      ],
+      "created": "2026-11-04T19:46:38Z",
+      "last_seen": "2026-11-04T19:46:38Z"
+    },
+    {
+      "id": "L-032",
+      "key": "spec_precision_gap::prove each behavior of a two behavior criterion with an assertion that calls the code under test asserting a literal proves nothing",
+      "text": "Prove each behavior of a two-behavior criterion with an assertion that calls the code under test; asserting a literal proves nothing.",
+      "signal": "spec_precision_gap",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "attention"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "tests/attention.test.ts C22 (tests)"
+      ],
+      "created": "2026-11-04T19:46:38Z",
+      "last_seen": "2026-11-04T19:46:38Z"
     }
   ]
 }

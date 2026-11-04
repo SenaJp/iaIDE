@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 3 feature(s) · scope: `renderer` · harmful: 0
+- signal: `surviving_mutant` · recurrence: 3 feature(s) · scope: `renderer` · harmful: 1
 - features: pomodoro, background, context-menus
 - evidence: mutations.json C18 (renderer) (+2 more)
-- last seen: 2026-11-03T21:47:05Z
+- last seen: 2026-11-04T19:46:38Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -179,6 +179,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: skills-marketplace
 - evidence: src/main/index.ts:185 (null gh token cached) (main)
 - last seen: 2026-11-04T18:20:33Z
+
+### L-029 - Put main-process event routing rules in a pure shared function with a unit test; conditions inline in src/main/index.ts have no tests and survive mutation.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: attention
+- evidence: mutations.json C5/C45 (src/main/index.ts) (main)
+- last seen: 2026-11-04T19:46:38Z
+
+### L-030 - Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
+- features: attention
+- evidence: proofs.md C24 (specs)
+- last seen: 2026-11-04T19:46:38Z
+
+### L-031 - On macOS the app runs with no window; main must not rely on the renderer for sound, navigation or state when no window exists.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: attention
+- evidence: src/main/index.ts:269 (window closed on macOS) (main)
+- last seen: 2026-11-04T19:46:38Z
+
+### L-032 - Prove each behavior of a two-behavior criterion with an assertion that calls the code under test; asserting a literal proves nothing.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: attention
+- evidence: tests/attention.test.ts C22 (tests)
+- last seen: 2026-11-04T19:46:38Z
 
 ## Quarantined (failed when applied - ignore)
 

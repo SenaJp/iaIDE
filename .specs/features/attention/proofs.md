@@ -1,6 +1,6 @@
 # attention proofs
 
-**HEAD**: deba5b6
+**HEAD**: 75c918c
 **Tree**: clean
 **Result**: 51 pass, 0 fail; mutations 3 killed, 0 not
 

@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline in `~/.claude/plans/quero-que-o-chat-dynamic-scott.md`
-**Status**: Approved
+**Status**: Done
 **Approved**: 2026-11-04 - user: "User has approved your plan." (plan-mode approval; the plan lists these components)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
