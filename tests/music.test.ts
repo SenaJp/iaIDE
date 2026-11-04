@@ -107,8 +107,11 @@ describe('music player state', () => {
   })
 
   it('selecting the playing station keeps playing', () => {
-    expect(musicReducer(at('playing'), { type: 'select', stationId: 'box-lofi' })).toEqual(at('playing'))
-    expect(musicReducer(at('loading'), { type: 'select', stationId: 'box-lofi' })).toEqual(at('loading'))
+    // Same object back = the engine does not restart the stream (player.ts compares by identity).
+    for (const status of ['playing', 'loading'] as const) {
+      const st = at(status)
+      expect(musicReducer(st, { type: 'select', stationId: 'box-lofi' })).toBe(st)
+    }
   })
 
   it('pause shows paused', () => {
