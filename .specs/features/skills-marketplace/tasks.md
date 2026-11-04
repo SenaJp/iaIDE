@@ -185,8 +185,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] `tests/skills-market-service.test.ts` drives it with a fake fetch and an in-memory cache
-- [ ] Gate check passes: `npm test`
+- [x] `tests/skills-market-service.test.ts` drives it with a fake fetch and an in-memory cache
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
