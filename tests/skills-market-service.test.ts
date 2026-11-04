@@ -7,7 +7,7 @@ import type { MarketItem, SkillSourceMeta } from '../src/shared/skillsMarket'
 const FIX = path.join(__dirname, 'fixtures', 'skills-market')
 const fixtureText = (name: string) => fs.readFileSync(path.join(FIX, name), 'utf8')
 
-type Route = { status: number; body: string } | Error
+type Route = { status: number; body: string; headers?: Record<string, string> } | Error
 let routes: Map<string, Route>
 let calls: { url: string; headers: Record<string, string> }[]
 let store: Map<string, unknown>
@@ -32,9 +32,9 @@ const catalog = (over: Partial<CatalogDeps> = {}) =>
     fetch: async (url, init) => {
       calls.push({ url, headers: init?.headers ?? {} })
       const r = routes.get(url)
-      if (!r) return { ok: false, status: 404, text: async () => 'Not Found' }
+      if (!r) return { ok: false, status: 404, headers: new Headers(), text: async () => 'Not Found' }
       if (r instanceof Error) throw r
-      return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body }
+      return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: new Headers(r.headers), text: async () => r.body }
     },
     cache: { get: (k) => store.get(k), set: (k, v) => void store.set(k, v) },
     now: () => clock,
@@ -238,6 +238,23 @@ describe('MarketCatalog github', () => {
       const { items, errors } = await catalog().list('github', { repos: ['anthropics/skills'], force: true })
       expect(items).toEqual([])
       expect(errors).toEqual(['Limite da API do GitHub atingido. Tente mais tarde ou rode `gh auth login`.'])
+    }
+  })
+
+  it('github 403 is the rate limit only when GitHub says so', async () => {
+    const LIMIT = 'Limite da API do GitHub atingido. Tente mais tarde ou rode `gh auth login`.'
+    const cases: [Route, string][] = [
+      [text('{"message":"Resource not accessible by personal access token"}', 403), 'Não foi possível carregar anthropics/skills: HTTP 403'],
+      [{ status: 403, body: '{"message":"Repository access blocked"}', headers: { 'x-ratelimit-remaining': '42' } }, 'Não foi possível carregar anthropics/skills: HTTP 403'],
+      [{ status: 403, body: '{"message":"Forbidden"}', headers: { 'x-ratelimit-remaining': '0' } }, LIMIT],
+      [text('{"message":"You have exceeded a secondary rate limit."}', 403), LIMIT],
+      [text('', 429), LIMIT]
+    ]
+    for (const [route, message] of cases) {
+      routes.set(`${API}/anthropics/skills/commits/HEAD`, route)
+      const { items, errors } = await catalog().list('github', { repos: ['anthropics/skills'], force: true })
+      expect(items).toEqual([])
+      expect(errors).toEqual([message])
     }
   })
 })

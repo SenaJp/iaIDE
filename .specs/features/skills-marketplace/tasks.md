@@ -522,6 +522,9 @@ Proof: `npx vitest run tests/skills-service.test.ts -t "github sizes refuse an o
 **C74** - A download stops reading past 1 MB (or refuses a larger Content-Length unread) with "Skill grande demais" (SKM-09, AC 8)
 Proof: `npx vitest run tests/skill-installer.test.ts -t "bounded reader stops past 1 MB"`
 
+**C75** - A GitHub 403 is the rate limit only with `x-ratelimit-remaining: 0` or "rate limit" in the body; otherwise "Não foi possível carregar <repo>: HTTP 403" (SKM-09, AC 9)
+Proof: `npx vitest run tests/skills-market-service.test.ts -t "github 403 is the rate limit only when GitHub says so"`
+
 ---
 
 ## Handoff

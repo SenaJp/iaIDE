@@ -17,7 +17,7 @@ export type CatalogSource = 'techleads' | 'skillssh' | 'github'
 export type FetchLike = (
   url: string,
   init?: { headers?: Record<string, string>; signal?: AbortSignal }
-) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>
+) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; text(): Promise<string> }>
 
 export interface CatalogDeps {
   fetch: FetchLike
@@ -50,8 +50,16 @@ const encodePath = (p: string): string => p.split('/').map(encodeURIComponent).j
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
 class HttpError extends Error {
-  constructor(public status: number) {
+  /** GitHub's own signal of its rate limit: `x-ratelimit-remaining: 0` or a body that says "rate limit". */
+  rateLimited: boolean
+
+  constructor(
+    public status: number,
+    headers: { get(name: string): string | null } | undefined,
+    body: string
+  ) {
     super(`HTTP ${status}`)
+    this.rateLimited = headers?.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(body)
   }
 }
 
@@ -67,7 +75,7 @@ export class MarketCatalog {
       const name = (e as { name?: string })?.name
       throw new Error(name === 'TimeoutError' || name === 'AbortError' ? 'tempo esgotado' : errText(e))
     }
-    if (!res.ok) throw new HttpError(res.status)
+    if (!res.ok) throw new HttpError(res.status, res.headers, await res.text().catch(() => ''))
     return res.text()
   }
 
@@ -124,7 +132,7 @@ export class MarketCatalog {
         try {
           return await this.getJson(url, headers)
         } catch (e) {
-          if (e instanceof HttpError && (e.status === 403 || e.status === 429)) throw new Error(SKM_ERR.rateLimit)
+          if (e instanceof HttpError && (e.status === 429 || (e.status === 403 && e.rateLimited))) throw new Error(SKM_ERR.rateLimit)
           if (e instanceof HttpError && (e.status === 404 || e.status === 409)) throw new Error(SKM_ERR.noSkills(repo))
           throw new Error(SKM_ERR.load(repo, errText(e)))
         }
