@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { pendingSummary } from '@shared/attention'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
@@ -130,6 +132,8 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const open = useStore((s) => s.expanded[project.id] ?? true)
   const toggle = useStore((s) => s.toggleProject)
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
+  const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
+  const pendingTotal = pending.waiting + pending.unread
   const [confirm, setConfirm] = useState(false)
 
   async function menu(): Promise<void> {
@@ -162,6 +166,17 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
         <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
           <span className="truncate text-[13px] font-medium">{project.name}</span>
           <span className="num ml-1 text-2xs text-ink-faint">{list.length}</span>
+          {pendingTotal > 0 && (
+            <span
+              className={clsx(
+                'num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold',
+                pending.waiting ? 'bg-wait/20 text-wait' : 'bg-run/15 text-run'
+              )}
+              title={[pending.waiting && `${pending.waiting} aguardando você`, pending.unread && `${pending.unread} com nova resposta`].filter(Boolean).join(', ')}
+            >
+              {pendingTotal}
+            </span>
+          )}
         </button>
         <IconButton
           label="Remover projeto do IAide"
@@ -325,7 +340,8 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
         onClick={() => setView({ kind: 'worktree', path: wt.path })}
         className={clsx(
           'relative flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 text-left',
-          active ? 'bg-raised' : 'hover:bg-raised/50'
+          // A chat waiting inside tints the whole row, not only the strip.
+          state === 'waiting' ? (active ? 'bg-wait/20' : 'bg-wait/10 hover:bg-wait/15') : active ? 'bg-raised' : 'hover:bg-raised/50'
         )}
       >
         <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} />

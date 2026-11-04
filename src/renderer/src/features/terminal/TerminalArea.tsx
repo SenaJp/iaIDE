@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { Bot, SquareTerminal, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { chatBadge, pendingOf } from '@shared/attention'
 import { restartPlan, terminalMenu, terminalTabMenu } from '@shared/menus'
 import type { PtyInfo } from '@shared/types'
 import { Button, Empty, IconButton, stateColor } from '../../components/ui'
@@ -106,6 +107,7 @@ function TerminalTab({
 }): ReactNode {
   const live = useStore((s) => (t.sessionId ? s.live[t.sessionId] : undefined))
   const exited = useStore((s) => s.exited[t.ptyId] !== undefined)
+  const pending = useStore((s) => (t.sessionId ? pendingOf(s.live[t.sessionId], s.seen[t.sessionId]) : null))
   const label = t.mode === 'shell' ? 'shell' : `claude ${t.sessionId?.slice(0, 6) ?? ''}`
   return (
     <div
@@ -118,8 +120,15 @@ function TerminalTab({
         active ? 'bg-raised text-ink' : 'text-ink-muted hover:bg-raised/50'
       )}
     >
-      <button className="flex items-center gap-1.5" onClick={onSelect}>
-        <span className={clsx('size-1.5 rounded-full', exited ? 'bg-err' : stateColor(live?.state ?? (t.mode === 'shell' ? null : 'idle')), live?.state === 'waiting' && 'pulse-wait')} />
+      <button className="flex items-center gap-1.5" onClick={onSelect} title={chatBadge(pending)?.label}>
+        <span
+          className={clsx(
+            'size-1.5 rounded-full',
+            // Same dot as the chat row: a finished, unseen turn is a solid run dot.
+            exited ? 'bg-err' : pending === 'unread' ? 'bg-run' : stateColor(live?.state ?? (t.mode === 'shell' ? null : 'idle')),
+            live?.state === 'waiting' && 'pulse-wait'
+          )}
+        />
         <span className="font-mono">{label}</span>
       </button>
       <IconButton

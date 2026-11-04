@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { Pin, PinOff, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { type Pending, chatBadge, chatVisible, pendingOf, sortChats } from '@shared/attention'
 import { call, useQuery } from '../../lib/api'
 import { ago } from '../../lib/format'
 import { useStore } from '../../store'
@@ -19,33 +20,37 @@ interface Chat {
   pinned: boolean
   /** Has a transcript in the index (pin/rename/delete only apply then). */
   indexed: boolean
+  pending: Pending
 }
 
 /**
- * Chats of a worktree: pinned first, then by last interaction (transcript writes + live hook events), newest first.
- * Open tabs and pinned chats are always listed; other past conversations only for the worktree being viewed.
+ * Chats of a worktree: waiting, unread, pinned, then by last interaction (transcript writes + live hook events), newest first.
+ * Open tabs, pinned and pending chats are always listed; other past conversations only for the worktree being viewed.
  */
 export function ChatList({ path, active }: { path: string; active: boolean }): ReactNode {
   const open = useStore(useShallow((s) => s.terminals.filter((t) => t.cwd === path && t.mode !== 'shell' && t.sessionId)))
   const activePty = useStore((s) => (s.view.kind === 'worktree' && s.view.path === path ? (s.activePty[path] ?? null) : null))
   const live = useStore((s) => s.live)
+  const seen = useStore((s) => s.seen)
   const [editing, setEditing] = useState<string | null>(null)
   const q = useQuery(() => call('sessions:list', { worktreePath: path, limit: LIMIT, pinnedFirst: true }), [path], { refreshOn: 'index' })
 
   const byId = new Map<string, Chat>()
+  const pendingFor = (id: string): Pending => pendingOf(live[id], seen[id])
   for (const s of q.data ?? []) {
-    if (!active && !s.pinnedAt && !open.some((t) => t.sessionId === s.id)) continue
-    byId.set(s.id, { sessionId: s.id, title: s.title, lastAt: s.lastAt, ptyId: null, pinned: s.pinnedAt !== null, indexed: true })
+    const pinned = s.pinnedAt !== null
+    if (!chatVisible({ active, pinned, open: open.some((t) => t.sessionId === s.id), pending: pendingFor(s.id) })) continue
+    byId.set(s.id, { sessionId: s.id, title: s.title, lastAt: s.lastAt, ptyId: null, pinned, indexed: true, pending: pendingFor(s.id) })
   }
   for (const t of open) {
     const id = t.sessionId!
     // A chat that has not written its transcript yet (e.g. right after /clear) is the newest one.
-    const base = byId.get(id) ?? { sessionId: id, title: 'Nova conversa', lastAt: Number.MAX_SAFE_INTEGER, pinned: false, indexed: false }
+    const base = byId.get(id) ?? { sessionId: id, title: 'Nova conversa', lastAt: Number.MAX_SAFE_INTEGER, pinned: false, indexed: false, pending: pendingFor(id) }
     byId.set(id, { ...base, ptyId: t.ptyId })
   }
-  const chats = [...byId.values()]
-    .map((c) => ({ ...c, lastAt: c.lastAt === Number.MAX_SAFE_INTEGER ? c.lastAt : Math.max(c.lastAt, live[c.sessionId]?.at ?? 0) }))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastAt - a.lastAt)
+  const chats = sortChats(
+    [...byId.values()].map((c) => ({ ...c, lastAt: c.lastAt === Number.MAX_SAFE_INTEGER ? c.lastAt : Math.max(c.lastAt, live[c.sessionId]?.at ?? 0) }))
+  )
   if (!chats.length) return null
 
   const ref = (c: Chat): ChatRef => ({ sessionId: c.sessionId, cwd: path, ptyId: c.ptyId, indexed: c.indexed, pinned: c.pinned })
@@ -74,6 +79,7 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
       {chats.map((c) => {
         const state = live[c.sessionId]?.state
         const recent = c.ptyId !== null || Date.now() - c.lastAt < RECENT_MS
+        const badge = chatBadge(c.pending)
         return (
           <li key={c.sessionId}>
             <div
@@ -85,16 +91,29 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
                 e.preventDefault()
                 void menu(c)
               }}
-              title={c.ptyId ? c.title : `${c.title}\nRetomar conversa`}
+              title={[c.title, badge?.label, !c.ptyId && 'Retomar conversa'].filter(Boolean).join('\n')}
               className={clsx(
                 'group/chat flex h-6 w-full cursor-default items-center gap-1.5 rounded-[4px] px-1.5 text-left text-[12px]',
-                c.ptyId && c.ptyId === activePty ? 'bg-raised text-ink' : recent ? 'text-ink/90 hover:bg-raised/50' : 'text-ink-faint hover:bg-raised/50 hover:text-ink-muted'
+                // Waiting: amber tint and a 2px amber edge (inset, so the text does not shift).
+                c.pending === 'waiting'
+                  ? 'bg-wait/15 text-ink shadow-[inset_2px_0_0_var(--color-wait)] hover:bg-wait/25'
+                  : c.ptyId && c.ptyId === activePty
+                    ? 'bg-raised text-ink'
+                    : recent || c.pending
+                      ? 'text-ink/90 hover:bg-raised/50'
+                      : 'text-ink-faint hover:bg-raised/50 hover:text-ink-muted'
               )}
             >
               <span
                 className={clsx(
                   'size-1.5 shrink-0 rounded-full',
-                  c.ptyId ? stateColor(state && state !== 'exited' ? state : 'idle') : 'bg-transparent',
+                  c.pending === 'waiting'
+                    ? 'bg-wait'
+                    : c.pending === 'unread'
+                      ? 'bg-run'
+                      : c.ptyId
+                        ? stateColor(state && state !== 'exited' ? state : 'idle')
+                        : 'bg-transparent',
                   state === 'waiting' && 'pulse-wait'
                 )}
               />
@@ -113,14 +132,27 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
                   }}
                 />
               ) : (
-                <span className={clsx('min-w-0 flex-1 truncate', recent && 'font-medium')} onDoubleClick={() => c.indexed && setEditing(c.sessionId)}>
+                <span
+                  className={clsx('min-w-0 flex-1 truncate', c.pending === 'unread' ? 'font-semibold text-ink' : (recent || c.pending) && 'font-medium')}
+                  onDoubleClick={() => c.indexed && setEditing(c.sessionId)}>
                   {c.title}
                 </span>
               )}
               {c.pinned && <Pin size={10} className="shrink-0 text-ink-faint group-hover/chat:hidden" aria-label="Fixada" />}
-              <span className="num shrink-0 text-[10px] text-ink-faint group-hover/chat:hidden">
-                {c.lastAt === Number.MAX_SAFE_INTEGER ? 'nova' : ago(c.lastAt)}
-              </span>
+              {badge ? (
+                <span
+                  className={clsx(
+                    'shrink-0 rounded-[3px] px-1 text-[10px] leading-4 font-medium group-hover/chat:hidden',
+                    badge.tone === 'wait' ? 'bg-wait/20 text-wait' : 'text-run'
+                  )}
+                >
+                  {badge.label}
+                </span>
+              ) : (
+                <span className="num shrink-0 text-[10px] text-ink-faint group-hover/chat:hidden">
+                  {c.lastAt === Number.MAX_SAFE_INTEGER ? 'nova' : ago(c.lastAt)}
+                </span>
+              )}
               {c.indexed && editing !== c.sessionId && (
                 <span className="hidden shrink-0 items-center group-hover/chat:flex">
                   <ChatAction label={c.pinned ? 'Desafixar' : 'Fixar no topo'} onClick={() => void pin(c, !c.pinned)}>

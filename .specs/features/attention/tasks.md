@@ -223,8 +223,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Walk: a waiting chat in another worktree turns amber, moves to the top, the project shows its count
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Walk: a waiting chat in another worktree turns amber, moves to the top, the project shows its count
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
