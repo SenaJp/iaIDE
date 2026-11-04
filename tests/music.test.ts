@@ -64,6 +64,11 @@ describe('music catalog', () => {
     expect(stationOrigins()).toContain('https://ice1.somafm.com')
   })
 
+  it('renderer sends no referrer to the stream hosts', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8')
+    expect(html).toMatch(/<meta\s+name="referrer"\s+content="no-referrer"\s*\/?>/)
+  })
+
   it('station ids are unique', () => {
     expect(new Set(STATIONS.map((s) => s.id)).size).toBe(STATIONS.length)
   })

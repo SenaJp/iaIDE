@@ -27,7 +27,7 @@ function stream(): HTMLAudioElement {
   a.addEventListener('playing', () => dispatch({ type: 'playing' }))
   a.addEventListener('waiting', () => dispatch({ type: 'waiting' }))
   a.addEventListener('error', () => {
-    console.error('[music] stream falhou', a.error)
+    console.error('[music] stream falhou', a.currentSrc, a.error?.code, a.error?.message)
     dispatch({ type: 'error' })
   })
   audio = a

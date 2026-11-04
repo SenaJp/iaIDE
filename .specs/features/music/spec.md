@@ -137,6 +137,20 @@ Quem passa horas no IAide ouve som de fundo para manter o foco, e hoje precisa d
 
 ---
 
+### P1: Rádios tocam também no modo dev ⭐ MVP
+
+**User Story**: Como desenvolvedor do IAide rodando `npm run dev`, quero que todas as rádios toquem como no app instalado.
+
+**Why P1**: Em dev a página vem de `http://localhost:5173` e manda `Referer`; SomaFM responde 403 a qualquer `Referer` de outro site e as 6 rádios dela mostravam "Sem conexão" (achado do usuário em 2026-11-04: "algumas rádios estão sem conexão").
+
+**Acceptance Criteria**:
+
+1. The renderer SHALL enviar as requisições de áudio sem cabeçalho `Referer` (`<meta name="referrer" content="no-referrer">`).
+
+**Independent Test**: Com o renderer servido por `http://localhost:5173`, tocar "Groove Salad": "Tocando".
+
+---
+
 ## Edge Cases
 
 - IF o usuário escolhe a estação que já toca THEN o sistema SHALL continuar tocando, sem reiniciar.
@@ -153,8 +167,9 @@ Quem passa horas no IAide ouve som de fundo para manter o foco, e hoje precisa d
 | MUSIC-03 | P1: Volume, preferência e visibilidade | Tasks | Verified |
 | MUSIC-04 | P1: Falha de conexão | Tasks | Verified |
 | MUSIC-05 | P1: Mídia só de origens conhecidas | Tasks | Verified |
+| MUSIC-06 | P1: Rádios tocam também no modo dev | Tasks | Verified |
 
-**Coverage:** 5 total, 5 mapped to tasks, 0 unmapped
+**Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 
 ---
 
