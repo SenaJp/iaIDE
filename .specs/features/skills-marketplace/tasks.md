@@ -221,7 +221,7 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck`
+- [x] Gate check passes: `npm run typecheck`
 
 **Tests**: none
 **Gate**: build
@@ -500,5 +500,5 @@ Proof: `npx vitest run tests/claude-config.test.ts -t "lists global project and 
 ## Handoff
 
 **Settled mid-build:** 2026-11-04 plugin list = "Tudo que o CLI lista (Recommended)" → spec SKM-04 AC 1 reworded; execution = "Sub-agentes por lote (Recommended)"
-**Dispatched:** batch 1 (Phases 1-2, T1-T8) at `HEAD` after `docs(skills): specify skills marketplace`
+**Dispatched:** batch 1 (Phases 1-2, T1-T8) at `HEAD` after `docs(skills): specify skills marketplace` - returned (ef95e86, 242 tests); batch 2 (Phases 3-4, T9-T13) at `ef95e86`
 **Walked:** pending

@@ -2,6 +2,7 @@
 import type { BackgroundPref } from './backgrounds'
 import type { MusicSettings } from './music'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
+import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
 
 export interface Project {
   id: string
@@ -251,6 +252,62 @@ export interface IndexStatus {
   lastRunAt: number | null
 }
 
+/** One Marketplace tab: its items, plus per-repo failures of the GitHub tab (the other repos still list). */
+export interface MarketList {
+  items: MarketItem[]
+  errors: string[]
+}
+
+/** What is already installed, for the "Instalada (...)" / "Instalado (...)" badges. */
+export interface MarketStatus {
+  /** Skill folders (with SKILL.md) in `<claudeHome>/skills`. */
+  global: string[]
+  /** Skill folders in `<repoPath>/.claude/skills` of the chosen project ([] without one). */
+  project: string[]
+  /** Real path of the project's repo, to match plugin installs (the CLI reports resolved paths). */
+  projectRealPath: string | null
+  /** From `claude plugin list --json`, when asked; null when not asked or when the CLI failed. */
+  plugins: InstalledPlugin[] | null
+  pluginsError: string | null
+}
+
+/** A skill with `.iaide-source.json`, and the version its source publishes now (null when the check failed). */
+export interface SkillUpdateInfo {
+  scope: 'user' | 'project'
+  name: string
+  meta: SkillSourceMeta
+  remote: string | null
+}
+
+/**
+ * Marketplace and Skills tab channels. The renderer sends project ids, worktree roots and skill names; main
+ * builds every path to write or remove. Confirmations (replace, remove, uninstall, declared command) are native dialogs in main.
+ */
+export interface MarketIpcApi {
+  /** Catalog of one tab. skills.sh searches `query`; GitHub reads the repos in preferences; `force` skips the 1 h cache. */
+  'market:list': (source: MarketSource, opts: { query?: string; force?: boolean }) => MarketList
+  /** Text of the item's remote SKILL.md. */
+  'market:skillMd': (item: MarketItem) => string
+  /** Installs a skill; asks first when the destination already has it. Null = cancelled. `dest` = 'global' or the project name. */
+  'market:install': (item: MarketItem, scope: InstallScope) => { name: string; dest: string } | null
+  'market:status': (projectId: string | null, withPlugins: boolean) => MarketStatus
+  /** CLI message; null = the declared command was refused. Throws the CLI message on failure. */
+  'plugins:install': (pluginId: string, scope: InstallScope) => string | null
+  'plugins:update': (pluginId: string, scope: InstalledPlugin['scope'], projectId: string | null) => string
+  /** Asks first; null = cancelled. */
+  'plugins:uninstall': (pluginId: string, scope: InstalledPlugin['scope'], projectId: string | null) => string | null
+  'plugins:addMarketplace': (source: string) => string
+  /** Skills Claude Code loads in a known worktree (same list as `config:get`). */
+  'skills:list': (root: string) => SkillInfo[]
+  'skills:read': (root: string, scope: SkillInfo['scope'], name: string) => string
+  /** Asks "Mover <nome> para a Lixeira?"; false = cancelled. */
+  'skills:remove': (root: string, scope: 'user' | 'project', name: string) => boolean
+  /** Remote version of every skill of the worktree that has `.iaide-source.json`. */
+  'skills:updates': (root: string) => SkillUpdateInfo[]
+  /** Downloads the current version over the installed one (old folder to the Trash); asks first. False = cancelled. */
+  'skills:update': (root: string, scope: 'user' | 'project', name: string) => boolean
+}
+
 /** Request/response channels: renderer -> main. */
 export interface IpcApi {
   'projects:list': () => Project[]
@@ -350,6 +407,8 @@ export interface IpcEvents {
   /** Worktrees of a project changed outside a renderer request (e.g. an ephemeral one was cleaned up). */
   'worktrees:changed': { projectId: string; removed: string[] }
   'pomodoro:state': PomodoroState
+  /** A skill was installed, replaced or removed (`root` = the skills dir's owner: claudeHome or the repo/worktree). */
+  'skills:changed': { scope: 'global' | 'project'; root: string }
 }
 
 export type IpcChannel = keyof IpcApi
