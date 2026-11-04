@@ -4,6 +4,22 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   type Hasher,
+  type MarketItem,
+  type SkillLike,
+  type SkillSourceMeta,
+  addRepo,
+  categoriesOf,
+  filterItems,
+  groupSkills,
+  installAction,
+  installTargets,
+  installedLabels,
+  pluginInstalledLabels,
+  removeRepo,
+  skillActions,
+  skillBadge,
+  skillsShPrompt,
+  updateAvailable,
   MARKET_TABS,
   SKILL_LIMITS,
   SKM_ERR,
@@ -244,5 +260,192 @@ describe('source parsers', () => {
     expect(techLeadsHash(files, sha256)).toBe('47ec663c849e8c1620c6f33a7be0055acdcf838c27ab7c16f44260244b80195a')
     const changed = [files[0], { path: 'README.md', bytes: new Uint8Array([...files[1].bytes, 10]) }]
     expect(techLeadsHash(changed, sha256)).not.toBe(registry.ref.contentHash)
+  })
+})
+
+const item = (name: string, description: string, category?: string): MarketItem => ({
+  id: `techleads:${name}`,
+  source: 'techleads',
+  kind: 'skill',
+  name,
+  description,
+  category,
+  ref: {}
+})
+
+describe('catalog display', () => {
+  const items = [
+    item('pdf-tools', 'Lê e gera PDFs', 'Documentos'),
+    item('Acessibilidade', 'WCAG checks', 'Qualidade'),
+    item('react', 'Boas práticas de React', 'Qualidade'),
+    item('loose', 'No category')
+  ]
+
+  it('filter ignores case and accents', () => {
+    expect(filterItems(items, 'ACESSIBILIDADE', null).map((i) => i.name)).toEqual(['Acessibilidade'])
+    expect(filterItems(items, 'praticas', null).map((i) => i.name)).toEqual(['react'])
+    expect(filterItems(items, 'Lê', null).map((i) => i.name)).toEqual(['pdf-tools'])
+    expect(filterItems(items, 'le e gera', null).map((i) => i.name)).toEqual(['pdf-tools'])
+    expect(filterItems(items, '  ', null)).toHaveLength(4)
+    expect(filterItems(items, 'nothing-matches', null)).toEqual([])
+  })
+
+  it('filter by category', () => {
+    expect(filterItems(items, '', 'Qualidade').map((i) => i.name)).toEqual(['Acessibilidade', 'react'])
+    expect(filterItems(items, 'react', 'Qualidade').map((i) => i.name)).toEqual(['react'])
+    expect(filterItems(items, 'pdf', 'Qualidade')).toEqual([])
+    expect(categoriesOf(items)).toEqual(['Documentos', 'Qualidade'])
+  })
+
+  it('skills.sh asks for 2 characters', () => {
+    expect(skillsShPrompt('')).toBe('Digite ao menos 2 caracteres para buscar')
+    expect(skillsShPrompt('r')).toBe('Digite ao menos 2 caracteres para buscar')
+    expect(skillsShPrompt(' r ')).toBe('Digite ao menos 2 caracteres para buscar')
+    expect(skillsShPrompt('re')).toBeNull()
+  })
+})
+
+describe('install target', () => {
+  const projects = [
+    { id: 'p1', name: 'iaIDE' },
+    { id: 'p2', name: 'logzz' }
+  ]
+
+  it('install targets list global and every project', () => {
+    const { options } = installTargets(projects)
+    expect(options.map((o) => o.label)).toEqual(['Global', 'iaIDE', 'logzz'])
+    expect(options.map((o) => o.scope)).toEqual([{ kind: 'global' }, { kind: 'project', projectId: 'p1' }, { kind: 'project', projectId: 'p2' }])
+    expect(options.map((o) => o.dest)).toEqual(['global', 'iaIDE', 'logzz'])
+  })
+
+  it('install target preselects the open project', () => {
+    expect(installTargets(projects, 'p2').selected).toEqual({ kind: 'project', projectId: 'p2' })
+    expect(installTargets(projects, null).selected).toEqual({ kind: 'global' })
+    expect(installTargets(projects, 'gone').selected).toEqual({ kind: 'global' })
+  })
+
+  it('installed labels name the destination', () => {
+    expect(installedLabels(true, null)).toEqual(['Instalada (global)'])
+    expect(installedLabels(false, 'iaIDE')).toEqual(['Instalada (iaIDE)'])
+    expect(installedLabels(true, 'iaIDE')).toEqual(['Instalada (global)', 'Instalada (iaIDE)'])
+    expect(installedLabels(false, null)).toEqual([])
+  })
+
+  it('reinstall action and prompt', () => {
+    expect(installAction({ installed: false, installing: false, name: 'pdf', dest: 'global' })).toEqual({ label: 'Instalar', disabled: false, confirm: null })
+    expect(installAction({ installed: true, installing: false, name: 'pdf', dest: 'iaIDE' })).toEqual({
+      label: 'Reinstalar',
+      disabled: false,
+      confirm: 'Substituir pdf em iaIDE? A versão atual vai para a Lixeira.'
+    })
+    expect(installAction({ installed: true, installing: true, name: 'pdf', dest: 'iaIDE' })).toEqual({ label: 'Instalando…', disabled: true, confirm: null })
+  })
+
+  it('installed plugin label', () => {
+    const installed = [
+      { id: 'a@m', version: '1', scope: 'user' as const, enabled: true },
+      { id: 'b@m', version: '1', scope: 'project' as const, enabled: true, projectPath: '/private/var/repo' },
+      { id: 'b@m', version: '1', scope: 'project' as const, enabled: true, projectPath: '/private/var/other' }
+    ]
+    expect(pluginInstalledLabels('a@m', installed, null)).toEqual([{ scope: 'user', label: 'Instalado (global)' }])
+    expect(pluginInstalledLabels('b@m', installed, '/private/var/repo')).toEqual([{ scope: 'project', label: 'Instalado (projeto)' }])
+    // Same plugin in another project, or no project chosen: not installed here.
+    expect(pluginInstalledLabels('b@m', installed, '/var/repo')).toEqual([])
+    expect(pluginInstalledLabels('b@m', installed, null)).toEqual([])
+    expect(pluginInstalledLabels('c@m', installed, '/private/var/repo')).toEqual([])
+  })
+})
+
+const skill = (name: string, scope: SkillLike['scope'], description = '', plugin?: string): SkillLike => ({ name, scope, description, plugin })
+
+describe('skills tab', () => {
+  const skills = [
+    skill('zeta', 'project', 'último'),
+    skill('alpha', 'project', 'primeiro'),
+    skill('mid', 'user', 'Ferramenta de PDF'),
+    skill('fd:frontend-design', 'plugin', 'design', 'frontend-design@claude-plugins-official')
+  ]
+
+  it('skill groups in order with counts', () => {
+    const groups = groupSkills(skills, '')
+    expect(groups.map((g) => [g.title, g.count])).toEqual([
+      ['Projeto', 2],
+      ['Global', 1],
+      ['Plugins', 1]
+    ])
+    expect(groups.map((g) => g.scope)).toEqual(['project', 'user', 'plugin'])
+  })
+
+  it('skills sorted by name', () => {
+    expect(groupSkills(skills, '')[0].skills.map((s) => s.name)).toEqual(['alpha', 'zeta'])
+    expect(groupSkills([skill('b', 'user'), skill('C', 'user'), skill('a', 'user')], '')[1].skills.map((s) => s.name)).toEqual(['a', 'b', 'C'])
+  })
+
+  it('group counts follow the search', () => {
+    const groups = groupSkills(skills, 'ULTIMO')
+    expect(groups.map((g) => g.count)).toEqual([1, 0, 0])
+    expect(groups[0].skills.map((s) => s.name)).toEqual(['zeta'])
+    expect(groupSkills(skills, 'pdf').map((g) => g.count)).toEqual([0, 1, 0])
+  })
+
+  it('empty group reads Nenhuma skill', () => {
+    const groups = groupSkills([skill('a', 'project')], '')
+    expect(groups.map((g) => g.empty)).toEqual([null, 'Nenhuma skill', 'Nenhuma skill'])
+    expect(groupSkills(skills, 'nothing').every((g) => g.empty === 'Nenhuma skill')).toBe(true)
+  })
+
+  it('remove confirmation text', () => {
+    expect(skillActions(skill('alpha', 'project'))).toEqual({ canRemove: true, note: null, removeConfirm: 'Mover alpha para a Lixeira?' })
+    expect(skillActions(skill('mid', 'user')).removeConfirm).toBe('Mover mid para a Lixeira?')
+  })
+
+  it('plugin skills cannot be removed', () => {
+    expect(skillActions(skills[3])).toEqual({ canRemove: false, note: 'Parte do plugin frontend-design@claude-plugins-official', removeConfirm: null })
+    expect(skillActions(skill('fd:x', 'plugin')).note).toBe('Parte do plugin fd')
+  })
+})
+
+describe('updates', () => {
+  const meta = (version: string): SkillSourceMeta => ({
+    source: 'techleads',
+    itemId: 'techleads:pdf',
+    repo: 'tech-leads-club/agent-skills',
+    path: '(docs)/pdf',
+    version,
+    installedAt: '2026-11-04T00:00:00.000Z'
+  })
+
+  it('updateAvailable compares versions', () => {
+    expect(updateAvailable(meta('v1'), 'v2')).toBe(true)
+    expect(updateAvailable(meta('v1'), 'v1')).toBe(false)
+    expect(updateAvailable(null, 'v2')).toBe(false)
+  })
+
+  it('newer remote shows Atualização disponível', () => {
+    expect(skillBadge(meta('v1'), 'v2')).toEqual({ badge: 'Atualização disponível', action: 'Atualizar' })
+    expect(skillBadge(meta('v1'), 'v1')).toBeNull()
+  })
+
+  it('unknown remote version shows no badge', () => {
+    expect(skillBadge(meta('v1'), null)).toBeNull()
+    expect(updateAvailable(meta('v1'), null)).toBe(false)
+    expect(skillBadge(null, null)).toBeNull()
+  })
+})
+
+describe('github repos', () => {
+  it('addRepo stores the slug', () => {
+    expect(addRepo(['anthropics/skills'], ' vercel-labs/agent-skills ')).toEqual({ ok: true, repos: ['anthropics/skills', 'vercel-labs/agent-skills'] })
+    expect(addRepo(['anthropics/skills'], 'Anthropics/Skills')).toEqual({ ok: true, repos: ['anthropics/skills'] })
+  })
+
+  it('addRepo refuses bad format', () => {
+    for (const bad of ['anthropics', 'a/b/c', 'https://github.com/a/b', 'a b/c', ''])
+      expect(addRepo(['anthropics/skills'], bad)).toEqual({ ok: false, error: 'Use o formato owner/repo' })
+  })
+
+  it('removeRepo drops the slug', () => {
+    expect(removeRepo(['anthropics/skills', 'a/b'], 'anthropics/skills')).toEqual(['a/b'])
+    expect(removeRepo(['a/b'], 'x/y')).toEqual(['a/b'])
   })
 })

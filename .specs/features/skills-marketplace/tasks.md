@@ -113,8 +113,8 @@ T11 → T12 → T13
 
 **Done when**:
 
-- [ ] One test per AC listed in Checks for these functions
-- [ ] Gate check passes: `npm test`
+- [x] One test per AC listed in Checks for these functions
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
