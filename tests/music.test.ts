@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_MUSIC,
@@ -7,6 +9,7 @@ import {
   fillBrownNoise,
   musicReducer,
   musicView,
+  stationOrigins,
   type MusicSettings,
   type MusicState
 } from '../src/shared/music'
@@ -52,6 +55,13 @@ describe('music catalog', () => {
     const streams = STATIONS.filter((s) => s.category !== 'noise')
     expect(streams.length).toBeGreaterThan(0)
     for (const s of streams) expect(s.url).toMatch(/^https:\/\//)
+  })
+
+  it('csp media-src matches the catalog origins exactly', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8')
+    const media = /media-src ([^;"]+)/.exec(html)?.[1].trim().split(/\s+/)
+    expect(media?.sort()).toEqual(["'self'", ...stationOrigins()].sort())
+    expect(stationOrigins()).toContain('https://ice1.somafm.com')
   })
 
   it('station ids are unique', () => {
