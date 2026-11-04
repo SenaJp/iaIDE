@@ -100,7 +100,8 @@ export function readClaudeConfig(claudeHome: string, claudeJsonPath: string, cwd
   }
 
   // Plugins: enabled set from settings, install paths from installed_plugins.json.
-  const enabledPlugins: Record<string, boolean> = merged.enabledPlugins ?? {}
+  // Claude Code merges enabledPlugins per plugin: a later file only overrides the keys it declares.
+  const enabledPlugins: Record<string, boolean> = Object.assign({}, ...settings.map((s) => s.data?.enabledPlugins ?? {}))
   const installed: Json = readJson(path.join(claudeHome, 'plugins', 'installed_plugins.json'))?.plugins ?? {}
   const plugins = Object.keys({ ...installed, ...enabledPlugins }).map((name) => ({ name, enabled: enabledPlugins[name] === true }))
 

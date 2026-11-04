@@ -495,6 +495,9 @@ Proof: `npx vitest run tests/skills-market.test.ts -t "techleads hash matches re
 **C65** - Skills tab shows global, project and plugin skills as `readClaudeConfig` finds them (SKM-03, AC 1)
 Proof: `npx vitest run tests/claude-config.test.ts -t "lists global project and plugin skills"`
 
+**C66** - `enabledPlugins` merge per plugin across user, project and local settings; an empty project map hides nothing (SKM-03, AC 11)
+Proof: `npx vitest run tests/claude-config.test.ts -t "enabledPlugins merge per plugin"`
+
 ---
 
 ## Handoff

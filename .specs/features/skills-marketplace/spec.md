@@ -108,6 +108,7 @@ A listagem já existe em parte: `readClaudeConfig` (`src/main/services/claudeCon
 8. WHEN um grupo não tem skills THEN o sistema SHALL mostrar "Nenhuma skill" nesse grupo.
 9. WHEN o usuário clica "Buscar no Marketplace" na aba THEN o sistema SHALL abrir a view Marketplace com o projeto desse worktree pré-selecionado como destino.
 10. WHEN uma instalação ou remoção termina THEN as listas abertas da aba Skills SHALL se atualizar sem recarregar o app.
+11. The system SHALL combinar `enabledPlugins` dos arquivos de settings (usuário, projeto, local) plugin a plugin, de modo que um arquivo posterior só sobrescreva as chaves que declara.  <!-- achado no walk: `enabledPlugins: {}` deixado por `claude plugin uninstall --scope project` escondia os plugins do usuário -->
 
 **Independent Test**: Abrir um worktree com uma skill em `.claude/skills/` → aba Skills mostra em "Projeto" → ver SKILL.md → remover → pasta vai para a Lixeira.
 

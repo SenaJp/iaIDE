@@ -53,4 +53,24 @@ describe('readClaudeConfig skills', () => {
     write(path.join(repo, '.claude', 'skills', 'deploy', 'SKILL.md'), skillMd('y'))
     expect(readClaudeConfig(home, path.join(tmp, '.claude.json'), null).skills.map((s) => s.name)).toEqual(['pdf'])
   })
+
+  it('enabledPlugins merge per plugin across settings files', () => {
+    const dirs = ['a', 'b', 'c'].map((n) => path.join(tmp, 'plugins', n))
+    dirs.forEach((d, i) => write(path.join(d, 'skills', `s${i}`, 'SKILL.md'), skillMd('x')))
+    write(
+      path.join(home, 'plugins', 'installed_plugins.json'),
+      JSON.stringify({ plugins: { 'a@m': [{ installPath: dirs[0] }], 'b@m': [{ installPath: dirs[1] }], 'c@m': [{ installPath: dirs[2] }] } })
+    )
+    write(path.join(home, 'settings.json'), JSON.stringify({ enabledPlugins: { 'a@m': true, 'b@m': true } }))
+    // What `claude plugin uninstall --scope project` leaves behind must not hide the user's plugins.
+    write(path.join(repo, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: {} }))
+    write(path.join(repo, '.claude', 'settings.local.json'), JSON.stringify({ enabledPlugins: { 'b@m': false, 'c@m': true } }))
+    const view = readClaudeConfig(home, path.join(tmp, '.claude.json'), repo)
+    expect(view.skills.filter((s) => s.scope === 'plugin').map((s) => s.name)).toEqual(['a:s0', 'c:s2'])
+    expect(view.plugins).toEqual([
+      { name: 'a@m', enabled: true },
+      { name: 'b@m', enabled: false },
+      { name: 'c@m', enabled: true }
+    ])
+  })
 })
