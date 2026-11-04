@@ -241,8 +241,8 @@ T7 → T8 → T9 → T10 → T11 → T12 → T13
 
 **Done when**:
 
-- [ ] Walk: a toast appears and "Abrir chat" opens the chat
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Walk: a toast appears and "Abrir chat" opens the chat
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

@@ -4,6 +4,7 @@ import { themeById } from '@shared/themes'
 import { Empty } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
+import { Toasts } from './features/notifications/Toasts'
 import { useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
 import { PreferencesView } from './features/settings/PreferencesView'
@@ -79,7 +80,10 @@ export function App(): ReactNode {
         </Panel>
         <Separator className="w-px bg-line hover:bg-focus" />
         <Panel minSize={600}>
-          <main className="h-full min-w-0 bg-ground">{main}</main>
+          <main className="relative h-full min-w-0 bg-ground">
+            {main}
+            <Toasts />
+          </main>
         </Panel>
       </Group>
     </>
