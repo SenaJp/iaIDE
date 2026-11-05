@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
+import { sortProjects } from '@shared/projects'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
@@ -15,6 +16,7 @@ import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
+import { pinProject } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
 
@@ -90,7 +92,7 @@ export function Sidebar(): ReactNode {
             </Button>
           </div>
         )}
-        {projects.map((p) => (
+        {sortProjects(projects).map((p) => (
           <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} />
         ))}
       </div>
@@ -137,14 +139,16 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
   const [confirm, setConfirm] = useState(false)
+  const pinned = project.pinnedAt !== null
 
   async function menu(): Promise<void> {
-    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color, pinned: project.pinnedAt !== null }))
+    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color, pinned }))
     if (!choice) return
     if (choice === 'newDemand') onNewDemand()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
+    else if (choice === 'pin') setProjectPinned(project, !pinned)
     else if (choice === 'toggle') toggle(project.id, !open)
     else if (choice === 'remove') {
       const ok = await call('dialog:confirm', `Remover “${project.name}” do IAide?`, 'O repositório, as worktrees e as conversas continuam no disco; o projeto só sai da lista.', 'Remover')
@@ -167,6 +171,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
         <ProjectColor project={project} />
         <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
           <span className="truncate text-[13px] font-medium">{project.name}</span>
+          {pinned && <Pin size={10} className="shrink-0 text-ink-faint" aria-label="Fixado" />}
           <span className="num ml-1 text-2xs text-ink-faint">{list.length}</span>
           {pendingTotal > 0 && (
             <span
@@ -180,6 +185,9 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
             </span>
           )}
         </button>
+        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className="opacity-0 group-hover:opacity-100" onClick={() => setProjectPinned(project, !pinned)}>
+          {pinned ? <PinOff size={12} /> : <Pin size={12} />}
+        </IconButton>
         <IconButton
           label="Remover projeto do IAide"
           className="opacity-0 group-hover:opacity-100"
@@ -211,6 +219,16 @@ function setProjectColor(project: Project, color: string | null): void {
     // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
     console.error('[projects] cor não salva', e)
     void reloadProjects()
+  })
+}
+
+function setProjectPinned(project: Project, pinned: boolean): void {
+  void pinProject(project.id, pinned, {
+    getProjects: () => useStore.getState().projects,
+    setProjects: (l) => useStore.getState().setProjects(l),
+    save: (id, p) => call('projects:setPinned', id, p),
+    reload: reloadProjects,
+    now: Date.now
   })
 }
 

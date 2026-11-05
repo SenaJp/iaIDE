@@ -149,8 +149,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] Walk: three projects a, b, c; pin c then b → b, c, a; restart → same; unpin b → c, a, b; pin icon on pinned rows only
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Walk: three projects a, b, c; pin c then b → b, c, a; restart → same; unpin b → c, a, b; pin icon on pinned rows only
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
@@ -207,7 +207,7 @@ Proof: `npx vitest run tests/projects.test.ts -t "unknown id changes nothing"`
 
 **Settled mid-build:** none. T4 also passes `pinned` to the existing `projectMenu` call in `Sidebar.tsx` so the tree typechecks between commits; dispatch of `pin` lands in T6.
 **Dispatched:** none
-**Walked:** none
+**Walked:** 2026-11-05, built app (`npm run build`) launched with `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/profile` and `IAIDE_DRIVER=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/driver.js` (stubs `menu:popup` to log the items and answer an id; hover clicks hit the row's real button). Projects alpha, bravo, charlie added from scratch repos in `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/repos`. Start: alpha, bravo, charlie. Hover "Fixar no topo" on charlie → charlie📌, alpha, bravo; on bravo → bravo📌, charlie📌, alpha (`shots/a-hover-bravo.png`: pin icon next to pinned names, pin button beside trash and + on hover). Restart (phase b, same profile) → bravo📌, charlie📌, alpha (`shots/b-restart.png`). Right-click bravo: menu Nova demanda…, —, Abrir em, Copiar caminho, Cor, —, Desafixar, Recolher, —, Remover do IAide…; Desafixar → charlie📌, alpha, bravo. Right-click alpha shows "Fixar no topo". Hover "Desafixar" on charlie → alpha, bravo, charlie. Menu "Fixar no topo" on alpha → alpha📌, bravo, charlie (`shots/b-final.png`). Log: `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/walk.log`.
 
 ---
 
