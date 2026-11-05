@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortProjects } from '../src/shared/projects'
+import { pinProject, type PinDeps } from '../src/renderer/src/features/sidebar/projectPin'
 import type { Project } from '../src/shared/types'
 
 const proj = (name: string, pinnedAt: number | null = null): Project => ({ id: name, name, repoPath: `/r/${name}`, createdAt: 0, color: null, pinnedAt })
@@ -26,5 +27,59 @@ describe('sidebar project order', () => {
     const list = [proj('b'), proj('a', 1)]
     sortProjects(list)
     expect(names(list)).toEqual(['b', 'a'])
+  })
+})
+
+/** A store and a disk: `save` writes the disk (or fails), `reload` copies the disk into the store. */
+function harness(initial: Project[], opts: { fail?: boolean } = {}): { deps: PinDeps; store: () => Project[]; disk: () => Project[] } {
+  let store = initial
+  let disk = initial
+  let t = 1000
+  const deps: PinDeps = {
+    getProjects: () => store,
+    setProjects: (l) => {
+      store = l
+    },
+    save: async (id, pinned) => {
+      if (opts.fail) throw new Error('no handler')
+      disk = disk.map((p) => (p.id === id ? { ...p, pinnedAt: pinned ? t : null } : p))
+    },
+    reload: async () => {
+      store = disk
+    },
+    now: () => ++t
+  }
+  return { deps, store: () => store, disk: () => disk }
+}
+
+describe('sidebar pin action', () => {
+  it('pinning moves the project above unpinned ones', async () => {
+    const h = harness([proj('a'), proj('b'), proj('c')])
+    const done = pinProject('c', true, h.deps)
+    // Optimistic: the store moves before the save resolves.
+    expect(names(sortProjects(h.store()))).toEqual(['c', 'a', 'b'])
+    await done
+    await pinProject('b', true, h.deps)
+    expect(names(sortProjects(h.store()))).toEqual(['b', 'c', 'a'])
+    expect(h.disk().map((p) => p.pinnedAt !== null)).toEqual([false, true, true])
+  })
+
+  it('unpinning returns the project to name order', async () => {
+    const h = harness([proj('a'), proj('b', 5), proj('c', 3)])
+    await pinProject('b', false, h.deps)
+    expect(names(sortProjects(h.store()))).toEqual(['c', 'a', 'b'])
+    expect(h.store().find((p) => p.id === 'b')?.pinnedAt).toBeNull()
+    expect(h.disk().find((p) => p.id === 'b')?.pinnedAt).toBeNull()
+  })
+
+  it('reloads when saving fails', async () => {
+    const h = harness([proj('a'), proj('b')], { fail: true })
+    await pinProject('b', true, h.deps)
+    // The store shows what disk has: b is not pinned.
+    expect(h.store().map((p) => [p.name, p.pinnedAt])).toEqual([
+      ['a', null],
+      ['b', null]
+    ])
+    expect(names(sortProjects(h.store()))).toEqual(['a', 'b'])
   })
 })

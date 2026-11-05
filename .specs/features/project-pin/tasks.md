@@ -131,8 +131,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `tests/project-pin.test.ts` covers pin moving the project above unpinned ones, unpin returning it to name order, reload on a failed save
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/project-pin.test.ts` covers pin moving the project above unpinned ones, unpin returning it to name order, reload on a failed save
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build
