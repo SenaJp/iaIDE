@@ -44,7 +44,7 @@ export function terminalMenu(o: { hasSelection: boolean; exited: boolean }): Men
 }
 
 /** Color ids are `color:<hex>` and `color:none`. */
-export function projectMenu(o: { expanded: boolean; color: string | null }): MenuItem[] {
+export function projectMenu(o: { expanded: boolean; color: string | null; pinned: boolean }): MenuItem[] {
   return [
     { id: 'newDemand', label: 'Nova demanda…' },
     SEP,
@@ -60,6 +60,7 @@ export function projectMenu(o: { expanded: boolean; color: string | null }): Men
       ]
     },
     SEP,
+    { id: 'pin', label: o.pinned ? 'Desafixar' : 'Fixar no topo' },
     { id: 'toggle', label: o.expanded ? 'Recolher' : 'Expandir' },
     SEP,
     { id: 'remove', label: 'Remover do IAide…' }

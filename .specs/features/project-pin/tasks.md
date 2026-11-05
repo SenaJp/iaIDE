@@ -113,8 +113,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `tests/menus.test.ts` order test updated; label test for pinned and unpinned
-- [ ] Gate check passes: `npm test`
+- [x] `tests/menus.test.ts` order test updated; label test for pinned and unpinned
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
@@ -205,7 +205,7 @@ Proof: `npx vitest run tests/projects.test.ts -t "unknown id changes nothing"`
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** none. T4 also passes `pinned` to the existing `projectMenu` call in `Sidebar.tsx` so the tree typechecks between commits; dispatch of `pin` lands in T6.
 **Dispatched:** none
 **Walked:** none
 

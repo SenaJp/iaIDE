@@ -50,20 +50,26 @@ describe('terminal content menu', () => {
 
 describe('sidebar menus', () => {
   it('project menu items in order with Abrir em and Cor submenus', () => {
-    const m = projectMenu({ expanded: true, color: null })
-    expect(labels(m)).toEqual(['Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', '—', 'Recolher', '—', 'Remover do IAide…'])
+    const m = projectMenu({ expanded: true, color: null, pinned: false })
+    expect(labels(m)).toEqual(['Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', '—', 'Fixar no topo', 'Recolher', '—', 'Remover do IAide…'])
     expect(labels(item(m, 'openIn').submenu!)).toEqual(['Finder', 'VS Code', 'Cursor'])
     expect(labels(item(m, 'color').submenu!)).toEqual([...PROJECT_COLORS.map((c) => c.name), '—', 'Sem cor'])
     expect(PROJECT_COLORS).toHaveLength(8)
-    expect(item(projectMenu({ expanded: false, color: null }), 'toggle').label).toBe('Expandir')
+    expect(item(projectMenu({ expanded: false, color: null, pinned: false }), 'toggle').label).toBe('Expandir')
+  })
+
+  it('project pin label', () => {
+    expect(item(projectMenu({ expanded: true, color: null, pinned: false }), 'pin').label).toBe('Fixar no topo')
+    expect(item(projectMenu({ expanded: true, color: null, pinned: true }), 'pin').label).toBe('Desafixar')
+    expect(labels(projectMenu({ expanded: false, color: null, pinned: true })).slice(5, 8)).toEqual(['—', 'Desafixar', 'Expandir'])
   })
 
   it('project color is checked, or Sem cor when none', () => {
-    const azul = projectMenu({ expanded: true, color: '#0090ff' })
+    const azul = projectMenu({ expanded: true, color: '#0090ff', pinned: false })
     const checked = (m: MenuItem[]): string[] => item(m, 'color').submenu!.filter((i) => !('separator' in i) && i.checked).map((i) => (i as { label: string }).label)
     expect(checked(azul)).toEqual(['Azul'])
-    expect(checked(projectMenu({ expanded: true, color: null }))).toEqual(['Sem cor'])
-    expect(checked(projectMenu({ expanded: true, color: '#123456' }))).toEqual([])
+    expect(checked(projectMenu({ expanded: true, color: null, pinned: false }))).toEqual(['Sem cor'])
+    expect(checked(projectMenu({ expanded: true, color: '#123456', pinned: false }))).toEqual([])
   })
 
   it('worktree menu items in order', () => {

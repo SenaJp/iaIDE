@@ -139,7 +139,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const [confirm, setConfirm] = useState(false)
 
   async function menu(): Promise<void> {
-    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color }))
+    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color, pinned: project.pinnedAt !== null }))
     if (!choice) return
     if (choice === 'newDemand') onNewDemand()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
