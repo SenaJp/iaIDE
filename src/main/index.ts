@@ -348,6 +348,7 @@ app.whenReady().then(async () => {
     },
     'projects:remove': (id) => projects.remove(id),
     'projects:setColor': (id, color) => projects.setColor(id, color),
+    'projects:setPinned': (id, pinned) => projects.setPinned(id, pinned),
     'dialog:pickFolder': async () => {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]

@@ -330,6 +330,7 @@ export interface IpcApi extends MarketIpcApi {
   'projects:add': (repoPath: string) => Project
   'projects:remove': (id: string) => void
   'projects:setColor': (id: string, color: string | null) => void
+  'projects:setPinned': (id: string, pinned: boolean) => void
   'dialog:pickFolder': () => string | null
 
   'worktrees:list': (projectId: string) => Worktree[]
