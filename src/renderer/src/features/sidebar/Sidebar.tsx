@@ -16,7 +16,7 @@ import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
-import { pinProject } from './projectPin'
+import { pinProject, pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
 
@@ -148,7 +148,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
-    else if (choice === 'pin') setProjectPinned(project, !pinned)
+    else if (choice === 'pin') setProjectPinned(project, pinTarget(project))
     else if (choice === 'toggle') toggle(project.id, !open)
     else if (choice === 'remove') {
       const ok = await call('dialog:confirm', `Remover “${project.name}” do IAide?`, 'O repositório, as worktrees e as conversas continuam no disco; o projeto só sai da lista.', 'Remover')
@@ -185,7 +185,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
             </span>
           )}
         </button>
-        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className="opacity-0 group-hover:opacity-100" onClick={() => setProjectPinned(project, !pinned)}>
+        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className="opacity-0 group-hover:opacity-100" onClick={() => setProjectPinned(project, pinTarget(project))}>
           {pinned ? <PinOff size={12} /> : <Pin size={12} />}
         </IconButton>
         <IconButton

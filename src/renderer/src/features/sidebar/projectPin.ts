@@ -9,6 +9,11 @@ export interface PinDeps {
   now: () => number
 }
 
+/** What the project's "Fixar no topo"/"Desafixar" control (menu or hover) asks for: the opposite of its pin. */
+export function pinTarget(project: Project): boolean {
+  return project.pinnedAt === null
+}
+
 // Optimistic, like the project color: the row moves at once, main stores its own timestamp.
 export async function pinProject(id: string, pinned: boolean, deps: PinDeps): Promise<void> {
   deps.setProjects(deps.getProjects().map((p) => (p.id === id ? { ...p, pinnedAt: pinned ? deps.now() : null } : p)))

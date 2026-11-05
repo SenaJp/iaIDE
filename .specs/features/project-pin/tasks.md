@@ -186,8 +186,8 @@ Proof: `npx vitest run tests/project-pin.test.ts -t "order edge cases"`
 **C9** - A pinned project shows a pin icon next to its name; an unpinned one does not (PIN-06, AC 6)
 Proof: walk - pin one of two projects; only its row shows the pin icon
 
-**C10** - The hover button pins and unpins the project (PIN-03, PIN-04, AC 3-4)
-Proof: walk - hover an unpinned project, use "Fixar no topo", it moves to the top; use "Desafixar", it returns to name order
+**C10** - The hover button and the menu item pin and unpin the project (PIN-03, PIN-04, AC 3-4)
+Proof: walk - hover "Fixar no topo" on charlie and bravo moves them to the top; menu "Desafixar" on bravo and hover "Desafixar" on charlie return them to name order; menu "Fixar no topo" on alpha moves it to the top
 
 **C11** - A reopened database returns the stored `pinnedAt`, and null for never-pinned projects (PIN-07, AC 7)
 Proof: `npx vitest run tests/projects.test.ts -t "pin survives reopening"`
@@ -201,12 +201,18 @@ Proof: `npx vitest run tests/project-pin.test.ts -t "reloads when saving fails"`
 **C14** - `setPinned` with an unknown id changes no project (PIN-03, edge case)
 Proof: `npx vitest run tests/projects.test.ts -t "unknown id changes nothing"`
 
+**C15** - Unpinned names sort ignoring accent and case in `pt-BR`: zeta, Ábaco, beta, Écho, delta, abc → Ábaco, abc, beta, delta, Écho, zeta; Eco/éco/eco get one order from any input order (PIN-10, AC 10)
+Proof: `npx vitest run tests/project-pin.test.ts -t "accented names sort next to their letter"`
+
+**C16** - The menu item and the hover button ask for the opposite of the project's pin: unpinned → pin, pinned (even at 0) → unpin (PIN-03, PIN-04, AC 3-4)
+Proof: `npx vitest run tests/project-pin.test.ts -t "the pin control asks for the opposite state"`
+
 ---
 
 ## Handoff
 
-**Settled mid-build:** none. T4 also passes `pinned` to the existing `projectMenu` call in `Sidebar.tsx` so the tree typechecks between commits; dispatch of `pin` lands in T6.
-**Dispatched:** Verifier (validate.md) at `e6ef4f6`
+**Settled mid-build:** none. T4 also passes `pinned` to the existing `projectMenu` call in `Sidebar.tsx` so the tree typechecks between commits; dispatch of `pin` lands in T6. Verifier finding on accents, 2026-11-05: user chose "Acento junto da letra (Recommended)" → PIN-10, C15. The menu/hover target moved into `pinTarget` (C16); the Verifier's Sidebar mutation is re-pointed at that helper, the same mutation at the rule's new home.
+**Dispatched:** Verifier (validate.md) at `e6ef4f6` - returned (FAIL, 3 findings)
 **Walked:** 2026-11-05, built app (`npm run build`) launched with `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/profile` and `IAIDE_DRIVER=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/driver.js` (stubs `menu:popup` to log the items and answer an id; hover clicks hit the row's real button). Projects alpha, bravo, charlie added from scratch repos in `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/repos`. Start: alpha, bravo, charlie. Hover "Fixar no topo" on charlie → charlie📌, alpha, bravo; on bravo → bravo📌, charlie📌, alpha (`shots/a-hover-bravo.png`: pin icon next to pinned names, pin button beside trash and + on hover). Restart (phase b, same profile) → bravo📌, charlie📌, alpha (`shots/b-restart.png`). Right-click bravo: menu Nova demanda…, —, Abrir em, Copiar caminho, Cor, —, Desafixar, Recolher, —, Remover do IAide…; Desafixar → charlie📌, alpha, bravo. Right-click alpha shows "Fixar no topo". Hover "Desafixar" on charlie → alpha, bravo, charlie. Menu "Fixar no topo" on alpha → alpha📌, bravo, charlie (`shots/b-final.png`). Log: `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk/walk.log`.
 
 ---

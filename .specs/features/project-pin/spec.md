@@ -35,6 +35,7 @@ A lista de projetos da barra lateral é sempre alfabética. Com muitos repositó
 | Persistência | Coluna `pinned_at` (epoch ms, null = não fixado) na tabela `projects`, por migração nova | Mesmo padrão de `color` e de `chat_meta.pinned_at` | y |
 | Falha ao salvar | Atualização otimista; se o IPC falhar, recarrega a lista do disco | Mesmo padrão de `setProjectColor` | y |
 | Remover e adicionar de novo | Projeto volta sem pin (é um registro novo) | Remover apaga a linha de `projects` | y |
+| Acentos na ordem dos não fixados | Acento junto da letra (Ábaco perto de abc, Écho perto de e), com locale fixo `pt-BR` | Achado do Verifier; usuário escolheu "Acento junto da letra" em 2026-11-05 | y |
 | Fixar recolhe/expande? | Não; pin e expansão são independentes | Nada na escolha do usuário liga os dois | y |
 
 **Open questions:** none - all resolved or logged above.
@@ -61,6 +62,8 @@ A lista de projetos da barra lateral é sempre alfabética. Com muitos repositó
 8. PIN-08: WHEN o banco existente (sem a coluna) é aberto pela versão nova THEN a migração SHALL adicionar `pinned_at` e todos os projetos existentes SHALL ter `pinnedAt` null.
 9. PIN-09: IF gravar o pin falha THEN a barra lateral SHALL recarregar os projetos do disco, mostrando o estado persistido.
 
+10. PIN-10: The system SHALL ordenar os não fixados ignorando acento além de maiúsculas, com locale `pt-BR` fixo, e nomes iguais exceto por acento ou maiúscula SHALL ter uma ordem única, qualquer que seja a ordem de entrada.
+
 **Independent Test**: Com três projetos (a, b, c), fixar "c" e depois "b": a barra lateral mostra b, c, a. Reiniciar o app: mesma ordem. Desafixar "b": c, a, b.
 
 ---
@@ -70,6 +73,7 @@ A lista de projetos da barra lateral é sempre alfabética. Com muitos repositó
 - WHEN dois projetos não fixados diferem só em maiúsculas ("api" e "Billing") THEN a ordem SHALL ser alfabética ignorando maiúsculas (api, Billing). (PIN-05)
 - WHEN todos os projetos estão fixados THEN a ordem SHALL ser só por `pinnedAt` decrescente. (PIN-05)
 - WHEN nenhum projeto está fixado THEN a ordem SHALL ser a alfabética atual. (PIN-05)
+- WHEN os não fixados são "zeta", "Ábaco", "beta", "Écho", "delta" THEN a ordem SHALL ser Ábaco, beta, delta, Écho, zeta. (PIN-10)
 - IF `projects:setPinned` recebe um id inexistente THEN o sistema SHALL não alterar nenhum projeto. (PIN-03)
 
 ---
@@ -87,8 +91,9 @@ A lista de projetos da barra lateral é sempre alfabética. Com muitos repositó
 | PIN-07 | P1: Fixar e desafixar projeto | Tasks | Pending |
 | PIN-08 | P1: Fixar e desafixar projeto | Tasks | Pending |
 | PIN-09 | P1: Fixar e desafixar projeto | Tasks | Pending |
+| PIN-10 | P1: Fixar e desafixar projeto | Verification | Pending |
 
-**Coverage:** 9 total, 0 mapped to tasks, 9 unmapped ⚠️
+**Coverage:** 10 total, 10 mapped to checks
 
 ---
 

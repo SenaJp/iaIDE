@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/renderer/src/features/sidebar/projectPin.ts",
+    "old": "pinnedAt: pinned ? deps.now() : null",
+    "new": "pinnedAt: pinned ? 1 : null",
+    "proof": "npx vitest run tests/project-pin.test.ts -t \"pinning moves the project above unpinned ones\"",
+    "label": "C4 optimistic pin stores a constant time, so the last pinned is not first"
+  },
+  {
+    "file": "src/renderer/src/features/sidebar/projectPin.ts",
+    "old": "return project.pinnedAt === null",
+    "new": "return true",
+    "proof": "npx vitest run tests/project-pin.test.ts -t \"the pin control asks for the opposite state\"",
+    "label": "C16 (was C6 in Sidebar.tsx) menu Desafixar pins again instead of unpinning - re-pointed: the rule moved from Sidebar.tsx `!pinned` into pinTarget"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "SET pinned_at = ? WHERE id = ?'",
+    "new": "SET pinned_at = ? WHERE id = ? OR 1'",
+    "proof": "npx vitest run tests/projects.test.ts -t \"unknown id changes nothing\"",
+    "label": "C14 setPinned writes every project, not only the id given"
+  }
+]

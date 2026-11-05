@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortProjects } from '../src/shared/projects'
-import { pinProject, type PinDeps } from '../src/renderer/src/features/sidebar/projectPin'
+import { pinProject, pinTarget, type PinDeps } from '../src/renderer/src/features/sidebar/projectPin'
 import type { Project } from '../src/shared/types'
 
 const proj = (name: string, pinnedAt: number | null = null): Project => ({ id: name, name, repoPath: `/r/${name}`, createdAt: 0, color: null, pinnedAt })
@@ -21,6 +21,12 @@ describe('sidebar project order', () => {
     expect(names(sortProjects([proj('c'), proj('a'), proj('b')]))).toEqual(['a', 'b', 'c'])
     // A pin at epoch 0 is still a pin.
     expect(names(sortProjects([proj('a'), proj('z', 0)]))).toEqual(['z', 'a'])
+  })
+
+  it('accented names sort next to their letter', () => {
+    expect(names(sortProjects([proj('zeta'), proj('Ábaco'), proj('beta'), proj('Écho'), proj('delta'), proj('abc')]))).toEqual(['Ábaco', 'abc', 'beta', 'delta', 'Écho', 'zeta'])
+    // Names equal but for accent or case keep one fixed order, whatever the input order.
+    expect(names(sortProjects([proj('Eco'), proj('éco'), proj('eco')]))).toEqual(names(sortProjects([proj('eco'), proj('Eco'), proj('éco')])))
   })
 
   it('leaves the input list untouched', () => {
@@ -56,12 +62,23 @@ describe('sidebar pin action', () => {
   it('pinning moves the project above unpinned ones', async () => {
     const h = harness([proj('a'), proj('b'), proj('c')])
     const done = pinProject('c', true, h.deps)
-    // Optimistic: the store moves before the save resolves.
+    // Optimistic: the store moves before the save resolves, stamped with now().
     expect(names(sortProjects(h.store()))).toEqual(['c', 'a', 'b'])
+    expect(h.store().find((p) => p.id === 'c')?.pinnedAt).toBe(1001)
     await done
+    // Pinned in name order, so only the pin time can put the last pinned first.
+    await pinProject('a', true, h.deps)
+    expect(h.store().find((p) => p.id === 'a')?.pinnedAt).toBe(1002)
+    expect(names(sortProjects(h.store()))).toEqual(['a', 'c', 'b'])
     await pinProject('b', true, h.deps)
-    expect(names(sortProjects(h.store()))).toEqual(['b', 'c', 'a'])
-    expect(h.disk().map((p) => p.pinnedAt !== null)).toEqual([false, true, true])
+    expect(names(sortProjects(h.store()))).toEqual(['b', 'a', 'c'])
+    expect(h.disk().map((p) => p.pinnedAt !== null)).toEqual([true, true, true])
+  })
+
+  it('the pin control asks for the opposite state', () => {
+    expect(pinTarget(proj('a'))).toBe(true)
+    expect(pinTarget(proj('a', 5))).toBe(false)
+    expect(pinTarget(proj('a', 0))).toBe(false)
   })
 
   it('unpinning returns the project to name order', async () => {
