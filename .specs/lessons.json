@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 33,
+  "next_id": 35,
   "lessons": [
     {
       "id": "L-001",
@@ -15,17 +15,19 @@
       "features": [
         "pomodoro",
         "background",
-        "context-menus"
+        "context-menus",
+        "project-pin"
       ],
-      "recurrence": 3,
+      "recurrence": 4,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
-        "mutations.json C20 (renderer)"
+        "mutations.json C20 (renderer)",
+        "mutations.json C6 Sidebar.tsx menu dispatch (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-04T19:46:38Z"
+      "last_seen": "2026-11-05T17:19:27Z"
     },
     {
       "id": "L-002",
@@ -584,6 +586,42 @@
       ],
       "created": "2026-11-04T19:46:38Z",
       "last_seen": "2026-11-04T19:46:38Z"
+    },
+    {
+      "id": "L-033",
+      "key": "surviving_mutant::test time ordered lists with inputs whose name order disagrees with the time order so a tie falling back to names cannot pass",
+      "text": "Test time-ordered lists with inputs whose name order disagrees with the time order, so a tie falling back to names cannot pass.",
+      "signal": "surviving_mutant",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-pin"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C4 projectPin.ts now() (renderer)"
+      ],
+      "created": "2026-11-05T17:19:26Z",
+      "last_seen": "2026-11-05T17:19:26Z"
+    },
+    {
+      "id": "L-034",
+      "key": "ac_gap::when moving a sql order by into a js sort compare accented names both ways collate nocase and localecompare order them differently",
+      "text": "When moving a SQL ORDER BY into a JS sort, compare accented names both ways; COLLATE NOCASE and localeCompare order them differently.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-pin"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "sortProjects vs COLLATE NOCASE (shared) (shared)"
+      ],
+      "created": "2026-11-05T17:19:27Z",
+      "last_seen": "2026-11-05T17:19:27Z"
     }
   ]
 }

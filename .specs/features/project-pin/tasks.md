@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - same pattern as `projects.color` (migration + `ProjectService` + IPC + optimistic renderer update); ordering rule in `src/shared/projects.ts`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-05 - user: "sim"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`

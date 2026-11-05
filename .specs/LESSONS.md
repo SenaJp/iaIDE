@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 3 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus
-- evidence: mutations.json C18 (renderer) (+2 more)
-- last seen: 2026-11-04T19:46:38Z
+- signal: `surviving_mutant` · recurrence: 4 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin
+- evidence: mutations.json C18 (renderer) (+3 more)
+- last seen: 2026-11-05T17:19:27Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -203,6 +203,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: attention
 - evidence: tests/attention.test.ts C22 (tests)
 - last seen: 2026-11-04T19:46:38Z
+
+### L-033 - Test time-ordered lists with inputs whose name order disagrees with the time order, so a tie falling back to names cannot pass.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-pin
+- evidence: mutations.json C4 projectPin.ts now() (renderer)
+- last seen: 2026-11-05T17:19:26Z
+
+### L-034 - When moving a SQL ORDER BY into a JS sort, compare accented names both ways; COLLATE NOCASE and localeCompare order them differently.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-pin
+- evidence: sortProjects vs COLLATE NOCASE (shared) (shared)
+- last seen: 2026-11-05T17:19:27Z
 
 ## Quarantined (failed when applied - ignore)
 
