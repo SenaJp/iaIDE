@@ -95,8 +95,8 @@ T1 → T2 → T3 → T4 → T5 → T6
 
 **Done when**:
 
-- [ ] `tests/project-pin.test.ts` covers mixed, all pinned, none pinned, case-only name differences
-- [ ] Gate check passes: `npm test`
+- [x] `tests/project-pin.test.ts` covers mixed, all pinned, none pinned, case-only name differences
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
