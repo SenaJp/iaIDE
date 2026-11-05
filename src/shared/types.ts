@@ -13,6 +13,8 @@ export interface Project {
   createdAt: number
   /** Hex color marking the project in the sidebar; null = none. */
   color: string | null
+  /** Epoch ms the project was pinned to the top of the sidebar; null = not pinned. */
+  pinnedAt: number | null
 }
 
 export interface Worktree {

@@ -94,7 +94,9 @@ const MIGRATIONS: string[] = [
     title TEXT
   );`,
   // Worktrees created as "isolated": removed automatically once their work is committed and their terminals close.
-  `ALTER TABLE worktree_meta ADD COLUMN ephemeral INTEGER NOT NULL DEFAULT 0;`
+  `ALTER TABLE worktree_meta ADD COLUMN ephemeral INTEGER NOT NULL DEFAULT 0;`,
+  // Epoch ms the project was pinned to the top of the sidebar; null = not pinned.
+  `ALTER TABLE projects ADD COLUMN pinned_at INTEGER;`
 ]
 
 export type Db = DatabaseSync

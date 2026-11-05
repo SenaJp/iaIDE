@@ -77,7 +77,8 @@ export class ProjectService {
         name: r.name as string,
         repoPath: r.repo_path as string,
         createdAt: r.created_at as number,
-        color: (r.color as string | null) ?? null
+        color: (r.color as string | null) ?? null,
+        pinnedAt: (r.pinned_at as number | null) ?? null
       })
     )
   }
@@ -95,7 +96,7 @@ export class ProjectService {
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
   }
@@ -103,6 +104,10 @@ export class ProjectService {
   setColor(id: string, color: string | null): void {
     if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Cor inválida: ${color}`)
     this.db.prepare('UPDATE projects SET color = ? WHERE id = ?').run(color, id)
+  }
+
+  setPinned(id: string, pinned: boolean): void {
+    this.db.prepare('UPDATE projects SET pinned_at = ? WHERE id = ?').run(pinned ? Date.now() : null, id)
   }
 
   remove(id: string): void {
