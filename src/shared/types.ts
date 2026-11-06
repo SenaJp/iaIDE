@@ -76,6 +76,8 @@ export interface SessionSummary extends TokenTotals {
   prUrl: string | null
   /** When the user pinned this chat in the sidebar; null = not pinned. */
   pinnedAt: number | null
+  /** Started by Claude Code itself in the background (`sessionKind: "bg"`), not by the user. */
+  background: boolean
 }
 
 export type TimelineKind = 'user' | 'assistant' | 'thinking' | 'tool_use' | 'tool_result' | 'system'
@@ -357,7 +359,7 @@ export interface IpcApi extends MarketIpcApi {
   'pty:kill': (ptyId: string) => void
   'pty:list': () => PtyInfo[]
 
-  'sessions:list': (filter: { worktreePath?: string; projectId?: string; limit?: number; pinnedFirst?: boolean }) => SessionSummary[]
+  'sessions:list': (filter: { worktreePath?: string; projectId?: string; limit?: number; pinnedFirst?: boolean; sidebar?: boolean }) => SessionSummary[]
   'sessions:get': (sessionId: string) => SessionSummary | null
   'sessions:timeline': (sessionId: string, agentId?: string) => TimelineItem[]
   'sessions:subagents': (sessionId: string) => SubagentSummary[]

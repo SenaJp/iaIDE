@@ -21,7 +21,7 @@ export function underRoots(col: string, roots: string[]): { sql: string; params:
 }
 
 const SESSION_COLS = `
-  s.id, s.cwd, s.git_branch, s.ai_title, s.first_prompt, s.pr_url, s.cli_cost, s.started_at, s.last_at, s.prompt_count,
+  s.id, s.cwd, s.git_branch, s.ai_title, s.first_prompt, s.pr_url, s.cli_cost, s.started_at, s.last_at, s.prompt_count, s.background,
   (SELECT COALESCE(SUM(input),0) FROM usage u WHERE u.session_id = s.id) AS input,
   (SELECT COALESCE(SUM(output),0) FROM usage u WHERE u.session_id = s.id) AS output,
   (SELECT COALESCE(SUM(cw5m + cw1h),0) FROM usage u WHERE u.session_id = s.id) AS cache_write,
@@ -55,18 +55,21 @@ function toSession(r: Row): SessionSummary {
     costUsd: r.cost as number,
     cliCostUsd: (r.cli_cost as number) ?? null,
     prUrl: (r.pr_url as string) ?? null,
-    pinnedAt: (r.pinned_at as number) ?? null
+    pinnedAt: (r.pinned_at as number) ?? null,
+    background: r.background === 1
   }
 }
 
 export class Queries {
   constructor(private db: Db) {}
 
-  listSessions(roots: string[] | null, limit = 200, pinnedFirst = false): SessionSummary[] {
+  /** `sidebar` leaves out what the user never opened: background sessions and sessions without a prompt. */
+  listSessions(roots: string[] | null, limit = 200, pinnedFirst = false, sidebar = false): SessionSummary[] {
     const where = roots ? underRoots('s.cwd', roots) : { sql: '1', params: [] }
     const order = pinnedFirst ? 'pinned_at IS NULL, pinned_at DESC, s.last_at DESC' : 's.last_at DESC'
+    const own = sidebar ? ' AND s.background = 0 AND s.prompt_count > 0' : ''
     const rows = this.db
-      .prepare(`SELECT ${SESSION_COLS} FROM sessions s WHERE ${where.sql} AND s.last_at IS NOT NULL ORDER BY ${order} LIMIT ?`)
+      .prepare(`SELECT ${SESSION_COLS} FROM sessions s WHERE ${where.sql} AND s.last_at IS NOT NULL${own} ORDER BY ${order} LIMIT ?`)
       .all(...where.params, limit) as Row[]
     return rows.map(toSession)
   }

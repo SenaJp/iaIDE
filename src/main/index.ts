@@ -383,7 +383,7 @@ app.whenReady().then(async () => {
     'pty:kill': (id) => ptys.kill(id),
     'pty:list': () => ptys.list(),
 
-    'sessions:list': (f) => queries.listSessions(rootsFor(f), f.limit, f.pinnedFirst),
+    'sessions:list': (f) => queries.listSessions(rootsFor(f), f.limit, f.pinnedFirst, f.sidebar),
     'sessions:get': (id) => queries.getSession(id),
     'sessions:timeline': (id, agentId) => queries.timeline(id, agentId),
     'sessions:subagents': (id) => queries.subagents(id),

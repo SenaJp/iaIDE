@@ -224,6 +224,41 @@ describe('background sessions', () => {
     expect(background('named')).toBe(0)
   })
 
+  /** Under /tmp/sb: three normal chats (n1 oldest), a newer background session and a newer stub without any prompt. */
+  function sidebarFixture(): void {
+    const at = (min: number): string => `2026-11-05T18:${String(min).padStart(2, '0')}:00.000Z`
+    const l = (id: string, min: number, d: object): string => JSON.stringify({ sessionId: id, cwd: '/tmp/sb', timestamp: at(min), ...d }) + '\n'
+    const u = (id: string, min: number, extra: object = {}): string => l(id, min, { type: 'user', message: { role: 'user', content: `prompt ${id}` }, ...extra })
+    const dir = path.join(root, '-tmp-sb')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'n1.jsonl'), u('n1', 1))
+    fs.writeFileSync(path.join(dir, 'n2.jsonl'), u('n2', 2))
+    fs.writeFileSync(path.join(dir, 'n3.jsonl'), u('n3', 3))
+    fs.writeFileSync(path.join(dir, 'bg1.jsonl'), u('bg1', 8, { sessionKind: 'bg' }))
+    fs.writeFileSync(path.join(dir, 'stub.jsonl'), l('stub', 9, { type: 'ai-title', aiTitle: 'fix-me-label' }) + l('stub', 9, { type: 'pr-link', prUrl: 'https://x/pr/1', prNumber: 1 }))
+    indexAll()
+  }
+
+  it('sidebar list hides background and empty sessions', () => {
+    sidebarFixture()
+    const q = new Queries(db)
+    expect(q.listSessions(['/tmp/sb'], 10, true, true).map((s) => s.id)).toEqual(['n3', 'n2', 'n1'])
+    // The limit counts what is left after the filter: the two newest normal chats.
+    expect(q.listSessions(['/tmp/sb'], 2, true, true).map((s) => s.id)).toEqual(['n3', 'n2'])
+  })
+
+  it('full list keeps background sessions flagged', () => {
+    sidebarFixture()
+    const all = new Queries(db).listSessions(['/tmp/sb'], 10)
+    expect(all.map((s) => [s.id, s.background])).toEqual([
+      ['stub', false],
+      ['bg1', true],
+      ['n3', false],
+      ['n2', false],
+      ['n1', false]
+    ])
+  })
+
   it('version bump flags old background sessions', () => {
     fs.writeFileSync(path.join(root, '-tmp-demo', 'old.jsonl'), user('old', 'tarefa em background', { sessionKind: 'bg' }))
     const ix = indexAll()
