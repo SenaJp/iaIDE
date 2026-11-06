@@ -97,8 +97,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] `tests/hook-bridge.test.ts` covers clear and resume rebinding, startup and compact not, PreToolUse/Stop/Notification/UserPromptSubmit not
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/hook-bridge.test.ts` covers clear and resume rebinding, startup and compact not, PreToolUse/Stop/Notification/UserPromptSubmit not
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

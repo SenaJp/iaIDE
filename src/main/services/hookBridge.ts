@@ -45,6 +45,14 @@ export function stateFor(event: string, prev: LiveState | undefined, notificatio
   }
 }
 
+/**
+ * Whether an event with another session id moves the tab to that session: only its own claude starting a new
+ * chat (/clear) or opening another one (/resume). A child claude inherits IAIDE_PTY_ID and must not take the tab.
+ */
+export function rebindsTab(ev: Pick<HookEvent, 'event' | 'source'>): boolean {
+  return ev.event === 'SessionStart' && (ev.source === 'clear' || ev.source === 'resume')
+}
+
 export class HookBridge {
   private server: http.Server | null = null
   private token = randomBytes(16).toString('hex')

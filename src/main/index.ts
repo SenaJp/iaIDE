@@ -20,7 +20,7 @@ import { readClaudeConfig } from './services/claudeConfig'
 import { EnvFiles } from './services/envFiles'
 import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService, git } from './services/git'
-import { HookBridge } from './services/hookBridge'
+import { HookBridge, rebindsTab } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
@@ -243,7 +243,7 @@ app.whenReady().then(async () => {
   let pendingOpen: ChatTarget | null = null
   const bridge = new HookBridge(path.join(userData, 'hook-settings.json'), (ev, status) => {
     // /clear (or a resume that forks) starts a new session inside the same PTY.
-    if (ev.ptyId && ptys.bindSession(ev.ptyId, ev.sessionId)) {
+    if (ev.ptyId && rebindsTab(ev) && ptys.bindSession(ev.ptyId, ev.sessionId)) {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)

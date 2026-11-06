@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HookBridge, stateFor, type HookEvent } from '../src/main/services/hookBridge'
+import { HookBridge, rebindsTab, stateFor, type HookEvent } from '../src/main/services/hookBridge'
 import type { LiveStatus } from '../src/shared/types'
 
 describe('stateFor', () => {
@@ -16,6 +16,22 @@ describe('stateFor', () => {
     expect(stateFor('Notification', 'idle')).toBe('waiting')
     expect(stateFor('Notification', 'running', null)).toBe('waiting')
     expect(stateFor('Notification', 'idle', 'permission_prompt')).toBe('waiting')
+  })
+})
+
+describe('rebindsTab', () => {
+  it('rebinds a tab only on clear or resume', () => {
+    // The tab's own claude switching chats.
+    expect(rebindsTab({ event: 'SessionStart', source: 'clear' })).toBe(true)
+    expect(rebindsTab({ event: 'SessionStart', source: 'resume' })).toBe(true)
+    // A child claude starting with the tab's IAIDE_PTY_ID, or a compaction: the tab keeps its chat.
+    expect(rebindsTab({ event: 'SessionStart', source: 'startup' })).toBe(false)
+    expect(rebindsTab({ event: 'SessionStart', source: 'compact' })).toBe(false)
+    expect(rebindsTab({ event: 'SessionStart', source: null })).toBe(false)
+    for (const event of ['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'SubagentStop', 'Stop', 'SessionEnd']) {
+      expect(rebindsTab({ event, source: null })).toBe(false)
+      expect(rebindsTab({ event, source: 'clear' })).toBe(false)
+    }
   })
 })
 
