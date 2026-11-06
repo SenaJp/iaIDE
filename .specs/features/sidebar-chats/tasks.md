@@ -169,8 +169,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] `tests/project-pin.test.ts` → quick chat tests for main path (even when it differs from `repoPath`, not first in the list) and fallback with no list; `tests/menus.test.ts` order test updated
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/project-pin.test.ts` → quick chat tests for main path (even when it differs from `repoPath`, not first in the list) and fallback with no list; `tests/menus.test.ts` order test updated
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

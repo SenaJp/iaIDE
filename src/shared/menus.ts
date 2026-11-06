@@ -46,6 +46,7 @@ export function terminalMenu(o: { hasSelection: boolean; exited: boolean }): Men
 /** Color ids are `color:<hex>` and `color:none`. */
 export function projectMenu(o: { expanded: boolean; color: string | null; pinned: boolean }): MenuItem[] {
   return [
+    { id: 'newChat', label: 'Novo chat' },
     { id: 'newDemand', label: 'Nova demanda…' },
     SEP,
     OPEN_IN,

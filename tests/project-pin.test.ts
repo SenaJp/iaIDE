@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { sortProjects } from '../src/shared/projects'
+import { quickChatPath, sortProjects } from '../src/shared/projects'
 import { pinProject, pinTarget, type PinDeps } from '../src/renderer/src/features/sidebar/projectPin'
-import type { Project } from '../src/shared/types'
+import type { Project, Worktree } from '../src/shared/types'
 
 const proj = (name: string, pinnedAt: number | null = null): Project => ({ id: name, name, repoPath: `/r/${name}`, createdAt: 0, color: null, pinnedAt })
 const names = (l: Project[]): string[] => l.map((p) => p.name)
@@ -98,5 +98,22 @@ describe('sidebar pin action', () => {
       ['b', null]
     ])
     expect(names(sortProjects(h.store()))).toEqual(['a', 'b'])
+  })
+})
+
+const wt = (p: string, isMain: boolean): Worktree => ({ path: p, projectId: 'a', branch: 'main', head: '0', title: p, isMain, locked: false, createdAt: null, ephemeral: false })
+
+describe('quick chat', () => {
+  it('quick chat opens in the main worktree', () => {
+    // git reports the main checkout under its real path, which can differ from the stored repo path.
+    expect(quickChatPath(proj('a'), [wt('/w/feature', false), wt('/real/a', true)])).toBe('/real/a')
+    expect(quickChatPath(proj('a'), [wt('/r/a', true), wt('/w/x', false)])).toBe('/r/a')
+  })
+
+  it('quick chat falls back to the repo path', () => {
+    expect(quickChatPath(proj('a'), [])).toBe('/r/a')
+    expect(quickChatPath(proj('a'), undefined)).toBe('/r/a')
+    // A list without the main checkout (not loaded yet) never picks a demand worktree.
+    expect(quickChatPath(proj('a'), [wt('/w/feature', false)])).toBe('/r/a')
   })
 })
