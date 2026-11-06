@@ -115,8 +115,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] `tests/chat-cards.test.ts` covers open tab without prompt listed, each status (waiting over running, unread, running with/without tool, open idle "Parado", exited open/closed, closed none), time "nova" vs relative, edge per state, active tab
-- [ ] Gate check passes: `npm test`
+- [x] `tests/chat-cards.test.ts` covers open tab without prompt listed, each status (waiting over running, unread, running with/without tool, open idle "Parado", exited open/closed, closed none), time "nova" vs relative, edge per state, active tab
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
