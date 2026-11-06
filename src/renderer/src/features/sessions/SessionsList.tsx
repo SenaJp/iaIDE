@@ -58,6 +58,11 @@ function SessionRow({ s, onOpen, showCwd }: { s: SessionSummary; onOpen: () => v
             <span className={clsx('mt-1.5 size-1.5 shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} title={STATE_LABEL[state]} />
           )}
           <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{s.title}</span>
+          {s.background && (
+            <span className="mt-0.5 shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint" title="Sessão que o Claude Code abriu sozinho em background">
+              background
+            </span>
+          )}
           <span className="num shrink-0 text-xs font-medium">
             <SessionCost s={s} />
           </span>

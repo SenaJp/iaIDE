@@ -152,7 +152,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 **Done when**:
 
 - [ ] Walk: the Sessions panel lists the bg session with "background"
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
