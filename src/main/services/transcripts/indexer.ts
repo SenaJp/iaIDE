@@ -8,7 +8,7 @@ import { type ParsedLine, parseLine, preferPrompt, safeJson } from './parser'
 
 const CHUNK = 8 * 1024 * 1024
 /** Bump when parsing changes what gets stored, so existing indexes are rebuilt once. */
-const INDEX_VERSION = 2
+const INDEX_VERSION = 3
 
 export interface TranscriptFile {
   path: string
@@ -81,7 +81,7 @@ function skippable(line: string): boolean {
 }
 
 interface Batch {
-  meta: { cwd?: string; gitBranch?: string; first?: number; last?: number; aiTitle?: string; firstPrompt?: string; prUrl?: string; cliCost?: number }
+  meta: { cwd?: string; gitBranch?: string; first?: number; last?: number; aiTitle?: string; firstPrompt?: string; prUrl?: string; cliCost?: number; background?: boolean }
   prompts: number
   parsed: ParsedLine[]
 }
@@ -165,6 +165,7 @@ export class Indexer {
     b.meta.firstPrompt = preferPrompt(b.meta.firstPrompt, m.firstPrompt) ?? undefined
     if (m.prUrl) b.meta.prUrl = m.prUrl
     if (m.cliCostUsd !== undefined) b.meta.cliCost = m.cliCostUsd
+    if (m.background) b.meta.background = true
     if (p.isUserPrompt) b.prompts++
     if (p.usage.length || p.toolCalls.length || p.decisions.length || p.decisionUpdates.length || p.subagentLinks.length) {
       b.parsed.push(p)
@@ -178,8 +179,8 @@ export class Indexer {
       this.upsertSubagentFile(f, m.first ?? null, m.last ?? null)
     } else {
       db.prepare(
-        `INSERT INTO sessions(id, project_dir, file_path, cwd, git_branch, ai_title, first_prompt, pr_url, cli_cost, started_at, last_at, prompt_count)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO sessions(id, project_dir, file_path, cwd, git_branch, ai_title, first_prompt, pr_url, cli_cost, started_at, last_at, prompt_count, background)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET
            cwd = COALESCE(excluded.cwd, cwd),
            git_branch = COALESCE(excluded.git_branch, git_branch),
@@ -189,7 +190,8 @@ export class Indexer {
            cli_cost = COALESCE(excluded.cli_cost, cli_cost),
            started_at = MIN(COALESCE(started_at, excluded.started_at), COALESCE(excluded.started_at, started_at)),
            last_at = MAX(COALESCE(last_at, 0), COALESCE(excluded.last_at, 0)),
-           prompt_count = prompt_count + excluded.prompt_count`
+           prompt_count = prompt_count + excluded.prompt_count,
+           background = MAX(background, excluded.background)`
       ).run(
         f.sessionId,
         f.projectDir,
@@ -205,7 +207,8 @@ export class Indexer {
         m.cliCost ?? null,
         m.first ?? null,
         m.last ?? null,
-        b.prompts
+        b.prompts,
+        m.background ? 1 : 0
       )
     }
     if (!b.parsed.length) return

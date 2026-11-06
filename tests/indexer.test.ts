@@ -197,6 +197,47 @@ describe('session titles', () => {
   })
 })
 
+describe('background sessions', () => {
+  const line = (sessionId: string, d: object): string =>
+    JSON.stringify({ sessionId, cwd: '/tmp/demo', timestamp: '2026-11-05T18:00:00.000Z', ...d }) + '\n'
+  const user = (sessionId: string, content: string, extra: object = {}): string => line(sessionId, { type: 'user', message: { role: 'user', content }, ...extra })
+  const background = (id: string): number | undefined =>
+    (db.prepare('SELECT background FROM sessions WHERE id = ?').get(id) as { background: number } | undefined)?.background
+
+  it('flags background sessions', () => {
+    const bg = path.join(root, '-tmp-demo', 'bg.jsonl')
+    // Header records carry no marker; the bg marker shows up on a later message line.
+    fs.writeFileSync(bg, line('bg', { type: 'agent-name', agentName: 'fix-me-label' }) + user('bg', 'Objetivo: corrigir a etiqueta'))
+    indexAll()
+    expect(background('bg')).toBe(0)
+    fs.appendFileSync(bg, user('bg', 'continua', { sessionKind: 'bg' }) + user('bg', 'mais um'))
+    indexAll()
+    expect(background('bg')).toBe(1)
+    // A later line without the marker does not clear it.
+    fs.appendFileSync(bg, user('bg', 'fim'))
+    indexAll()
+    expect(background('bg')).toBe(1)
+
+    // Normal chats get an auto `agent-name` too: that alone is no background session.
+    fs.writeFileSync(path.join(root, '-tmp-demo', 'named.jsonl'), line('named', { type: 'agent-name', agentName: 'env-file-editor' }) + user('named', 'editar o .env'))
+    indexAll()
+    expect(background('named')).toBe(0)
+  })
+
+  it('version bump flags old background sessions', () => {
+    fs.writeFileSync(path.join(root, '-tmp-demo', 'old.jsonl'), user('old', 'tarefa em background', { sessionKind: 'bg' }))
+    const ix = indexAll()
+    // An index written by the previous version: no flag, older version number.
+    db.prepare('UPDATE sessions SET background = 0').run()
+    db.prepare(`INSERT OR REPLACE INTO kv(key, value) VALUES('indexVersion', '2')`).run()
+    expect(background('old')).toBe(0)
+    expect(ix.ensureVersion()).toBe(true)
+    indexAll()
+    expect(background('old')).toBe(1)
+    expect(ix.ensureVersion()).toBe(false)
+  })
+})
+
 describe('chat meta', () => {
   it('pins and renames chats, surviving an index rebuild', () => {
     const ix = indexAll()

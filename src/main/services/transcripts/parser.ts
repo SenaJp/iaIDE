@@ -51,6 +51,8 @@ export interface SessionMetaPatch {
   firstPrompt?: string
   prUrl?: string
   cliCostUsd?: number
+  /** A background session Claude Code started on its own (`sessionKind: "bg"`). */
+  background?: boolean
 }
 
 export interface ParsedLine {
@@ -190,6 +192,7 @@ export function parseLine(d: Json, fileAgentId: string | null = null): ParsedLin
 
   if (d.cwd && !agentId) out.meta.cwd = d.cwd
   if (d.gitBranch && !agentId) out.meta.gitBranch = d.gitBranch
+  if (d.sessionKind === 'bg' && !agentId) out.meta.background = true
   if (ts) out.meta.ts = ts
 
   switch (d.type) {

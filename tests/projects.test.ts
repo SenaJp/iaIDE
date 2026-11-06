@@ -81,10 +81,11 @@ describe('project pin', () => {
   })
 
   it('migrates an old database', () => {
-    // Rebuild the database as the version before the pin: no pinned_at column, one migration fewer.
+    // Rebuild the database as the version before the pin: no pinned_at column, nor the sessions.background added after it.
     const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+    db.exec('ALTER TABLE sessions DROP COLUMN background')
     db.exec('ALTER TABLE projects DROP COLUMN pinned_at')
-    db.exec(`PRAGMA user_version = ${version - 1}`)
+    db.exec(`PRAGMA user_version = ${version - 2}`)
     db.prepare('INSERT INTO projects(id, name, repo_path, created_at, color) VALUES(?,?,?,?,?)').run('old', 'old', '/tmp/old', 1, '#0090ff')
     db.close()
     db = openDb(dbFile)
