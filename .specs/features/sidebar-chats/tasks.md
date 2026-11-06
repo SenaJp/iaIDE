@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - background flag indexed like `pr_url` (parser meta → `sessions` column, index version bump); sidebar filter in `Queries.listSessions`; tab rebind rule as a pure function next to `stateFor`; chat list assembly and card display rules in pure `src/shared/chats.ts` (L-001); quick chat path and menu item in shared builders
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-06 - user: "sim"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -133,7 +133,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] Walk: cards with 2-line titles, status line per state, hover actions; bg and empty sessions absent
+- [x] Walk: cards with 2-line titles, status line per state, hover actions; bg and empty sessions absent
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -151,7 +151,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] Walk: the Sessions panel lists the bg session with "background"
+- [x] Walk: the Sessions panel lists the bg session with "background"
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -187,7 +187,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] Walk: "Novo chat" opens a Claude tab in the principal worktree, no dialog, no new branch; menu "Novo chat" same; "Nova demanda" opens the dialog
+- [x] Walk: "Novo chat" opens a Claude tab in the principal worktree, no dialog, no new branch; menu "Novo chat" same; "Nova demanda" opens the dialog
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -266,7 +266,7 @@ Proof: `npx vitest run tests/chat-cards.test.ts -t "active card"`
 
 **Settled mid-build:** T1 rewinds two migrations in the setup of `tests/projects.test.ts` "migrates an old database" (it assumed the pin was the last migration); its assertions are unchanged.
 **Dispatched:** none
-**Walked:** not yet
+**Walked:** 2026-11-06, built app (`npm run build`) launched with `CLAUDE_CONFIG_DIR=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk2/claude` (fake transcripts), `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk2/profile` and `IAIDE_DRIVER=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk2/driver.js` (stubs `menu:popup` to log items and answer an id; stubs the delete dialog to log and cancel; live states set through the store; window kept unclosable during the run). Repo `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk2/repos/loja` with 4 chats (one with a 130-char title), a `sessionKind: "bg"` session and a stub with only `ai-title`/`pr-link`. Principal worktree opened: 4 cards, bg and stub absent; long title clamped to 2 lines with "…" (`shots/1-cards.png`). Live C1 running Edit, C2 waiting, C3 Stop unseen → cards "Aguardando você", "Nova resposta", "Rodando · Edit", README with no status (`shots/2-cards-live.png`). Hover README → "Fixar no topo", "Apagar conversa" (`shots/3-hover.png`); pin moved it above the running chat; double-click rename → "README renomeado"; right-click → chat menu; "Apagar conversa" asked "Apagar a conversa “README renomeado”?" (cancelled). Conversas panel: "Objetivo: destravar etiquetas" tagged "background" (`shots/4-sessions-panel.png`). Overview → project row "+" (Novo chat): view = principal worktree, one tab mode new, no dialog, `git branch` still `* main`, card "Nova conversa | Parado | nova" active (`shots/6-quick-chat.png`). Menu: Novo chat, Nova demanda…, —, Abrir em, Copiar caminho, Cor, —, Fixar no topo, Recolher, —, Remover do IAide…; "Novo chat" opened a second tab in the principal worktree, branches unchanged. Branch icon "Nova demanda" → dialog "Nova demanda em loja" (`shots/7-demand-dialog.png`). Log: `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/00a581ce-062d-4eb7-8880-39edea60543c/scratchpad/walk2/walk.log`.
 
 ---
 

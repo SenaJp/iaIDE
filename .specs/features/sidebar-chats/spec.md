@@ -126,29 +126,29 @@ Remaining implicit-requirement dimensions (auth, rate limits, idempotency, expir
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| QC-01 | P1: Novo chat sem demanda | Tasks | Pending |
-| QC-02 | P1: Novo chat sem demanda | Tasks | Pending |
-| QC-03 | P1: Novo chat sem demanda | Tasks | Pending |
-| QC-04 | P1: Novo chat sem demanda | Tasks | Pending |
-| QC-05 | P1: Novo chat sem demanda | Tasks | Pending |
-| QC-06 | P1: Novo chat sem demanda | Tasks | Pending |
-| BG-01 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| BG-02 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| BG-03 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| BG-04 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| BG-05 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| BG-06 | P1: Sem chats que o usuário não abriu | Tasks | Pending |
-| CARD-01 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-02 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-03 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-04 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-05 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-06 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-07 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-08 | P1: Cards de chat maiores | Tasks | Pending |
-| CARD-09 | P1: Cards de chat maiores | Tasks | Pending |
+| QC-01 | P1: Novo chat sem demanda | Tasks | Verified |
+| QC-02 | P1: Novo chat sem demanda | Tasks | Verified |
+| QC-03 | P1: Novo chat sem demanda | Tasks | Verified |
+| QC-04 | P1: Novo chat sem demanda | Tasks | Verified |
+| QC-05 | P1: Novo chat sem demanda | Tasks | Verified |
+| QC-06 | P1: Novo chat sem demanda | Tasks | Verified |
+| BG-01 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| BG-02 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| BG-03 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| BG-04 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| BG-05 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| BG-06 | P1: Sem chats que o usuário não abriu | Tasks | Verified |
+| CARD-01 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-02 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-03 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-04 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-05 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-06 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-07 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-08 | P1: Cards de chat maiores | Tasks | Verified |
+| CARD-09 | P1: Cards de chat maiores | Tasks | Verified |
 
-**Coverage:** 21 total, 0 mapped to checks (Tasks pending)
+**Coverage:** 21 total, 21 mapped to checks
 
 ---
 
