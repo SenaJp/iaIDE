@@ -1,10 +1,10 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, FolderPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, CircleDollarSign, FolderPlus, GitBranchPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
-import { sortProjects } from '@shared/projects'
+import { quickChatPath, sortProjects } from '@shared/projects'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
@@ -141,10 +141,16 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
 
+  // No dialog, branch or worktree: Claude in the repository as it is; the chat takes its title from the first message.
+  function newChat(): void {
+    openTerminal(quickChatPath(project, useStore.getState().worktrees[project.id]), 'new').catch((e) => console.error('[projects] novo chat', e))
+  }
+
   async function menu(): Promise<void> {
     const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color, pinned }))
     if (!choice) return
-    if (choice === 'newDemand') onNewDemand()
+    if (choice === 'newChat') newChat()
+    else if (choice === 'newDemand') onNewDemand()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
@@ -197,6 +203,9 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
           <Trash2 size={12} className={confirm ? 'text-err' : ''} />
         </IconButton>
         <IconButton label="Nova demanda" onClick={onNewDemand}>
+          <GitBranchPlus size={13} />
+        </IconButton>
+        <IconButton label="Novo chat" onClick={newChat}>
           <Plus size={14} />
         </IconButton>
       </div>
