@@ -1,6 +1,6 @@
 # sidebar-running-filter proofs
 
-**HEAD**: c4c1281
+**HEAD**: aa23ff7
 **Tree**: clean
 **Result**: 15 pass, 0 fail; mutations 3 killed, 0 not
 
