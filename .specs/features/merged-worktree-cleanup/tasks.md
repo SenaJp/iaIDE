@@ -225,6 +225,9 @@ Proof: `npx vitest run tests/attention.test.ts -t "inboxClick reads a cleanup it
 **C27** - `IAIDE_SWEEP_MS` missing or invalid gives 15 min; positive below 1000 gives 1000 ms (MWC-04, AC 6, AC 7)
 Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "IAIDE_SWEEP_MS parsing"`
 
+**C28** - A tip outside the principal branch keeps the worktree even when the reflogs no longer hold it (MWC-01, AC 5)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an unmerged tip the reflogs no longer hold"`
+
 ---
 
 ## Handoff

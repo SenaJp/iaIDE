@@ -62,6 +62,17 @@ describe('sweepMerged', () => {
     expect(hasBranch('feat/open')).toBe(true)
   })
 
+  it('keeps an unmerged tip the reflogs no longer hold', async () => {
+    // The merged check alone decides: the reflogs keep only the first, merged commit; the newer tip is not in main.
+    const dir = linked('feat/tip', 1, true)
+    sh(dir, 'commit', '-q', '--allow-empty', '-m', 'after the merge')
+    sh(repo, 'reflog', 'delete', 'refs/heads/feat/tip@{0}')
+    sh(dir, 'reflog', 'delete', 'HEAD@{0}')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    expect(hasBranch('feat/tip')).toBe(true)
+  })
+
   it('keeps a branch with no own commit', async () => {
     // Fresh branch on main's commit: an ancestor of main, but nothing was ever committed on it.
     const dir = linked('feat/fresh', 0, false)
