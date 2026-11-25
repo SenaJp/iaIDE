@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline below (rules in `src/shared/cleanup.ts`, git facts in `WorktreeService`, orchestration in `CleanupService` with injected deps, renderer dialog)
-**Status**: Approved
+**Status**: Done
 **Approved**: 2026-11-25 - user: "Aprovo"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`

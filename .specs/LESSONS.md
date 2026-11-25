@@ -234,6 +234,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/shared/attention.ts badgeCount (shared)
 - last seen: 2026-11-25T18:53:58Z
 
+### L-038 - Before removing a worktree folder, check that no other worktree root lives inside it; git deletes nested worktrees with it.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `git` · harmful: 0
+- features: old-cleanup
+- evidence: verification.md finding 1 (nested worktree) (git)
+- last seen: 2026-11-25T20:15:09Z
+
+### L-039 - Never delete the repository's main branch in any cleanup, even when git branch -d would accept it.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `git` · harmful: 0
+- features: old-cleanup
+- evidence: verification.md finding 2 (main branch deleted) (git)
+- last seen: 2026-11-25T20:15:09Z
+
+### L-040 - Main's live terminal list is not the renderer's tab list; take what the user sees from the renderer.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: old-cleanup
+- evidence: verification.md finding 3 (open tab) (main)
+- last seen: 2026-11-25T20:15:09Z
+
+### L-041 - Prove fail-safe defaults and git facts with tests that make the dependency fail or use real git, not only the pure verdict.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: old-cleanup
+- evidence: mutations.json C17/C30 (tests)
+- last seen: 2026-11-25T20:15:09Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

@@ -158,11 +158,11 @@ Implicit-requirement sweep:
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| CLEAN-01 | P1: Botão e confirmação | Tasks | Pending |
-| CLEAN-02 | P1: Quais conversas saem | Tasks | Pending |
-| CLEAN-03 | P1: Quais worktrees saem | Tasks | Pending |
-| CLEAN-04 | P1: Aviso do que ficou | Tasks | Pending |
-| CLEAN-05 | P1: Preferência | Tasks | Pending |
+| CLEAN-01 | P1: Botão e confirmação | Tasks | Verified |
+| CLEAN-02 | P1: Quais conversas saem | Tasks | Verified |
+| CLEAN-03 | P1: Quais worktrees saem | Tasks | Verified |
+| CLEAN-04 | P1: Aviso do que ficou | Tasks | Verified |
+| CLEAN-05 | P1: Preferência | Tasks | Verified |
 
 **Coverage:** 5 total, 5 mapped to tasks, 0 unmapped
 

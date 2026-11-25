@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 38,
+  "next_id": 42,
   "lessons": [
     {
       "id": "L-001",
@@ -678,6 +678,78 @@
       ],
       "created": "2026-11-25T18:53:58Z",
       "last_seen": "2026-11-25T18:53:58Z"
+    },
+    {
+      "id": "L-038",
+      "key": "ac_gap::before removing a worktree folder check that no other worktree root lives inside it git deletes nested worktrees with it",
+      "text": "Before removing a worktree folder, check that no other worktree root lives inside it; git deletes nested worktrees with it.",
+      "signal": "ac_gap",
+      "scope": "git",
+      "status": "candidate",
+      "features": [
+        "old-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1 (nested worktree) (git)"
+      ],
+      "created": "2026-11-25T20:15:09Z",
+      "last_seen": "2026-11-25T20:15:09Z"
+    },
+    {
+      "id": "L-039",
+      "key": "ac_gap::never delete the repository s main branch in any cleanup even when git branch d would accept it",
+      "text": "Never delete the repository's main branch in any cleanup, even when git branch -d would accept it.",
+      "signal": "ac_gap",
+      "scope": "git",
+      "status": "candidate",
+      "features": [
+        "old-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2 (main branch deleted) (git)"
+      ],
+      "created": "2026-11-25T20:15:09Z",
+      "last_seen": "2026-11-25T20:15:09Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::main s live terminal list is not the renderer s tab list take what the user sees from the renderer",
+      "text": "Main's live terminal list is not the renderer's tab list; take what the user sees from the renderer.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "old-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 3 (open tab) (main)"
+      ],
+      "created": "2026-11-25T20:15:09Z",
+      "last_seen": "2026-11-25T20:15:09Z"
+    },
+    {
+      "id": "L-041",
+      "key": "surviving_mutant::prove fail safe defaults and git facts with tests that make the dependency fail or use real git not only the pure verdict",
+      "text": "Prove fail-safe defaults and git facts with tests that make the dependency fail or use real git, not only the pure verdict.",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "old-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C17/C30 (tests)"
+      ],
+      "created": "2026-11-25T20:15:09Z",
+      "last_seen": "2026-11-25T20:15:09Z"
     }
   ]
 }
