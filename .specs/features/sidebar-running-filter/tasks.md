@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - filter rules as pure functions in `src/shared/chats.ts` (L-001); flag in `Preferences` saved like `showInspector`; `Sidebar.tsx` / `ChatList.tsx` only read the flag and call the rules
-**Status**: In progress
+**Status**: Done
 **Approved**: 2026-11-25 - user: "approved your plan" (ExitPlanMode, T1-T3)
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -93,8 +93,8 @@ T1 → T2 → T3
 
 **Done when**:
 
-- [ ] Build gate passes and the walk shows the filtered sidebar
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Build gate passes and the walk shows the filtered sidebar
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

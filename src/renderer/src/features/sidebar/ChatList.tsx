@@ -20,10 +20,11 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
   const activePty = useStore((s) => (s.view.kind === 'worktree' && s.view.path === path ? (s.activePty[path] ?? null) : null))
   const live = useStore((s) => s.live)
   const seen = useStore((s) => s.seen)
+  const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const [editing, setEditing] = useState<string | null>(null)
   const q = useQuery(() => call('sessions:list', { worktreePath: path, limit: LIMIT, pinnedFirst: true, sidebar: true }), [path], { refreshOn: 'index' })
 
-  const chats = chatEntries({ sessions: q.data ?? [], open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })), live, seen, active })
+  const chats = chatEntries({ sessions: q.data ?? [], open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })), live, seen, active, runningOnly, path })
   if (!chats.length) return null
 
   const ref = (c: ChatEntry): ChatRef => ({ sessionId: c.sessionId, cwd: path, ptyId: c.ptyId, indexed: c.indexed, pinned: c.pinned })
