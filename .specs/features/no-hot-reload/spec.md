@@ -41,7 +41,7 @@
 
 1. The system SHALL rodar `npm run dev` sem `--watch`, de modo que edições em `src/main` e `src/preload` não reiniciem o processo main.
 2. The system SHALL rodar o servidor do renderer com HMR desligado, de modo que edições em `src/renderer` não atualizem nem recarreguem a janela.
-3. The system SHALL rodar o servidor do renderer sem observar arquivos, de modo que recarregar a janela não traga edições feitas depois do início.
+3. The system SHALL rodar o servidor do renderer sem observar arquivos e servir o `index.html` lido no primeiro carregamento, de modo que recarregar a janela não traga edições feitas depois do início, nem nos módulos nem no `index.html`.
 4. WHEN o usuário para e roda `npm run dev` de novo THEN o app SHALL abrir com o código atual.
 
 **Independent Test**: Com `npm run dev` rodando, editar um arquivo do renderer e um do main: o app não muda; parar e rodar de novo: a edição aparece.
@@ -88,7 +88,7 @@ Proof: `npx vitest run tests/dev-config.test.ts -t "dev script does not watch ma
 **C2** - Renderer server runs with HMR off (NOHMR-01, AC 2)
 Proof: `npx vitest run tests/dev-config.test.ts -t "renderer has no hmr"`
 
-**C3** - Renderer server does not watch files (NOHMR-01, AC 3)
+**C3** - A real Vite server with the renderer settings serves the first `index.html` and module after both are edited (NOHMR-01, AC 3)
 Proof: `npx vitest run tests/dev-config.test.ts -t "renderer does not watch files"`
 
 **C4** - A restart of `npm run dev` shows the current code (NOHMR-01, AC 4)
