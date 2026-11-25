@@ -36,7 +36,9 @@ export function getTerm(ptyId: string): Entry {
     scrollback: 20000,
     macOptionIsMeta: true,
     allowTransparency: true,
-    theme: currentTheme()
+    theme: currentTheme(),
+    // Hyperlinks (OSC 8) from claude; xterm's default asks confirm() and opens an empty window the app denies.
+    linkHandler: { activate: (_ev, uri) => call('shell:openUrl', uri) }
   })
   const fit = new FitAddon()
   term.loadAddon(fit)
