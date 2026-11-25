@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/chats.ts",
+    "old": "const visible = o.runningOnly ? running(s.id) :",
+    "new": "const visible = o.runningOnly ? running(s.id) && !pinned :",
+    "proof": "npx vitest run tests/chat-cards.test.ts -t \"running only keeps in flight chats\"",
+    "label": "C3 the filter drops a pinned chat that is in flight (RF-03 'estejam ou não fixados')"
+  },
+  {
+    "file": "src/renderer/src/features/sidebar/ChatList.tsx",
+    "old": "active, runningOnly, path })",
+    "new": "active, runningOnly })",
+    "proof": "npx vitest run tests/chat-cards.test.ts -t \"running only adds live chats missing from the query\"",
+    "label": "C4 (renderer) ChatList does not pass the worktree path, so live chats missing from the query never show"
+  },
+  {
+    "file": "src/renderer/src/features/sidebar/Sidebar.tsx",
+    "old": "sidebarRunningOnly: !prefs.sidebarRunningOnly",
+    "new": "sidebarRunningOnly: true",
+    "proof": "npx vitest run tests/chat-cards.test.ts -t \"running filter preference\"",
+    "label": "C7 (renderer) clicking the eye always stores true instead of the inverted value (RF-07)"
+  }
+]
