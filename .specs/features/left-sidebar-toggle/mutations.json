@@ -1,23 +1,23 @@
 [
   {
     "file": "src/shared/shortcuts.ts",
-    "old": "return mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b'",
-    "new": "return mod && !e.shiftKey && e.key.toLowerCase() === 'b'",
+    "old": "return mod && !e.shiftKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'b'",
+    "new": "return mod && !e.shiftKey && !e.repeat && e.key.toLowerCase() === 'b'",
     "proof": "npx vitest run tests/shortcuts.test.ts -t \"other combinations do not toggle\"",
     "label": "C5 Option+⌘B toggles the sidebar (Alt guard dropped)"
   },
   {
-    "file": "src/renderer/src/App.tsx",
-    "old": "{!showSidebar && (",
-    "new": "{false && (",
-    "proof": "npx vitest run",
-    "label": "C2/C3 with the sidebar hidden, \"Mostrar barra lateral\" never renders (show-button visibility rule in App.tsx)"
+    "file": "src/shared/shortcuts.ts",
+    "old": "{ sidebar: false, showButton: true, dataSidebar: 'hidden' }",
+    "new": "{ sidebar: false, showButton: false, dataSidebar: 'hidden' }",
+    "proof": "npx vitest run tests/shortcuts.test.ts -t \"hidden layout shows the button and insets headers\"",
+    "label": "C2/C10 with the sidebar hidden, \"Mostrar barra lateral\" never renders (rule moved from App.tsx to sidebarLayout)"
   },
   {
-    "file": "src/renderer/src/features/settings/PreferencesView.tsx",
-    "old": "showSidebar: !prefs.showSidebar",
+    "file": "src/shared/preferences.ts",
+    "old": "showSidebar: !p.showSidebar",
     "new": "showSidebar: false",
-    "proof": "npx vitest run tests/shortcuts.test.ts -t \"cmd b toggles the sidebar\"",
-    "label": "C3/C4 toggleSidebar only hides: ⌘B and \"Mostrar barra lateral\" never bring the sidebar back"
+    "proof": "npx vitest run tests/shortcuts.test.ts -t \"toggle flips the sidebar both ways and keeps the rest\"",
+    "label": "C3/C11 the toggle only hides (rule moved from PreferencesView.tsx to withSidebarToggled)"
   }
 ]
