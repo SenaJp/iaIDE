@@ -99,5 +99,5 @@ Proof: `npx vitest run tests/dev-config.test.ts -t "renderer has no hmr"`
 
 ## Handoff
 
-**Dispatched:** none
-**Walked:** pending
+**Dispatched:** Verifier over `de1ea5f..HEAD` after `docs(no-hot-reload): record walk`
+**Walked:** 2026-11-25, `npm run dev` from this worktree with `IAIDE_USER_DATA=<scratchpad>/hmr-walk/profile` and an `IAIDE_DRIVER` polling the page `h1` every 2 s. After 10 s, edited `Overview.tsx` title to "Visão geral EDITADO" and appended a line to `src/main/services/menu.ts`: `h1` stayed "Visão geral" for 24 s, including after `webContents.reload()`; main pid unchanged and the dev log shows no rebuild or HMR line. Stopped and reran `npm run dev`: `h1` = "Visão geral EDITADO". Edits reverted.
