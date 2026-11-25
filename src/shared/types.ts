@@ -411,6 +411,8 @@ export interface IpcApi extends MarketIpcApi {
   'attention:viewing': (sessionId: string | null) => void
   /** Chat a notification click asked for before this window existed; taken once. */
   'attention:takePending': () => { sessionId: string; cwd: string } | null
+  /** Cleanup items made while no renderer listened (app start, window closed); taken once, later ones arrive as `attention:event`. */
+  'attention:takeHeld': () => AttentionItem[]
 
   /** File names in userData/sounds. */
   'sounds:list': () => string[]

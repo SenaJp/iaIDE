@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 45,
+  "next_id": 51,
   "lessons": [
     {
       "id": "L-001",
@@ -17,19 +17,21 @@
         "background",
         "context-menus",
         "project-pin",
-        "left-sidebar-toggle"
+        "left-sidebar-toggle",
+        "merged-worktree-cleanup"
       ],
-      "recurrence": 5,
+      "recurrence": 6,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
         "mutations.json C20 (renderer)",
         "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
-        "mutations.json C2 (renderer) (renderer)"
+        "mutations.json C2 (renderer) (renderer)",
+        "NotificationCenter.tsx:44 (C15 survived) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-25T14:11:04Z"
+      "last_seen": "2026-11-25T19:46:09Z"
     },
     {
       "id": "L-002",
@@ -681,6 +683,114 @@
     },
     {
       "id": "L-038",
+      "key": "ac_gap::force untracked files on when reading dirtiness before deleting anything user git config can hide them",
+      "text": "Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:282 (status without -u) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-039",
+      "key": "ac_gap::before deleting a branch or worktree check every commit its reflogs hold is reachable from what stays",
+      "text": "Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reset --hard lost commits) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::judge reflog entries by their subject not their count fast forwards and checkouts also add entries",
+      "text": "Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reflog count >1) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-041",
+      "key": "ac_gap::events produced before the window loads or while it is closed must be held and delivered once the renderer asks",
+      "text": "Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:347 (send before window) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-042",
+      "key": "ac_gap::measure an idle window from every event that matters including the merge not only the last commit",
+      "text": "Measure an idle window from every event that matters, including the merge, not only the last commit.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
+    },
+    {
+      "id": "L-043",
+      "key": "ac_gap::clamp numeric env overrides with a floor and a default in a tested parser",
+      "text": "Clamp numeric env overrides with a floor and a default in a tested parser.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
+    },
+    {
+      "id": "L-044",
       "key": "ac_gap::walk popovers with real mouse input css filter or transform on a hovered ancestor turns position fixed into a clipped child so portal them",
       "text": "Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.",
       "signal": "ac_gap",
@@ -694,11 +804,11 @@
       "evidence": [
         "Sidebar.tsx:199 (hover filter + fixed popover) (renderer)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-039",
+      "id": "L-045",
       "key": "spec_precision_gap::when a surface gets a new background re check the contrast of every element drawn on it not only the main text",
       "text": "When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.",
       "signal": "spec_precision_gap",
@@ -712,11 +822,11 @@
       "evidence": [
         "Sidebar.tsx:226 (pending chip theme colors) (shared)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-040",
+      "id": "L-046",
       "key": "ac_gap::a refusal from main must reach the user on screen logging it and reverting silently fails the criterion",
       "text": "A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.",
       "signal": "ac_gap",
@@ -730,11 +840,11 @@
       "evidence": [
         "ProjectAppearance.tsx:29 (error only logged) (renderer)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-041",
+      "id": "L-047",
       "key": "surviving_mutant::every approved look decision gets an assertion that a plausible default would fail",
       "text": "Every approved look decision gets an assertion that a plausible default would fail.",
       "signal": "surviving_mutant",
@@ -748,11 +858,11 @@
       "evidence": [
         "projectBadge.ts:89 (grey ink mutation) (shared)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-042",
+      "id": "L-048",
       "key": "ac_gap::emoji checks must require emoji presentation or u fe0f extended pictographic includes text symbols",
       "text": "Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.",
       "signal": "ac_gap",
@@ -766,11 +876,11 @@
       "evidence": [
         "projectBadge.ts:112 (© ™ accepted) (shared)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-043",
+      "id": "L-049",
       "key": "ac_gap::native menus in walks are driven by stubbing menu popup in main never mark a half walked check as passed",
       "text": "Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.",
       "signal": "ac_gap",
@@ -784,11 +894,11 @@
       "evidence": [
         "tasks.md:194 (context menu not walked) (main)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     },
     {
-      "id": "L-044",
+      "id": "L-050",
       "key": "ac_gap::color derivations get a case where the input equals the background they mix with",
       "text": "Color derivations get a case where the input equals the background they mix with.",
       "signal": "ac_gap",
@@ -802,8 +912,8 @@
       "evidence": [
         "projectBadge.ts:85 (panel-colored plate invisible) (shared)"
       ],
-      "created": "2026-11-25T20:04:26Z",
-      "last_seen": "2026-11-25T20:04:26Z"
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
     }
   ]
 }

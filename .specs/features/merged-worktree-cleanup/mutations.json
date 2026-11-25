@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/worktreeCleanup.ts",
+    "old": "e.subject.startsWith('commit') && onBranch.has(e.sha)",
+    "new": "onBranch.has(e.sha)",
+    "proof": "npx vitest run tests/worktree-cleanup-service.test.ts -t \"keeps a branch with no own commit\"",
+    "label": "C6 a branch whose reflog holds only its creation counts as having its own commit"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "'--is-ancestor', `refs/heads/${branch}`, `refs/heads/${principal}`",
+    "new": "'--is-ancestor', `refs/heads/${principal}`, `refs/heads/${branch}`",
+    "proof": "npx vitest run tests/worktree-cleanup-service.test.ts -t \"keeps an unmerged tip the reflogs no longer hold\"",
+    "label": "C5 the ancestor check is reversed, so a branch ahead of main counts as merged"
+  },
+  {
+    "file": "src/shared/attention.ts",
+    "old": "return item.kind === 'cleanup' ? 'read' : 'open-chat'",
+    "new": "return item.kind === 'cleanup' && item.read ? 'read' : 'open-chat'",
+    "proof": "npx vitest run tests/attention.test.ts -t \"inboxClick reads a cleanup item and opens the chat of an attention item\"",
+    "label": "C15 clicking an unread cleanup item opens a chat for the removed worktree instead of only marking it read"
+  }
+]

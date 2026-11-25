@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 5 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle
-- evidence: mutations.json C18 (renderer) (+4 more)
-- last seen: 2026-11-25T14:11:04Z
+- signal: `surviving_mutant` · recurrence: 6 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup
+- evidence: mutations.json C18 (renderer) (+5 more)
+- last seen: 2026-11-25T19:46:09Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -234,47 +234,83 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/shared/attention.ts badgeCount (shared)
 - last seen: 2026-11-25T18:53:58Z
 
-### L-038 - Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.
+### L-038 - Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:282 (status without -u) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-039 - Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reset --hard lost commits) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-040 - Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reflog count >1) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-041 - Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:347 (send before window) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-042 - Measure an idle window from every event that matters, including the merge, not only the last commit.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)
+- last seen: 2026-11-25T19:46:10Z
+
+### L-043 - Clamp numeric env overrides with a floor and a default in a tested parser.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)
+- last seen: 2026-11-25T19:46:10Z
+
+### L-044 - Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
 - features: project-badge
 - evidence: Sidebar.tsx:199 (hover filter + fixed popover) (renderer)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-039 - When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.
+### L-045 - When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.
 - signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
 - features: project-badge
 - evidence: Sidebar.tsx:226 (pending chip theme colors) (shared)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-040 - A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.
+### L-046 - A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
 - features: project-badge
 - evidence: ProjectAppearance.tsx:29 (error only logged) (renderer)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-041 - Every approved look decision gets an assertion that a plausible default would fail.
+### L-047 - Every approved look decision gets an assertion that a plausible default would fail.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
 - features: project-badge
 - evidence: projectBadge.ts:89 (grey ink mutation) (shared)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-042 - Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.
+### L-048 - Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
 - features: project-badge
 - evidence: projectBadge.ts:112 (© ™ accepted) (shared)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-043 - Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.
+### L-049 - Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: project-badge
 - evidence: tasks.md:194 (context menu not walked) (main)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
-### L-044 - Color derivations get a case where the input equals the background they mix with.
+### L-050 - Color derivations get a case where the input equals the background they mix with.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
 - features: project-badge
 - evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
-- last seen: 2026-11-25T20:04:26Z
+- last seen: 2026-11-25T22:27:13Z
 
 ## Quarantined (failed when applied - ignore)
 
