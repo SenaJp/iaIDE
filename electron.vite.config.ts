@@ -17,6 +17,8 @@ export default defineConfig({
         '@shared': resolve('src/shared')
       }
     },
-    plugins: [react(), tailwindcss()]
+    plugins: [react(), tailwindcss()],
+    // No hot reload: edits reach the running app only after `npm run dev` restarts (the app is used while it is being changed).
+    server: { hmr: false, watch: null }
   }
 })
