@@ -121,7 +121,7 @@ describe('emoji', () => {
     for (const t of ['abc', '', '   ', '1', 'a🚀', '#', '©', '™', '↔']) expect(normalizeEmoji(t)).toBeNull()
   })
 
-  it('normalizeEmoji refuses text-presentation symbols without FE0F', () => {
+  it('normalizeEmoji rejects text-presentation symbols without FE0F', () => {
     // Symbols that render as text unless U+FE0F asks for the emoji form (©, ™ are ⌥G and ⌥2 on macOS).
     for (const t of ['©', '®', '™', '↔', '‼', '▶', '⬆', '〰', '☺', '❤', '©abc', '™ marca']) expect(normalizeEmoji(t), t).toBeNull()
     // The same symbols with U+FE0F are emoji.
