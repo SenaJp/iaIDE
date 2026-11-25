@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react'
 import Markdown from 'react-markdown'
 import { decisionMenu } from '@shared/menus'
 import type { Decision, DecisionKind } from '@shared/types'
-import { Empty, ErrorNote, IconButton } from '../../components/ui'
+import { Empty, ErrorNote, ExternalLink, IconButton } from '../../components/ui'
 import { call, copyText, useQuery } from '../../lib/api'
 import { basename, dateTime } from '../../lib/format'
 
@@ -146,7 +146,7 @@ function DecisionRow({
               {d.body}
             </button>
           ) : (
-            <Markdown>{d.body}</Markdown>
+            <Markdown components={{ a: ExternalLink }}>{d.body}</Markdown>
           )}
         </div>
       )}
