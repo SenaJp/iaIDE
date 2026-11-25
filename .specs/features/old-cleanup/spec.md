@@ -40,7 +40,7 @@ Conversas e worktrees se acumulam em todos os projetos e só saem uma a uma. O p
 | Branch principal | `refs/remotes/origin/HEAD`; senão `main`; senão `master`; sem nenhuma, nenhuma worktree do projeto sai | Mesma regra de `merged-worktree-cleanup` | y |
 | Branch da worktree removida | `git branch -d` (modo seguro); se recusar, fica | Usuário: "Sim, se já está na main (Recomendado)" | y |
 | Remoção da pasta | `git worktree remove` sem `--force` | Git recusa se algo mudou entre a prévia e a limpeza | y |
-| Motivos para pular | "Alterações sem commit", "Commits fora da main", "Terminal aberto", "Travada", "Sem branch" | Cada motivo é uma frase curta na lista | y |
+| Motivos para pular | "Alterações sem commit", "Commits fora da main", "Contém outra worktree", "Terminal aberto", "Travada", "Sem branch" | Cada motivo é uma frase curta na lista | y |
 | Notificação de worktree pulada | Só para trabalho não salvo ("Alterações sem commit", "Commits fora da main"); item na central e toast com "Abrir chat" | Usuário pediu notificação para "esse motivo" | y |
 | Destino de "Abrir chat" | Conversa mais recente da worktree; sem conversa, abre a worktree | Pedido: "redireciona para o chat em questão" | y |
 | Ícone | Lixeira (`Trash`) depois do botão do painel lateral, com rótulo "Limpar conversas e worktrees antigas" | O `Trash2` existente remove só a worktree aberta | y |
@@ -107,6 +107,7 @@ Implicit-requirement sweep:
 6. IF há terminal do IAide aberto dentro, a worktree está travada ou está sem branch THEN o sistema SHALL mantê-la com o motivo "Terminal aberto", "Travada" ou "Sem branch".
 7. IF `git worktree remove` falhar THEN o sistema SHALL mantê-la com o motivo "Alterações sem commit" e seguir com as demais.
 8. The system SHALL nunca remover a worktree principal de um projeto.
+9. IF outra worktree conhecida está dentro da pasta da worktree THEN o sistema SHALL mantê-la com o motivo "Contém outra worktree".
 
 **Independent Test**: Duas worktrees de 10 dias, uma mergeada e limpa, outra com um arquivo alterado: a primeira some com a branch, a segunda fica com "Alterações sem commit".
 

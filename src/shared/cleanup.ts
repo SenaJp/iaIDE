@@ -32,7 +32,7 @@ export function worktreeActivity(a: { commitAt: number | null; reflogAt: number 
   return Math.max(0, ...[a.commitAt, a.reflogAt, a.lastChatAt].filter((v): v is number => v !== null))
 }
 
-export type SkipReason = 'Alterações sem commit' | 'Commits fora da main' | 'Terminal aberto' | 'Travada' | 'Sem branch'
+export type SkipReason = 'Alterações sem commit' | 'Commits fora da main' | 'Contém outra worktree' | 'Terminal aberto' | 'Travada' | 'Sem branch'
 
 export interface WorktreeFacts {
   isMain: boolean
@@ -44,18 +44,30 @@ export interface WorktreeFacts {
   dirty: boolean
   /** The branch tip is in the main branch; false when the project has none. */
   merged: boolean
+  /** Another known worktree root sits inside its folder: `git worktree remove` would delete it too. */
+  nested: boolean
 }
 
 /**
- * What the cleanup does with an old worktree. The main worktree never goes. Unsaved work is checked first, so a
- * worktree at risk always carries a reason that raises the notice: changes, then no branch (nothing to compare with
- * main), then commits outside main, then an open terminal, then a lock.
+ * Some other known root (any project's worktree or repo) lies strictly inside `wtPath`. Removing the folder would
+ * take that worktree, and its unsaved work, with it.
+ */
+export function containsOtherWorktree(wtPath: string, roots: string[]): boolean {
+  return roots.some((r) => r !== wtPath && r.startsWith(wtPath + '/'))
+}
+
+/**
+ * What the cleanup does with an old worktree. The main worktree never goes. Changes are checked first, so a dirty
+ * worktree always carries "Alterações sem commit", which raises the notice. Then no branch (nothing to compare with
+ * main; a detached worktree with commits of its own stays as "Sem branch", with no notice), then commits outside
+ * main (notice), then another worktree inside it, then an open terminal, then a lock.
  */
 export function worktreeVerdict(f: WorktreeFacts): 'remove' | { skip: SkipReason } | 'never' {
   if (f.isMain) return 'never'
   if (f.dirty) return { skip: 'Alterações sem commit' }
   if (!f.branch) return { skip: 'Sem branch' }
   if (!f.merged) return { skip: 'Commits fora da main' }
+  if (f.nested) return { skip: 'Contém outra worktree' }
   if (f.busy) return { skip: 'Terminal aberto' }
   if (f.locked) return { skip: 'Travada' }
   return 'remove'

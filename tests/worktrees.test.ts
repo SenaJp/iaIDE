@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
+import { CleanupService } from '../src/main/services/cleanup'
 import { ProjectService, WorktreeService, parseStatusV2, slugify } from '../src/main/services/git'
 import { claudeCommand, cleanEnv } from '../src/main/services/pty'
 import { stateFor } from '../src/main/services/hookBridge'
@@ -113,11 +114,28 @@ const commit = (cwd: string, msg: string, env: Record<string, string> = {}): voi
 const hasBranch = (name: string): boolean => sh(repo, 'branch', '--list', name).trim() !== ''
 
 describe('cleanup git facts', () => {
+  let projects: ProjectService
   const setup = async (): Promise<{ wts: WorktreeService; id: string }> => {
-    const projects = new ProjectService(db)
+    projects = new ProjectService(db)
     const wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
     return { wts, id: (await projects.add(repo)).id }
   }
+
+  /** The cleanup wired to real git like `index.ts`, with no chats, a month ahead: every worktree here is old at 7 days. */
+  const realCleanup = (wts: WorktreeService): CleanupService =>
+    new CleanupService({
+      projects: () => projects.list(),
+      worktrees: (pid) => wts.list(pid),
+      dirty: (p) => wts.hasChanges(p),
+      isMerged: (pid, b) => wts.isMerged(pid, b),
+      lastGitActivity: (p) => wts.lastGitActivity(p),
+      removeWithBranch: (pid, p, b) => wts.removeWithBranch(pid, p, b),
+      sessionsUnder: () => [],
+      openSessions: () => new Set(),
+      busy: () => false,
+      trash: async () => undefined,
+      now: () => Date.now() + 30 * 86_400_000
+    })
 
   it('main branch comes from origin HEAD, then main, then master', async () => {
     const { wts, id } = await setup()
@@ -214,6 +232,34 @@ describe('cleanup git facts', () => {
     expect(fs.existsSync(wt.path)).toBe(false)
     expect(hasBranch('feat')).toBe(true)
     expect((await wts.list(id)).map((w) => w.path)).toEqual([repo])
+  })
+
+  it('cleanup keeps a worktree that holds another worktree', async () => {
+    const { wts, id } = await setup()
+    fs.writeFileSync(path.join(repo, '.gitignore'), 'nested/\n')
+    commit(repo, 'ignore-nested')
+    // `outer` is merged and clean; `outer/nested` is ignored by it, on `inner`, with a commit and an unsaved file.
+    const outer = await wts.create(id, 'outer', undefined, true)
+    const nested = path.join(outer.path, 'nested')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'inner', nested)
+    commit(nested, 'inner-work')
+    fs.writeFileSync(path.join(nested, 'precious.txt'), 'unsaved')
+    expect(await wts.isMerged(id, 'outer')).toBe(true)
+    expect(await wts.hasChanges(outer.path)).toBe(false)
+
+    const preview = await realCleanup(wts).preview(7, {})
+    expect(preview.remove).toEqual([])
+    const r = await realCleanup(wts).run(7, {})
+    expect(r.removed).toEqual([])
+    expect(new Map(r.skipped.map((x) => [x.path, x.reason]))).toEqual(
+      new Map([
+        [outer.path, 'Contém outra worktree'],
+        [nested, 'Alterações sem commit']
+      ])
+    )
+    expect(fs.readFileSync(path.join(nested, 'precious.txt'), 'utf8')).toBe('unsaved')
+    expect(hasBranch('outer')).toBe(true)
+    expect(sh(repo, 'worktree', 'list', '--porcelain')).not.toContain('prunable')
   })
 
   it('removes a worktree whose folder is gone', async () => {

@@ -36,8 +36,8 @@ const session = (sessionId: string, cwd: string, lastAt: number, pinned = false)
 /** Two projects: `alpha` (main /a, old merged /wt/a1, recent /wt/a2, old dirty /wt/a3) and `beta` (main /b, old merged /wt/b1). */
 function world() {
   const projects = [
-    { id: 'p1', name: 'alpha' },
-    { id: 'p2', name: 'beta' }
+    { id: 'p1', name: 'alpha', repoPath: '/a' },
+    { id: 'p2', name: 'beta', repoPath: '/b' }
   ]
   const trees: Record<string, FakeWt[]> = {
     p1: [
@@ -68,7 +68,10 @@ function world() {
   const find = (p: string): FakeWt | undefined => Object.values(trees).flat().find((w) => w.path === p)
   const svc = new CleanupService({
     projects: () => projects,
-    worktrees: async (id) => trees[id].map(({ path, title, branch, isMain, locked }) => ({ path, title, branch, isMain, locked })),
+    worktrees: async (id) => {
+      if (!trees[id]) throw new Error('fatal: not a git repository')
+      return trees[id].map(({ path, title, branch, isMain, locked }) => ({ path, title, branch, isMain, locked }))
+    },
     dirty: async (p) => find(p)!.dirty,
     isMerged: async (_id, branch) => Object.values(trees).flat().find((w) => w.branch === branch)!.merged,
     lastGitActivity: async (p) => ({ commitAt: find(p)!.commitAt, reflogAt: find(p)!.reflogAt }),
@@ -90,6 +93,7 @@ function world() {
   })
   return {
     svc,
+    projects,
     trees,
     busy,
     open,
@@ -161,6 +165,21 @@ describe('CleanupService', () => {
       ['/wt/b1', 'Commits fora da main', { sessionId: 'b1-old' }]
     ])
     expect(p.chats.map((c) => c.sessionId)).toEqual(['main-old', 'b-old'])
+  })
+
+  it('preview keeps a worktree with another known root inside it', async () => {
+    const w = world()
+    // A nested worktree of the same project, and the repo of a project with no worktree list (git fails on it).
+    w.trees.p1.push(wt('/wt/a1/nested', { dirty: true }))
+    w.projects.push({ id: 'p3', name: 'gamma', repoPath: '/wt/b1/vendor' })
+    const p = await w.svc.preview(7, none)
+    expect(p.remove).toEqual([])
+    expect(p.skipped.map((s) => [s.path, s.reason])).toEqual([
+      ['/wt/a1', 'Contém outra worktree'],
+      ['/wt/a3', 'Alterações sem commit'],
+      ['/wt/a1/nested', 'Alterações sem commit'],
+      ['/wt/b1', 'Contém outra worktree']
+    ])
   })
 
   it('preview clamps days it is sent', async () => {

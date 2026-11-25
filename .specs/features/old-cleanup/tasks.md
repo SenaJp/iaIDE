@@ -282,6 +282,11 @@ Proof: `npx vitest run tests/cleanup-service.test.ts -t "failed removal is repor
 **C21** - The main worktree is never removed (CLEAN-03, AC 8)
 Proof: `npx vitest run tests/cleanup.test.ts -t "main worktree is never removed"`
 
+**C34** - A worktree with another known root inside it (any project's worktree or repo) is kept with "Contém outra worktree", and the inner worktree's files survive (CLEAN-03, AC 9)
+Proof: `npx vitest run tests/cleanup.test.ts -t "worktree containing another worktree is kept"`
+Proof: `npx vitest run tests/cleanup-service.test.ts -t "preview keeps a worktree with another known root inside it"`
+Proof: `npx vitest run tests/worktrees.test.ts -t "cleanup keeps a worktree that holds another worktree"`
+
 **C22** - After the run a modal lists each kept worktree with project, branch and reason (CLEAN-04, AC 1)
 Proof: walk - clean with an old dirty worktree: the result modal lists it with its project, branch and "Alterações sem commit"
 

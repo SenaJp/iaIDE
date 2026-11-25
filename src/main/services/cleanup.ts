@@ -2,6 +2,7 @@ import type { Pending } from '@shared/attention'
 import {
   chatsToTrash,
   clampCleanupDays,
+  containsOtherWorktree,
   isOld,
   worktreeActivity,
   worktreeOf,
@@ -21,7 +22,7 @@ export interface CleanupSession {
 }
 
 export interface CleanupDeps {
-  projects: () => { id: string; name: string }[]
+  projects: () => { id: string; name: string; repoPath: string }[]
   worktrees: (projectId: string) => Promise<{ path: string; title: string; branch: string | null; isMain: boolean; locked: boolean }[]>
   /** Tracked or untracked (not ignored) changes; a folder already gone has none. */
   dirty: (wtPath: string) => Promise<boolean>
@@ -77,12 +78,15 @@ export class CleanupService {
   private async plan(rawDays: number, pending: Record<string, Pending>) {
     const days = clampCleanupDays(rawDays)
     const now = this.d.now()
-    const trees: { project: { id: string; name: string }; wt: Awaited<ReturnType<CleanupDeps['worktrees']>>[number] }[] = []
-    for (const project of this.d.projects()) {
+    const trees: { project: { id: string; name: string; repoPath: string }; wt: Awaited<ReturnType<CleanupDeps['worktrees']>>[number] }[] = []
+    const projects = this.d.projects()
+    for (const project of projects) {
       const list = await this.d.worktrees(project.id).catch((e) => (console.error('[cleanup] worktree list failed', project.name, e), []))
       for (const wt of list) trees.push({ project, wt })
     }
     const roots = trees.map((t) => t.wt.path)
+    // Every root git could delete with a folder: listed worktrees and each project's repo, even when its list failed.
+    const known = [...roots, ...projects.map((p) => p.repoPath)]
     const open = this.d.openSessions()
     const chats: Chat[] = this.d.sessionsUnder(roots).map((s) => ({
       ...s,
@@ -113,7 +117,8 @@ export class CleanupService {
         busy: this.d.busy(wt.path),
         // An unreadable status or merge check counts as work to keep.
         dirty: await this.d.dirty(wt.path).catch(() => true),
-        merged: wt.branch ? await this.d.isMerged(project.id, wt.branch).catch(() => false) : false
+        merged: wt.branch ? await this.d.isMerged(project.id, wt.branch).catch(() => false) : false,
+        nested: containsOtherWorktree(wt.path, known)
       })
       const item = { projectId: project.id, projectName: project.name, path: wt.path, title: wt.title, branch: wt.branch }
       if (verdict === 'remove') remove.push({ ...item, branch: wt.branch! })

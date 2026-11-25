@@ -8,6 +8,7 @@ import {
   chatTarget,
   chatsToTrash,
   clampCleanupDays,
+  containsOtherWorktree,
   isOld,
   isUnsavedWork,
   openTargetOf,
@@ -46,6 +47,7 @@ const facts = (f: Partial<WorktreeFacts> = {}): WorktreeFacts => ({
   busy: false,
   dirty: false,
   merged: true,
+  nested: false,
   ...f
 })
 
@@ -199,6 +201,23 @@ describe('which worktrees go', () => {
   it('unmerged worktree is kept', () => {
     expect(worktreeVerdict(facts({ merged: false }))).toEqual({ skip: 'Commits fora da main' })
     expect(worktreeVerdict(facts({ merged: false, busy: true, locked: true }))).toEqual({ skip: 'Commits fora da main' })
+  })
+
+  it('worktree containing another worktree is kept', () => {
+    const roots = ['/repo', '/wt/outer', '/wt/outer/nested', '/wt/outerx', '/wt/solo']
+    expect(containsOtherWorktree('/wt/outer', roots)).toBe(true)
+    // A sibling sharing the prefix, itself, or a root above it does not count.
+    expect(containsOtherWorktree('/wt/outerx', roots)).toBe(false)
+    expect(containsOtherWorktree('/wt/solo', roots)).toBe(false)
+    expect(containsOtherWorktree('/wt/outer/nested', roots)).toBe(false)
+    // Each project's repo path counts too, even when no worktree list has it.
+    expect(containsOtherWorktree('/wt/solo', ['/wt/solo/vendored-repo'])).toBe(true)
+    expect(worktreeVerdict(facts({ nested: true }))).toEqual({ skip: 'Contém outra worktree' })
+    expect(isUnsavedWork('Contém outra worktree')).toBe(false)
+    // Unsaved work still wins, so its notice is raised.
+    expect(worktreeVerdict(facts({ nested: true, dirty: true }))).toEqual({ skip: 'Alterações sem commit' })
+    expect(worktreeVerdict(facts({ nested: true, merged: false }))).toEqual({ skip: 'Commits fora da main' })
+    expect(worktreeVerdict(facts({ nested: true, busy: true, locked: true }))).toEqual({ skip: 'Contém outra worktree' })
   })
 
   it('busy locked and detached worktrees are kept', () => {
