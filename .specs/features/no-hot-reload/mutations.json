@@ -1,0 +1,23 @@
+[
+  {
+    "file": "package.json",
+    "old": "\"dev\": \"electron-vite dev\",",
+    "new": "\"dev\": \"electron-vite dev -w\",",
+    "proof": "npx vitest run tests/dev-config.test.ts -t \"dev script does not watch main\"",
+    "label": "C1 dev script regains the short watch flag -w"
+  },
+  {
+    "file": "electron.vite.config.ts",
+    "old": "server: { hmr: false, watch: null }",
+    "new": "server: { hmr: true, watch: null }",
+    "proof": "npx vitest run tests/dev-config.test.ts -t \"renderer has no hmr\"",
+    "label": "C2/C5 renderer hmr false -> true"
+  },
+  {
+    "file": "electron.vite.config.ts",
+    "old": "server: { hmr: false, watch: null }",
+    "new": "server: { hmr: false, watch: undefined }",
+    "proof": "npx vitest run tests/dev-config.test.ts -t \"renderer does not watch files\"",
+    "label": "C3 renderer watch null -> undefined (Vite default: chokidar on)"
+  }
+]
