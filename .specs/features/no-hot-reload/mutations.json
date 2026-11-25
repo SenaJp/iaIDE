@@ -19,5 +19,12 @@
     "new": "server: { hmr: false, watch: undefined }",
     "proof": "npx vitest run tests/dev-config.test.ts -t \"renderer does not watch files\"",
     "label": "C3 renderer watch null -> undefined (Vite default: chokidar on)"
+  },
+  {
+    "file": "electron.vite.config.ts",
+    "old": "handler: (html) => (frozen ??= html)",
+    "new": "handler: (html) => html",
+    "proof": "npx vitest run tests/dev-config.test.ts -t \"renderer does not watch files\"",
+    "label": "C3 index.html edits reach a reload (freeze plugin passes the fresh file through)"
   }
 ]
