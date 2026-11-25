@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 37,
+  "next_id": 38,
   "lessons": [
     {
       "id": "L-001",
@@ -660,6 +660,24 @@
       ],
       "created": "2026-11-25T18:08:47Z",
       "last_seen": "2026-11-25T18:08:47Z"
+    },
+    {
+      "id": "L-037",
+      "key": "ac_gap::when silencing an event check every channel derived from its state such as badge counts not only the event s own notifications",
+      "text": "When silencing an event, check every channel derived from its state, such as badge counts, not only the event's own notifications.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "quiet-attention"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/attention.ts badgeCount (shared)"
+      ],
+      "created": "2026-11-25T18:53:58Z",
+      "last_seen": "2026-11-25T18:53:58Z"
     }
   ]
 }

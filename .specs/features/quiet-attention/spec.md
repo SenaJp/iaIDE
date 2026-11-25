@@ -88,9 +88,9 @@ Dois incômodos no uso diário. Primeiro: a cada fim de turno chega a notificaç
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| QA-01 | P1: Sem notificação de fim de turno | Execute | Pending |
-| QA-02 | P1: Pergunta do Claude aparece como espera | Execute | Pending |
-| QA-03 | P1: Dock conta só o que espera o usuário | Execute | Pending |
+| QA-01 | P1: Sem notificação de fim de turno | Execute | Verified |
+| QA-02 | P1: Pergunta do Claude aparece como espera | Execute | Verified |
+| QA-03 | P1: Dock conta só o que espera o usuário | Execute | Verified |
 
 ---
 

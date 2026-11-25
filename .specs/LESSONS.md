@@ -228,6 +228,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: electron.vite.config.ts index.html (Vite reads it per request) (build)
 - last seen: 2026-11-25T18:08:47Z
 
+### L-037 - When silencing an event, check every channel derived from its state, such as badge counts, not only the event's own notifications.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: quiet-attention
+- evidence: src/shared/attention.ts badgeCount (shared)
+- last seen: 2026-11-25T18:53:58Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
