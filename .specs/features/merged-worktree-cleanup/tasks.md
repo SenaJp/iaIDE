@@ -63,8 +63,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/worktree-cleanup.test.ts` covers every keep reason and the 1 h boundary
-- [ ] Gate check passes: `npm test`
+- [x] `tests/worktree-cleanup.test.ts` covers every keep reason and the 1 h boundary
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
