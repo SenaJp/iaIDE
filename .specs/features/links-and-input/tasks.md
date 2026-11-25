@@ -232,5 +232,5 @@ Proof: `npx vitest run tests/links-and-input.test.ts -t "lc_all c"`
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier at 214cc01 (diff cfb6e6b..214cc01) - pending; no screens sub-agent (no capture binds)
 **Walked:** none
