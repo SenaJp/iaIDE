@@ -81,7 +81,7 @@ Remaining implicit-requirement dimensions (persistence, auth, rate limits, concu
 
 ## Edge Cases
 
-- IF `LC_ALL` está definido sem UTF-8 (ex.: `C`) THEN the system SHALL remover `LC_ALL` e definir `LANG=en_US.UTF-8`.
+- IF `LC_ALL` ou `LC_CTYPE` está definido sem UTF-8 (ex.: `C`) THEN the system SHALL removê-lo e manter `LANG` se for UTF-8, ou definir `LANG=en_US.UTF-8` se não for.
 - IF a URL do link é vazia THEN the system SHALL não abrir nada.
 
 ---

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isExternalUrl, navigationAction } from '../src/shared/links'
 import { optionChar } from '../src/renderer/src/features/terminal/optionKey'
+import { withUtf8Locale } from '../src/main/services/pty'
 
 describe('links', () => {
   it('external url schemes', () => {
@@ -69,5 +70,24 @@ describe('terminal option key', () => {
     expect(optionChar(key('ç', { alt: true, meta: true }))).toBeNull()
     expect(optionChar(key('ç', { alt: true, ctrl: true }))).toBeNull()
     expect(optionChar(key('ç', { alt: true }, 'keyup'))).toBeNull()
+  })
+})
+
+describe('pty locale', () => {
+  it('utf-8 locale', () => {
+    expect(withUtf8Locale({ HOME: '/h' })).toEqual({ HOME: '/h', LANG: 'en_US.UTF-8' })
+    expect(withUtf8Locale({ LANG: 'pt_BR.UTF-8' })).toEqual({ LANG: 'pt_BR.UTF-8' })
+    expect(withUtf8Locale({ LANG: 'C' })).toEqual({ LANG: 'en_US.UTF-8' })
+    expect(withUtf8Locale({ LC_ALL: 'pt_BR.UTF-8' })).toEqual({ LC_ALL: 'pt_BR.UTF-8' })
+    expect(withUtf8Locale({ LC_CTYPE: 'UTF-8', LANG: 'C' })).toEqual({ LC_CTYPE: 'UTF-8', LANG: 'C' })
+    expect(withUtf8Locale({ LANG: 'pt_BR.utf8' })).toEqual({ LANG: 'pt_BR.utf8' })
+  })
+
+  it('lc_all c', () => {
+    expect(withUtf8Locale({ LC_ALL: 'C' })).toEqual({ LANG: 'en_US.UTF-8' })
+    expect(withUtf8Locale({ LC_ALL: 'C', LANG: 'C' })).toEqual({ LANG: 'en_US.UTF-8' })
+    // A UTF-8 LANG underneath is what the user wants once the override is gone.
+    expect(withUtf8Locale({ LC_ALL: 'C', LANG: 'pt_BR.UTF-8' })).toEqual({ LANG: 'pt_BR.UTF-8' })
+    expect(withUtf8Locale({ LC_CTYPE: 'POSIX', LANG: 'pt_BR.UTF-8' })).toEqual({ LANG: 'pt_BR.UTF-8' })
   })
 })

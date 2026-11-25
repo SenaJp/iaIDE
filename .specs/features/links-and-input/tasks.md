@@ -190,8 +190,8 @@ T8
 
 **Done when**:
 
-- [ ] `tests/links-and-input.test.ts` covers unset → `en_US.UTF-8`; `LANG=pt_BR.UTF-8` kept; `LANG=C` replaced; `LC_ALL=pt_BR.UTF-8` with no LANG kept; `LC_ALL=C` removed and LANG set; lowercase `utf8` accepted
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/links-and-input.test.ts` covers unset → `en_US.UTF-8`; `LANG=pt_BR.UTF-8` kept; `LANG=C` replaced; `LC_ALL=pt_BR.UTF-8` with no LANG kept; `LC_ALL=C`/`LC_CTYPE=POSIX` removed with a UTF-8 LANG kept or `en_US.UTF-8` set; lowercase `utf8` accepted
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build
@@ -224,7 +224,7 @@ Proof: `npx vitest run tests/links-and-input.test.ts -t "option meta kept"`
 **C8** - Without a UTF-8 locale the pty gets `LANG=en_US.UTF-8`; an existing UTF-8 locale is kept (INP-03, AC 6-7)
 Proof: `npx vitest run tests/links-and-input.test.ts -t "utf-8 locale"`
 
-**C9** - A non-UTF-8 `LC_ALL` is removed and `LANG=en_US.UTF-8` set (INP-03, edge case 1)
+**C9** - A non-UTF-8 `LC_ALL`/`LC_CTYPE` is removed; a UTF-8 `LANG` stays, otherwise `LANG=en_US.UTF-8` (INP-03, edge case 1)
 Proof: `npx vitest run tests/links-and-input.test.ts -t "lc_all c"`
 
 ---

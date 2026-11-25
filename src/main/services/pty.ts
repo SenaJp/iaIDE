@@ -41,6 +41,18 @@ export function cleanEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   return out
 }
 
+const UTF8 = /utf-?8/i
+
+/** A UTF-8 locale for the pty: an app opened from Finder may have none, and zsh/readline then mangle "ç" and accents. */
+export function withUtf8Locale(env: Record<string, string>): Record<string, string> {
+  const effective = env.LC_ALL || env.LC_CTYPE || env.LANG
+  if (effective && UTF8.test(effective)) return env
+  const out = { ...env }
+  for (const k of ['LC_ALL', 'LC_CTYPE'] as const) if (out[k] !== undefined && !UTF8.test(out[k])) delete out[k]
+  if (!out.LANG || !UTF8.test(out.LANG)) out.LANG = 'en_US.UTF-8'
+  return out
+}
+
 /** Make sure node-pty's helper is executable (prebuilds sometimes lose the bit; asar unpack too). */
 export function ensureSpawnHelper(): void {
   try {
@@ -86,7 +98,7 @@ export class PtyService {
       rows: Math.max(5, req.rows),
       cwd: req.cwd,
       env: {
-        ...cleanEnv(process.env),
+        ...withUtf8Locale(cleanEnv(process.env)),
         HOME: process.env.HOME ?? os.homedir(),
         TERM_PROGRAM: 'iaIDE',
         COLORTERM: 'truecolor',
