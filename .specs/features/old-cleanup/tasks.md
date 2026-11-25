@@ -275,7 +275,7 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "keeps a branch git refuses to
 Proof: `npx vitest run tests/cleanup.test.ts -t "dirty worktree is kept"`
 
 **C18** - A tip outside the main branch keeps it with "Commits fora da main" (CLEAN-03, AC 5)
-Proof: `npx vitest run tests/cleanup.test.ts -t "unmerged worktree is kept"`
+Proof: `npx vitest run tests/worktrees.test.ts -t "tells merged from unmerged branches"`
 
 **C19** - Open terminal, locked or detached keep it with "Terminal aberto", "Travada" or "Sem branch" (CLEAN-03, AC 6)
 Proof: `npx vitest run tests/cleanup.test.ts -t "busy locked and detached worktrees are kept"`
