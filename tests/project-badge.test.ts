@@ -6,6 +6,26 @@ import { THEMES, themeById } from '../src/shared/themes'
 const dark = themeById('iaide')
 const light = themeById('gruvbox-light')
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+/** HSV hue in degrees (NaN for a grey). */
+function hue(hex: string): number {
+  const [r, g, b] = rgb(hex)
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  if (!d) return NaN
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return (h * 60 + 360) % 360
+}
+/** Angle between the hues of two colors; 180 when either is a grey. */
+function hueGap(a: string, b: string): number {
+  const d = Math.abs(hue(a) - hue(b)) % 360
+  return Number.isNaN(d) ? 180 : Math.min(d, 360 - d)
+}
+/** PB-04 AC 4: the plate's name and muted text carry the project's hue. */
+function expectProjectHue(c: string, t: (typeof THEMES)[number]): void {
+  const p = plateColors(c, t.ui, t.kind)
+  expect(hueGap(p.text, c), `${t.id} ${c} text ${p.text}`).toBeLessThanOrEqual(15)
+  expect(hueGap(p.textMuted, c), `${t.id} ${c} muted ${p.textMuted}`).toBeLessThanOrEqual(15)
+}
 
 describe('plateColors', () => {
   it('colored plate is a lighter-on-top gradient of the color', () => {
@@ -56,7 +76,13 @@ describe('plateColors', () => {
         expect(contrast(p.text, p.mid), `${t.id} ${c} text`).toBeGreaterThanOrEqual(4.5)
         expect(contrast(p.textMuted, p.mid), `${t.id} ${c} muted`).toBeGreaterThanOrEqual(4.5)
       }
+      // A shade of the project's color, not the theme's grey ink.
+      for (const { hex } of PROJECT_COLORS) expectProjectHue(hex, t)
     }
+  })
+
+  it('plate text keeps the project hue', () => {
+    for (const t of THEMES) for (const { hex } of PROJECT_COLORS) expectProjectHue(hex, t)
   })
 })
 

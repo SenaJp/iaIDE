@@ -56,18 +56,14 @@ export function contrast(a: string, b: string): number {
 const rgba = (hex: string, alpha: number): string => `rgba(${parse(hex).join(', ')}, ${alpha})`
 
 /**
- * Walk `start` toward the theme's ink until it reads on `bg`; then toward the theme's extreme (white on dark, black
- * on light); a custom color can make the plate light on a dark theme, so last toward the opposite extreme.
+ * Walk `start` toward the theme's extreme (white on dark, black on light) until it reads on `bg`; a custom color can
+ * make the plate light on a dark theme, so then toward the opposite extreme. Mixing with white or black keeps the hue.
  */
-function readable(start: string, bg: string, ink: string, kind: Theme['kind']): string {
+function readable(start: string, bg: string, kind: Theme['kind']): string {
   const [near, far] = kind === 'dark' ? ['#ffffff', '#000000'] : ['#000000', '#ffffff']
-  for (const [from, to] of [
-    [start, ink],
-    [ink, near],
-    [start, far]
-  ]) {
+  for (const to of [near, far]) {
     for (let t = 1; t >= -0.001; t -= 0.05) {
-      const c = mix(from, to, t)
+      const c = mix(start, to, t)
       if (contrast(c, bg) >= MIN_CONTRAST) return c
     }
   }
@@ -106,8 +102,9 @@ export function plateColors(color: string | null, ui: Theme['ui'], kind: Theme['
   const edge = apart(rim, mid, luminance(rim) >= luminance(mid) ? '#ffffff' : '#000000')
   const lift = '#ffffff'
   const tint = color ?? ui.ink
-  const text = readable(mix(tint, ui.ink, 0.22), mid, ui.ink, kind)
-  const textMuted = readable(mix(tint, ui.inkMuted, 0.35), mid, ui.ink, kind)
+  // On a colored plate both start from the color and only walk toward white or black, so they keep its hue.
+  const text = readable(color ? mix(tint, dark ? '#ffffff' : '#000000', 0.55) : tint, mid, kind)
+  const textMuted = readable(color ? tint : mix(tint, ui.inkMuted, 0.35), mid, kind)
   return {
     top,
     bottom,

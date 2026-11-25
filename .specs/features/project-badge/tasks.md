@@ -191,6 +191,9 @@ Proof: `npx vitest run tests/project-badge.test.ts -t "normalizeEmoji refuses te
 **C16** - Every plate, even one in the theme panel color, keeps ≥ 1.06:1 between its stops and between edge and middle (PB-04, AC 6)
 Proof: `npx vitest run tests/project-badge.test.ts -t "plate keeps a visible step on every color, including the theme panel"`
 
+**C17** - On a colored plate the name and muted text sit within 15° of the project color's hue, for every preset and theme (PB-04, AC 4)
+Proof: `npx vitest run tests/project-badge.test.ts -t "plate text keeps the project hue"`
+
 ---
 
 ## Handoff
