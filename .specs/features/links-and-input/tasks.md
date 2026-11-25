@@ -173,7 +173,7 @@ T8
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

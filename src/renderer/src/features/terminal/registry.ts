@@ -6,6 +6,7 @@ import { backgroundStyle } from '@shared/backgrounds'
 import { terminalTheme, themeById } from '@shared/themes'
 import { api, call } from '../../lib/api'
 import { useStore } from '../../store'
+import { optionChar } from './optionKey'
 
 interface Entry {
   term: Terminal
@@ -53,6 +54,11 @@ export function getTerm(ptyId: string): Entry {
     }
     if (ev.type === 'keydown' && ev.key === 'Enter' && ev.shiftKey) {
       call('pty:write', ptyId, '\x1b\r')
+      return false
+    }
+    const typed = optionChar(ev)
+    if (typed) {
+      call('pty:write', ptyId, typed)
       return false
     }
     return true
