@@ -247,9 +247,10 @@ describe('routing', () => {
     expect(routeAttention('attention', prefs({ enabled: false, whenFocused: true }), here).desktop).toBe(false)
   })
 
-  it('badge counts waiting plus unread', () => {
-    expect(badgeCount({ waiting: 2, unread: 3 }, true)).toBe(5)
-    expect(badgeCount({ waiting: 0, unread: 1 }, true)).toBe(1)
+  it('badge counts waiting only', () => {
+    expect(badgeCount({ waiting: 2, unread: 3 }, true)).toBe(2)
+    expect(badgeCount({ waiting: 1, unread: 2 }, true)).toBe(1)
+    expect(badgeCount({ waiting: 0, unread: 2 }, true)).toBe(0)
     expect(badgeCount({ waiting: 0, unread: 0 }, true)).toBe(0)
   })
 

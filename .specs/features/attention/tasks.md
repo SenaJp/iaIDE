@@ -369,7 +369,7 @@ Proof: `npx vitest run tests/attention.test.ts -t "desktop follows enabled and f
 Proof: `npx vitest run tests/notify-click.test.ts -t "click brings the window forward on the chat"`
 
 **C25** - The Dock count is waiting + unread (ATTN-04, AC 3)
-Proof: `npx vitest run tests/attention.test.ts -t "badge counts waiting plus unread"`
+Proof: `npx vitest run tests/attention.test.ts -t "badge counts waiting only"` (superseded by quiet-attention QA-03: the Dock counts waiting only)
 
 **C26** - No Dock count when `dockBadge` is off (ATTN-04, AC 4)
 Proof: `npx vitest run tests/attention.test.ts -t "badge is 0 when dockBadge is off"`

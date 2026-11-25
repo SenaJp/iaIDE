@@ -64,6 +64,17 @@ Dois incômodos no uso diário. Primeiro: a cada fim de turno chega a notificaç
 
 **Independent Test**: Fazer o Claude chamar `AskUserQuestion`: a conversa na barra lateral fica âmbar com "Aguardando você"; responder: volta a "Rodando".
 
+
+### P1: Dock conta só o que espera o usuário ⭐ MVP
+
+**User Story**: Como usuário, quero que o número no ícone do Dock só apareça quando o Claude precisa de mim.
+
+**Acceptance Criteria**:
+
+1. WHERE `dockBadge` está ligado o ícone do Dock SHALL mostrar o número de conversas aguardando o usuário, sem contar as com "Nova resposta".
+
+**Independent Test**: Terminar um turno com o app em segundo plano: o Dock não ganha número. Pedir uma permissão: o Dock mostra 1.
+
 ---
 
 ## Edge Cases
@@ -79,6 +90,7 @@ Dois incômodos no uso diário. Primeiro: a cada fim de turno chega a notificaç
 | -------------- | ----- | ----- | ------ |
 | QA-01 | P1: Sem notificação de fim de turno | Execute | Pending |
 | QA-02 | P1: Pergunta do Claude aparece como espera | Execute | Pending |
+| QA-03 | P1: Dock conta só o que espera o usuário | Execute | Pending |
 
 ---
 
@@ -134,11 +146,14 @@ Proof: `npx vitest run tests/hook-bridge.test.ts -t "idle_prompt keeps a questio
 **C12** - After an answered question the sidebar shows "Rodando" with no tool name (edge cases)
 Proof: `npx vitest run tests/hook-bridge.test.ts -t "answered question leaves no tool name"`
 
+**C13** - The Dock number counts waiting chats only, never unread ones (QA-03, AC 1)
+Proof: `npx vitest run tests/attention.test.ts -t "badge counts waiting only"`
+
 **C11** - Older profiles lose `onStop` and the finished-turn sound and keep the rest (QA-01, AC 2)
 Proof: `npx vitest run tests/sounds.test.ts -t "old prefs get the new fields and keep saved values"`
 
 ## Handoff
 
-**Settled mid-build:** 2026-11-25 - user: "finaliza essa da quiet attention" - the session that started it left only imports and four `stateFor` tests; this one took over and rebased the worktree on `main` (180bf47).
+**Settled mid-build:** 2026-11-25 - user chose "Só aguardando (Recomendado)": the Dock number counts waiting chats only (QA-03, verification finding). 2026-11-25 - user: "finaliza essa da quiet attention" - the session that started it left only imports and four `stateFor` tests; this one took over and rebased the worktree on `main` (180bf47).
 **Dispatched:** Verifier over `180bf47..HEAD` after `docs(quiet-attention): record proofs`
 **Walked:** 2026-11-25, built app from this worktree (`ELECTRON_RENDERER_URL` unset, `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/a1bd6b95-44a6-4a2c-8c58-85ebe0e7aa1b/scratchpad/qa-walk/profile`, `IAIDE_DRIVER` posting real hook payloads to the bridge URL from `hook-settings.json`, cwd = this worktree). Preferências › Notificações: no "Quando o Claude terminar o turno" toggle, no "Quando terminar o turno" sound; "Quando o Claude pedir permissão ou resposta" and "Quando aguardar interação" present. UserPromptSubmit -> strip "Rodando". PreToolUse AskUserQuestion -> state waiting, strip "Aguardando você" in amber, toast + center "Claude tem uma pergunta para você" (`/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/a1bd6b95-44a6-4a2c-8c58-85ebe0e7aa1b/scratchpad/qa-walk/02-question.png`). idle_prompt -> still waiting. PostToolUse AskUserQuestion -> "Rodando" with no tool name. PreToolUse Bash -> "Bash". Stop -> idle, no new toast or center item (`03-stop.png`). PreToolUse ExitPlanMode -> waiting, "Claude quer aprovar um plano". Permission Notification -> toast "Claude needs your permission to use Bash".

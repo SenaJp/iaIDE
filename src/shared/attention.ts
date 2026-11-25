@@ -146,9 +146,9 @@ export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { fo
   }
 }
 
-/** Number on the Dock icon; 0 shows none. */
+/** Number on the Dock icon: chats waiting for the user; a finished turn (unread) does not count. 0 shows none. */
 export function badgeCount(s: { waiting: number; unread: number }, dockBadge: boolean): number {
-  return dockBadge ? s.waiting + s.unread : 0
+  return dockBadge ? s.waiting : 0
 }
 
 export function toastMs(_kind: AttentionKind): number {
