@@ -6,6 +6,7 @@ import { backgroundStyle } from '@shared/backgrounds'
 import { terminalTheme, themeById } from '@shared/themes'
 import { api, call } from '../../lib/api'
 import { useStore } from '../../store'
+import { handleOptionKey } from './optionKey'
 
 interface Entry {
   term: Terminal
@@ -36,7 +37,9 @@ export function getTerm(ptyId: string): Entry {
     scrollback: 20000,
     macOptionIsMeta: true,
     allowTransparency: true,
-    theme: currentTheme()
+    theme: currentTheme(),
+    // Hyperlinks (OSC 8) from claude; xterm's default asks confirm() and opens an empty window the app denies.
+    linkHandler: { activate: (_ev, uri) => call('shell:openUrl', uri) }
   })
   const fit = new FitAddon()
   term.loadAddon(fit)
@@ -53,7 +56,7 @@ export function getTerm(ptyId: string): Entry {
       call('pty:write', ptyId, '\x1b\r')
       return false
     }
-    return true
+    return handleOptionKey(ev, (d) => call('pty:write', ptyId, d))
   })
   const el = document.createElement('div')
   el.style.height = '100%'
