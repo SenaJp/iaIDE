@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, seenOnLive } from '@shared/attention'
+import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, readInboxItem, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
@@ -57,6 +57,8 @@ interface State {
   /** Deliver an attention event to the in-app channels its route picked. */
   pushAttention: (item: AttentionItem, route: Pick<AttentionRoute, 'toast' | 'center'>) => void
   readInbox: (sessionId: string) => void
+  /** Read one center item (a notice with no chat behind it). */
+  readItem: (id: string) => void
   markAllRead: () => void
   clearInbox: () => void
   dismissToast: (id: string) => void
@@ -121,6 +123,7 @@ export const useStore = create<State>((set) => ({
     set((s) => ({ inbox: route.center ? pushInbox(s.inbox, item) : s.inbox, toasts: route.toast ? pushToast(s.toasts, item) : s.toasts })),
   // Skip the write when nothing changes: it runs on every view/live change of the viewed chat.
   readInbox: (sessionId) => set((s) => (s.inbox.some((x) => x.sessionId === sessionId && !x.read) ? { inbox: readInbox(s.inbox, sessionId) } : {})),
+  readItem: (id) => set((s) => ({ inbox: readInboxItem(s.inbox, id) })),
   markAllRead: () => set((s) => ({ inbox: markAllRead(s.inbox) })),
   clearInbox: () => set({ inbox: [] }),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),

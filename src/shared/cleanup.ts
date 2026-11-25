@@ -1,5 +1,5 @@
 // "Limpar conversas e worktrees antigas": which chats go to the Trash and which worktrees go or stay. Pure rules shared by main and renderer.
-import { type Pending, pendingOf } from './attention'
+import { type AttentionItem, type Pending, pendingOf } from './attention'
 import type { LiveStatus } from './types'
 
 export const DEFAULT_CLEANUP_DAYS = 7
@@ -108,6 +108,15 @@ export function chatTarget(latestChat: { sessionId: string } | null, wtPath: str
   return latestChat ? { kind: 'chat', sessionId: latestChat.sessionId } : { kind: 'worktree', path: wtPath }
 }
 
+/**
+ * Where an attention item's "Abrir chat" goes: its chat, else the worktree at `cwd` (a cleanup notice of a worktree
+ * with no chat), else nowhere (the Preferências test toast), which hides the button.
+ */
+export function openTargetOf(item: { sessionId: string; cwd: string }): ReturnType<typeof chatTarget> | null {
+  if (item.sessionId) return chatTarget({ sessionId: item.sessionId }, item.cwd)
+  return item.cwd ? chatTarget(null, item.cwd) : null
+}
+
 export interface CleanupWorktree {
   projectId: string
   projectName: string
@@ -157,4 +166,19 @@ export function pendingSessions(live: Record<string, LiveStatus>, seen: Record<s
     if (p) out[st.sessionId] = p
   }
   return out
+}
+
+/** One center item and toast per worktree kept with unsaved work; "Abrir chat" goes to its latest chat, or to it. */
+export function cleanupNotices(skipped: CleanupSkip[], at: number): AttentionItem[] {
+  return skipped
+    .filter((s) => isUnsavedWork(s.reason))
+    .map((s, i) => ({
+      id: `cleanup-${at}-${i}`,
+      sessionId: s.latestChat?.sessionId ?? '',
+      cwd: s.path,
+      kind: 'attention' as const,
+      ...skippedNotice(s.title, s.reason),
+      at,
+      read: false
+    }))
 }

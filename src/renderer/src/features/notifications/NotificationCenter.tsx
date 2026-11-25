@@ -41,7 +41,8 @@ export function NotificationCenter(): ReactNode {
 
   function open(item: AttentionItem): void {
     openAttentionChat(item.sessionId, item.cwd)
-    useStore.getState().readInbox(item.sessionId)
+    if (item.sessionId) useStore.getState().readInbox(item.sessionId)
+    else useStore.getState().readItem(item.id)
     setPos(null)
   }
 

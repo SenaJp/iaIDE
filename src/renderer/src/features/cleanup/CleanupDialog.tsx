@@ -12,7 +12,7 @@ import {
 import { Button, Dialog, ErrorNote } from '../../components/ui'
 import { call, errorText } from '../../lib/api'
 import { useStore } from '../../store'
-import { openAttentionChat } from '../notifications/useAttention'
+import { notifySkipped, openAttentionChat } from '../notifications/useAttention'
 import { savePrefs } from '../settings/PreferencesView'
 
 const DEBOUNCE_MS = 300
@@ -23,7 +23,7 @@ const pending = (): Record<string, 'waiting' | 'unread'> => {
 }
 
 /** "Limpar conversas e worktrees antigas": the days field with a live preview, then what was cleaned and what stayed. */
-export function CleanupDialog({ onClose, onResult }: { onClose: () => void; onResult?: (r: CleanupResult) => void }): ReactNode {
+export function CleanupDialog({ onClose }: { onClose: () => void }): ReactNode {
   const [text, setText] = useState(() => String(useStore.getState().prefs.cleanupDays))
   const [preview, setPreview] = useState<CleanupPreview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,7 +65,7 @@ export function CleanupDialog({ onClose, onResult }: { onClose: () => void; onRe
     try {
       const r = await call('cleanup:run', days, pending())
       setResult(r)
-      onResult?.(r)
+      notifySkipped(r)
     } catch (e) {
       setError(errorText(e))
     } finally {

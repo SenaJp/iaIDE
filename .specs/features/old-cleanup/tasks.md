@@ -192,7 +192,7 @@ T6 → T7 → T8 → T9
 **Done when**:
 
 - [ ] Walk: notification "Abrir chat" opens the chat; without chat opens the worktree
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

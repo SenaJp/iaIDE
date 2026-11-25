@@ -16,7 +16,7 @@ export interface ChatRef {
 }
 
 /** The worktree that contains `cwd`, so a chat started in a subfolder still opens its demand. */
-function worktreeOf(cwd: string): string {
+export function worktreeOf(cwd: string): string {
   return worktreeContaining(Object.values(useStore.getState().worktrees).flatMap((l) => l.map((w) => w.path)), cwd)
 }
 

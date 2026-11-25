@@ -4,11 +4,13 @@ import {
   DEFAULT_CLEANUP_DAYS,
   canClean,
   cleanBlocked,
+  cleanupNotices,
   chatTarget,
   chatsToTrash,
   clampCleanupDays,
   isOld,
   isUnsavedWork,
+  openTargetOf,
   parseCleanupDays,
   pendingSessions,
   skippedNotice,
@@ -19,6 +21,7 @@ import {
   type CleanupPreview,
   type WorktreeFacts
 } from '../src/shared/cleanup'
+import { readInboxItem } from '../src/shared/attention'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import type { Preferences } from '../src/shared/types'
 
@@ -257,5 +260,51 @@ describe('cleanup dialog', () => {
     // b finished after it was last seen (unread); c was seen after it finished.
     expect(pendingSessions(live, { c: 200 })).toEqual({ a: 'waiting', b: 'unread' })
     expect(pendingSessions({}, {})).toEqual({})
+  })
+})
+
+describe('notices of what stayed', () => {
+  const skip = (path: string, reason: 'Alterações sem commit' | 'Commits fora da main' | 'Terminal aberto' | 'Travada' | 'Sem branch', latestChat: { sessionId: string } | null) => ({
+    projectId: 'p',
+    projectName: 'demo',
+    path,
+    title: path.split('/').pop()!,
+    branch: 'b',
+    reason,
+    latestChat
+  })
+
+  it('unsaved work notice items', () => {
+    const list = cleanupNotices(
+      [
+        skip('/wt/a', 'Alterações sem commit', { sessionId: 's1' }),
+        skip('/wt/b', 'Terminal aberto', { sessionId: 's2' }),
+        skip('/wt/c', 'Commits fora da main', null),
+        skip('/wt/d', 'Travada', null),
+        skip('/wt/e', 'Sem branch', null)
+      ],
+      500
+    )
+    expect(list).toEqual([
+      { id: 'cleanup-500-0', sessionId: 's1', cwd: '/wt/a', kind: 'attention', title: 'a: trabalho não salvo', body: 'Alterações sem commit. A limpeza não apagou esta worktree.', at: 500, read: false },
+      { id: 'cleanup-500-1', sessionId: '', cwd: '/wt/c', kind: 'attention', title: 'c: trabalho não salvo', body: 'Commits fora da main. A limpeza não apagou esta worktree.', at: 500, read: false }
+    ])
+    expect(cleanupNotices([], 1)).toEqual([])
+  })
+
+  it('open target of a notice', () => {
+    // A chat behind it: that chat.
+    expect(openTargetOf({ sessionId: 's1', cwd: '/wt/a' })).toEqual({ kind: 'chat', sessionId: 's1' })
+    // A cleanup notice of a worktree with no chat: the worktree.
+    expect(openTargetOf({ sessionId: '', cwd: '/wt/c' })).toEqual({ kind: 'worktree', path: '/wt/c' })
+    // The Preferências test toast: nothing to open, no button.
+    expect(openTargetOf({ sessionId: '', cwd: '' })).toBeNull()
+  })
+
+  it('a notice without a chat is read on its own', () => {
+    const item = (id: string, sessionId: string, read = false) => ({ id, sessionId, cwd: '/wt', kind: 'attention' as const, title: 't', body: 'b', at: 1, read })
+    const list = [item('x', ''), item('y', ''), item('z', 's1', true)]
+    expect(readInboxItem(list, 'x').map((i) => i.read)).toEqual([true, false, true])
+    expect(readInboxItem(list, 'nope')).toEqual(list)
   })
 })

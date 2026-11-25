@@ -169,6 +169,11 @@ export function readInbox(list: AttentionItem[], sessionId: string): AttentionIt
   return list.map((x) => (x.sessionId === sessionId && !x.read ? { ...x, read: true } : x))
 }
 
+/** Reads one item; a notice with no chat (`sessionId` '') is not read by opening some other chat. */
+export function readInboxItem(list: AttentionItem[], id: string): AttentionItem[] {
+  return list.map((x) => (x.id === id && !x.read ? { ...x, read: true } : x))
+}
+
 export function markAllRead(list: AttentionItem[]): AttentionItem[] {
   return list.map((x) => (x.read ? x : { ...x, read: true }))
 }

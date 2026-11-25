@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type AttentionItem, chatBadge, toastMs } from '@shared/attention'
+import { openTargetOf } from '@shared/cleanup'
 import { Button, IconButton } from '../../components/ui'
 import { useStore } from '../../store'
 import { openAttentionChat } from './useAttention'
@@ -48,8 +49,8 @@ function Toast({ item }: { item: AttentionItem }): ReactNode {
           <span className={clsx('shrink-0 text-2xs font-medium', wait ? 'text-wait' : 'text-run')}>{label}</span>
         </div>
         <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{item.body}</p>
-        {/* The Preferências test toast has no chat behind it. */}
-        {item.sessionId && (
+        {/* The Preferências test toast has nothing behind it; a cleanup notice without a chat opens its worktree. */}
+        {openTargetOf(item) && (
           <Button
             size="sm"
             className="mt-2"

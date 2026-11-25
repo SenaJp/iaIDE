@@ -1,14 +1,27 @@
 import { useEffect, useState } from 'react'
 import { type AttentionItem, badgeCount, pendingSummary, routeAttention, viewedSession } from '@shared/attention'
+import { type CleanupResult, cleanupNotices, openTargetOf } from '@shared/cleanup'
 import { api, call } from '../../lib/api'
 import { playSound } from '../../lib/sound'
 import { useStore } from '../../store'
-import { openChat } from '../sessions/sessionMenu'
+import { openChat, worktreeOf } from '../sessions/sessionMenu'
 
-/** Go to the chat an attention item came from: its tab, or a resumed one when no tab is open. */
+/**
+ * Go to the chat an attention item came from: its tab, or a resumed one when no tab is open. With no chat behind it
+ * (a cleanup notice of a worktree without one) it opens the worktree at `cwd`; with neither, nothing.
+ */
 export function openAttentionChat(sessionId: string, cwd: string): void {
+  const target = openTargetOf({ sessionId, cwd })
+  if (!target) return
+  if (target.kind === 'worktree') return useStore.getState().setView({ kind: 'worktree', path: worktreeOf(target.path) })
   const t = useStore.getState().terminals.find((x) => x.sessionId === sessionId)
   openChat({ sessionId, cwd: t?.cwd ?? cwd, ptyId: t?.ptyId ?? null, indexed: true, pinned: false })
+}
+
+/** After a cleanup: a center item and a toast per worktree kept with unsaved work. */
+export function notifySkipped(result: CleanupResult): void {
+  const s = useStore.getState()
+  for (const item of cleanupNotices(result.skipped, Date.now())) s.pushAttention(item, { toast: true, center: true })
 }
 
 export function refreshSoundFiles(): Promise<void> {
