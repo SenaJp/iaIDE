@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
 import { SWEEP_EVERY_MS, cleanupMessage } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
@@ -17,6 +17,7 @@ import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
 import { type ChatTarget, openFromNotification } from './services/notifyClick'
+import { HeldItems } from './services/heldItems'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { readClaudeConfig } from './services/claudeConfig'
 import { EnvFiles } from './services/envFiles'
@@ -54,6 +55,9 @@ function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (win && !win.isDestroyed()) win.webContents.send(event, payload)
 }
 
+// The start sweep runs before the window exists, and the timer keeps running with the macOS window closed.
+const cleanupItems = new HeldItems<AttentionItem>((item) => send('attention:event', item), INBOX_MAX)
+
 function applyNativeTheme(themeId: string): void {
   const t = themeById(themeId)
   nativeTheme.themeSource = t.kind
@@ -79,6 +83,9 @@ function createWindow(themeId: string): void {
     }
   })
   win.once('ready-to-show', () => win?.show())
+  // Until this renderer takes the held cleanup items it is not listening.
+  win.webContents.on('did-start-loading', () => cleanupItems.hold())
+  win.on('closed', () => cleanupItems.hold())
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
@@ -327,7 +334,7 @@ app.whenReady().then(async () => {
             at: Date.now(),
             read: false
           }
-          send('attention:event', item)
+          cleanupItems.push(item)
         }
       })
       .catch((e) => console.error('[worktrees] sweep failed', e)))
@@ -527,6 +534,7 @@ app.whenReady().then(async () => {
       pendingOpen = null
       return t
     },
+    'attention:takeHeld': () => cleanupItems.take(),
 
     'sounds:list': () => userSounds.list(),
     'sounds:import': async () => {

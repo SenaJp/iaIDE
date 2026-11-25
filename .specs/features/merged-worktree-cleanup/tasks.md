@@ -216,6 +216,9 @@ Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "a merged branc
 **C24** - Last commit 2 h old but merged 1 min ago keeps it; merged 2 h ago removes it (MWC-04, AC 4)
 Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "idle time counts from the merge into main"`
 
+**C25** - Cleanup items made before the window loads (start sweep, closed window) reach the center once it loads (MWC-04, AC 5)
+Proof: `npx vitest run tests/worktree-cleanup-held.test.ts -t "items made before the window loads reach it once it does"`
+
 ---
 
 ## Handoff
