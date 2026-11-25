@@ -19,6 +19,23 @@ describe('plateColors', () => {
       for (const k of ['edge', 'highlight', 'shadow'] as const) expect(p[k]).toMatch(/^(#[0-9a-f]{6}|rgba\([\d., ]+\))$/)
       expect(p.edge).not.toBe(p.mid)
     }
+    // A custom color equal to the theme's panel still draws a gradient with an edge.
+    for (const t of THEMES) {
+      const p = plateColors(t.ui.panel, t.ui, t.kind)
+      expect(luminance(p.top), `${t.id} panel`).toBeGreaterThan(luminance(p.bottom))
+      expect(p.edge, `${t.id} panel`).not.toBe(p.mid)
+    }
+  })
+
+  it('plate keeps a visible step on every color, including the theme panel', () => {
+    for (const t of THEMES) {
+      for (const c of [...PROJECT_COLORS.map((x) => x.hex), null, t.ui.panel, t.ui.raised, t.ui.ground, '#ffffff', '#000000', '#808080']) {
+        const p = plateColors(c, t.ui, t.kind)
+        expect(luminance(p.top), `${t.id} ${c} lighter on top`).toBeGreaterThan(luminance(p.bottom))
+        expect(contrast(p.top, p.bottom), `${t.id} ${c} top/bottom`).toBeGreaterThanOrEqual(1.06)
+        expect(contrast(p.edge, p.mid), `${t.id} ${c} edge/mid`).toBeGreaterThanOrEqual(1.06)
+      }
+    }
   })
 
   it('neutral plate without color', () => {

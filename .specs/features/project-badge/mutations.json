@@ -1,8 +1,8 @@
 [
   {
     "file": "src/shared/projectBadge.ts",
-    "old": ".sort((a, b) => luminance(b) - luminance(a))",
-    "new": ".sort((a, b) => luminance(a) - luminance(b))",
+    "old": "const byLight = (a: string, b: string): number => luminance(b) - luminance(a)",
+    "new": "const byLight = (a: string, b: string): number => luminance(a) - luminance(b)",
     "proof": "npx vitest run tests/project-badge.test.ts -t \"colored plate is a lighter-on-top gradient of the color\"",
     "label": "C1 - gradient stops sorted darker on top"
   },

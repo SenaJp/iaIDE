@@ -19,6 +19,8 @@ export interface PlateColors {
 }
 
 const MIN_CONTRAST = 4.5
+/** Least contrast between the gradient's stops, and between the edge and the plate, so a plate always shows. */
+const MIN_STEP = 1.06
 
 type Rgb = [number, number, number]
 
@@ -72,6 +74,20 @@ function readable(start: string, bg: string, ink: string, kind: Theme['kind']): 
   return contrast(near, bg) > contrast(far, bg) ? near : far
 }
 
+/** `c` walked toward `lean` (then the opposite extreme) until it sits `MIN_STEP` apart from `from`. */
+function apart(c: string, from: string, lean: string): string {
+  if (contrast(c, from) >= MIN_STEP) return c
+  for (const to of [lean, lean === '#000000' ? '#ffffff' : '#000000']) {
+    for (let t = 1; t >= -0.001; t -= 0.02) {
+      const x = mix(c, to, t)
+      if (contrast(x, from) >= MIN_STEP) return x
+    }
+  }
+  return c
+}
+
+const byLight = (a: string, b: string): number => luminance(b) - luminance(a)
+
 /**
  * Plate for a project color (or the theme's neutral surface when `color` is null). Dark themes keep the plate deep
  * (about a third of the color over the panel); light ones keep it pale, so the name stays the loudest thing on it.
@@ -82,9 +98,12 @@ export function plateColors(color: string | null, ui: Theme['ui'], kind: Theme['
   const amount = color ? (dark ? 0.34 : 0.22) : dark ? 0.1 : 0.08
   const ground = color ? ui.panel : ui.raised
   // More color darkens a light theme's plate and lightens a dark one's: the lighter stop goes on top either way.
-  const [top, bottom] = [mix(base, ground, amount * 1.25), mix(base, ground, amount * 0.75)].sort((a, b) => luminance(b) - luminance(a))
+  const [lighter, darker] = [mix(base, ground, amount * 1.25), mix(base, ground, amount * 0.75)].sort(byLight)
+  // A color at the ground's own tone (e.g. the panel) would give a flat plate: keep the stops a step apart.
+  const [top, bottom] = [lighter, apart(darker, lighter, '#000000')].sort(byLight)
   const mid = mix(top, bottom, 0.5)
-  const edge = mix(base, ground, Math.min(1, amount * 1.9))
+  const rim = mix(base, ground, Math.min(1, amount * 1.9))
+  const edge = apart(rim, mid, luminance(rim) >= luminance(mid) ? '#ffffff' : '#000000')
   const lift = '#ffffff'
   const tint = color ?? ui.ink
   const text = readable(mix(tint, ui.ink, 0.22), mid, ui.ink, kind)
