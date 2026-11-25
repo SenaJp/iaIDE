@@ -9,8 +9,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline below (rules in `src/shared/cleanup.ts`, git facts in `WorktreeService`, orchestration in `CleanupService` with injected deps, renderer dialog)
-**Status**: Draft
-**Approved**: [pending]
+**Status**: Approved
+**Approved**: 2026-11-25 - user: "Aprovo"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
 
@@ -320,5 +320,5 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose fold
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** batch worker 1 (Phase 1, T1-T5) from `docs(old-cleanup): approvals`
 **Walked:** pending

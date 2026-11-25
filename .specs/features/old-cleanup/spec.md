@@ -1,6 +1,6 @@
 # Old Cleanup Specification
 
-**Approved**: [pending]
+**Approved**: 2026-11-25 - user: "Aprovo"
 
 ## Problem Statement
 
