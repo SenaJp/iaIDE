@@ -122,12 +122,16 @@ describe('sidebar running filter', () => {
     expect(inFlight(live('fresh', 'idle', { lastEvent: 'SessionStart' }), undefined)).toBe(false)
   })
 
+  // Worktrees listed in the sidebar: /r (main), /r2, and /r/.claude/worktrees/x nested inside the repo.
+  const WT = ['/r', '/r2', '/r/.claude/worktrees/x']
+  const ro = (path: string, keep: string | null = null): { path: string; worktrees: string[]; keep: string | null } => ({ path, worktrees: WT, keep })
+
   it('running only keeps in flight chats', () => {
     const sessions = [session('run', 40), session('wait', 30), session('new', 50), session('done', 20), session('gone', 60), session('pin', 5, 1), session('prun', 3, 2), session('old', 1)]
     const open = [{ sessionId: 'done', ptyId: 'p1' }, { sessionId: 'run', ptyId: 'p2' }]
     const withPinned = { ...states, prun: live('prun', 'running', { at: 35 }) }
     for (const active of [true, false]) {
-      const list = chatEntries({ sessions, open, live: withPinned, seen, active, runningOnly: { path: '/r' } })
+      const list = chatEntries({ sessions, open, live: withPinned, seen, active, runningOnly: ro('/r') })
       // Waiting, unread, pinned, then by last interaction; a pinned chat in flight stays, idle pinned, open-but-idle, exited and old chats are dropped.
       expect(ids(list)).toEqual(['wait', 'new', 'prun', 'run'])
       expect(list.find((c) => c.sessionId === 'run')?.ptyId).toBe('p2')
@@ -136,7 +140,7 @@ describe('sidebar running filter', () => {
 
   it('running only adds live chats missing from the query', () => {
     const extra = { ...states, bg: live('bg', 'running', { cwd: '/r/src', at: 70 }), tab: live('tab', 'running', { at: 80 }), far: live('far', 'running', { cwd: '/r2', at: 90 }) }
-    const list = chatEntries({ sessions: [session('run', 40)], open: [{ sessionId: 'tab', ptyId: 'p1' }], live: extra, seen, active: false, runningOnly: { path: '/r' } })
+    const list = chatEntries({ sessions: [session('run', 40)], open: [{ sessionId: 'tab', ptyId: 'p1' }], live: extra, seen, active: false, runningOnly: ro('/r') })
     expect(ids(list)).toEqual(['wait', 'new', 'tab', 'bg', 'run'])
     expect(list.find((c) => c.sessionId === 'bg')).toMatchObject({ title: IN_FLIGHT_TITLE, indexed: false, ptyId: null, lastAt: 70 })
     // Already an open tab: listed once, with its pty.
@@ -146,28 +150,71 @@ describe('sidebar running filter', () => {
     expect(list.find((c) => c.sessionId === 'run')?.title).toBe('t-run')
   })
 
+  it('nested worktree owns its chats', () => {
+    // `nest` runs in the worktree nested inside /r; the query of /r returns it too (prefix match), as does the live state.
+    const lv = { nest: live('nest', 'running', { cwd: '/r/.claude/worktrees/x/src', at: 70 }), run: live('run', 'running', { at: 40 }) }
+    const sessions = [session('nest', 70), session('run', 40)]
+    expect(ids(chatEntries({ sessions, open: [], live: lv, seen: {}, active: false, runningOnly: ro('/r') }))).toEqual(['run'])
+    expect(ids(chatEntries({ sessions: [session('nest', 70)], open: [], live: lv, seen: {}, active: false, runningOnly: ro('/r/.claude/worktrees/x') }))).toEqual(['nest'])
+    // Not from the query: also only under its own worktree.
+    expect(ids(chatEntries({ sessions: [], open: [], live: lv, seen: {}, active: false, runningOnly: ro('/r') }))).toEqual(['run'])
+    expect(ids(chatEntries({ sessions: [], open: [], live: lv, seen: {}, active: false, runningOnly: ro('/r/.claude/worktrees/x') }))).toEqual(['nest'])
+    // The main worktree is not kept visible by the nested chat.
+    expect(pathInFlight({ nest: lv.nest }, {}, ['/r'], WT)).toBe(false)
+    expect(pathInFlight({ nest: lv.nest }, {}, ['/r/.claude/worktrees/x'], WT)).toBe(true)
+  })
+
+  it('tab on screen stays listed', () => {
+    // `seenTab` was a new reply, seen once its tab was opened; `other` is an idle tab not on screen.
+    const lv = { seenTab: live('seenTab', 'idle', { at: 50 }), other: live('other', 'idle', { at: 40 }) }
+    const open = [{ sessionId: 'seenTab', ptyId: 'p1' }, { sessionId: 'other', ptyId: 'p2' }]
+    const list = chatEntries({ sessions: [session('seenTab', 50), session('other', 40)], open, live: lv, seen: { seenTab: 60, other: 60 }, active: true, runningOnly: ro('/r', 'seenTab') })
+    expect(ids(list)).toEqual(['seenTab'])
+    expect(list[0].ptyId).toBe('p1')
+    // A fresh tab on screen (no transcript, no live state yet) stays too.
+    expect(ids(chatEntries({ sessions: [], open: [{ sessionId: 'fresh', ptyId: 'p3' }], live: {}, seen: {}, active: true, runningOnly: ro('/r', 'fresh') }))).toEqual(['fresh'])
+    // No tab on screen: nothing kept.
+    expect(chatEntries({ sessions: [session('other', 40)], open, live: lv, seen: { seenTab: 60, other: 60 }, active: true, runningOnly: ro('/r') })).toEqual([])
+  })
+
   it('path in flight', () => {
-    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r' }) }, {}, ['/r'])).toBe(true)
-    expect(pathInFlight({ a: live('a', 'waiting', { cwd: '/r/src' }) }, {}, ['/r'])).toBe(true)
-    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r'])).toBe(false)
-    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r', '/r2'])).toBe(true)
-    expect(pathInFlight({ done: states.done, gone: states.gone }, seen, ['/r'])).toBe(false)
-    expect(pathInFlight({ new: states.new }, seen, ['/r'])).toBe(true)
-    expect(pathInFlight({}, {}, ['/r'])).toBe(false)
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r' }) }, {}, ['/r'], WT)).toBe(true)
+    expect(pathInFlight({ a: live('a', 'waiting', { cwd: '/r/src' }) }, {}, ['/r'], WT)).toBe(true)
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r'], WT)).toBe(false)
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r', '/r2'], WT)).toBe(true)
+    expect(pathInFlight({ done: states.done, gone: states.gone }, seen, ['/r'], WT)).toBe(false)
+    expect(pathInFlight({ new: states.new }, seen, ['/r'], WT)).toBe(true)
+    expect(pathInFlight({}, {}, ['/r'], WT)).toBe(false)
+    // A chat outside every listed worktree belongs to none.
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/elsewhere' }) }, {}, ['/r'], WT)).toBe(false)
   })
 
   it('filter hides groups without chats in flight', () => {
     const lv = { run: live('run', 'running', { cwd: '/r/src' }), done: states.done }
+    const hides = (runningOnly: boolean, l: Record<string, LiveStatus>, paths: string[], viewing: string | null = null): boolean =>
+      filterHides({ runningOnly, live: l, seen, paths, worktrees: WT, viewing })
     // Filter off: nothing hidden, whatever the state.
-    expect(filterHides(false, {}, {}, ['/r'])).toBe(false)
-    expect(filterHides(false, {}, {}, [])).toBe(false)
+    expect(hides(false, {}, ['/r'])).toBe(false)
+    expect(hides(false, {}, [])).toBe(false)
     // Filter on: a project or worktree is hidden unless one of its paths has a chat in flight.
-    expect(filterHides(true, lv, seen, ['/r'])).toBe(false)
-    expect(filterHides(true, lv, seen, ['/r2', '/r'])).toBe(false)
-    expect(filterHides(true, lv, seen, ['/r2'])).toBe(true)
-    expect(filterHides(true, { done: states.done }, seen, ['/r'])).toBe(true)
+    expect(hides(true, lv, ['/r'])).toBe(false)
+    expect(hides(true, lv, ['/r2', '/r'])).toBe(false)
+    expect(hides(true, lv, ['/r2'])).toBe(true)
+    expect(hides(true, { done: states.done }, ['/r'])).toBe(true)
     // No worktrees at all: everything is hidden, so the sidebar shows the empty message.
-    expect(filterHides(true, lv, seen, [])).toBe(true)
+    expect(hides(true, lv, [])).toBe(true)
+  })
+
+  it('worktree on screen stays listed', () => {
+    const idle = { done: states.done }
+    const hides = (paths: string[], viewing: string | null): boolean => filterHides({ runningOnly: true, live: idle, seen, paths, worktrees: WT, viewing })
+    // The worktree being viewed and its project stay; others without chats in flight are hidden.
+    expect(hides(['/r'], '/r')).toBe(false)
+    expect(hides(['/r', '/r2'], '/r2')).toBe(false)
+    expect(hides(['/r2'], '/r')).toBe(true)
+    expect(hides(['/r'], null)).toBe(true)
+    // The empty message is not shown while a worktree is on screen.
+    expect(hides(WT, '/r2')).toBe(false)
   })
 
   it('running filter preference', () => {

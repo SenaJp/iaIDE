@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react'
 import { type ChatCardView, type ChatEntry, chatCard, chatEntries } from '@shared/chats'
 import { call, useQuery } from '../../lib/api'
 import { ago } from '../../lib/format'
-import { useStore } from '../../store'
+import { useStore, worktreePaths } from '../../store'
 import { type ChatRef, deleteChat, openChat, openChatMenu } from '../sessions/sessionMenu'
 
 const RECENT_MS = 15 * 60_000
@@ -21,10 +21,20 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
   const live = useStore((s) => s.live)
   const seen = useStore((s) => s.seen)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
+  const worktrees = useStore(useShallow((s) => worktreePaths(s.worktrees)))
   const [editing, setEditing] = useState<string | null>(null)
   const q = useQuery(() => call('sessions:list', { worktreePath: path, limit: LIMIT, pinnedFirst: true, sidebar: true }), [path], { refreshOn: 'index' })
 
-  const chats = chatEntries({ sessions: q.data ?? [], open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })), live, seen, active, runningOnly: runningOnly ? { path } : undefined })
+  // With the running-only filter, the chat of the tab on screen stays listed after it is seen.
+  const keep = open.find((t) => t.ptyId === activePty)?.sessionId ?? null
+  const chats = chatEntries({
+    sessions: q.data ?? [],
+    open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })),
+    live,
+    seen,
+    active,
+    runningOnly: runningOnly ? { path, worktrees, keep } : undefined
+  })
   if (!chats.length) return null
 
   const ref = (c: ChatEntry): ChatRef => ({ sessionId: c.sessionId, cwd: path, ptyId: c.ptyId, indexed: c.indexed, pinned: c.pinned })

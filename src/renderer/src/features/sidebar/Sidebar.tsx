@@ -10,7 +10,7 @@ import { quickChatPath, sortProjects } from '@shared/projects'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
-import { findWorktree, liveForPath, useStore } from '../../store'
+import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
 import { ChatList } from './ChatList'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
@@ -22,6 +22,12 @@ import { NewDemandDialog } from './NewDemandDialog'
 import { pinProject, pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
+
+/** Whether the running-only filter hides the sidebar group of these worktree paths. */
+function hiddenByFilter(s: ReturnType<typeof useStore.getState>, paths: string[]): boolean {
+  const viewing = s.view.kind === 'worktree' ? s.view.path : null
+  return filterHides({ runningOnly: s.prefs.sidebarRunningOnly, live: s.live, seen: s.seen, paths, worktrees: worktreePaths(s.worktrees), viewing })
+}
 
 export async function reloadProjects(): Promise<void> {
   const s = useStore.getState()
@@ -43,7 +49,7 @@ export function Sidebar(): ReactNode {
   const [newFor, setNewFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
-  const noneInFlight = useStore((s) => filterHides(runningOnly, s.live, s.seen, Object.values(s.worktrees).flat().map((w) => w.path)))
+  const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
   // With a worktree open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
@@ -149,7 +155,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
-  const hidden = useStore((s) => filterHides(s.prefs.sidebarRunningOnly, s.live, s.seen, list.map((w) => w.path)))
+  const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
 
@@ -340,7 +346,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
-  const hidden = useStore((s) => filterHides(s.prefs.sidebarRunningOnly, s.live, s.seen, [wt.path]))
+  const hidden = useStore((s) => hiddenByFilter(s, [wt.path]))
   const [removing, setRemoving] = useState<number | null>(null)
 
   async function deleteChats(): Promise<void> {

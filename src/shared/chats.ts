@@ -13,14 +13,32 @@ export function inFlight(live: LiveStatus | undefined, seenAt: number | undefine
   return live?.state === 'running' || pendingOf(live, seenAt) !== null
 }
 
-/** Some chat inside `paths` is in flight: with the running-only filter, worktrees and projects without one are hidden. */
-export function pathInFlight(live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): boolean {
-  return Object.values(live).some((s) => inside(s.cwd, paths) && inFlight(s, seen[s.sessionId]))
+/** Worktree a chat belongs to: the innermost of `worktrees` holding its cwd (a worktree can sit inside the repo, e.g. `.claude/worktrees/x`). */
+export function ownerPath(cwd: string, worktrees: string[]): string | null {
+  let best: string | null = null
+  for (const p of worktrees) if (inside(cwd, [p]) && (best === null || p.length > best.length)) best = p
+  return best
 }
 
-/** With the running-only filter on, whether a sidebar group (a project's worktrees, or one worktree) is hidden: none of `paths` has a chat in flight. */
-export function filterHides(runningOnly: boolean, live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): boolean {
-  return runningOnly && !pathInFlight(live, seen, paths)
+/** Some chat owned by one of `paths` is in flight; `worktrees` = every listed worktree path, to find each chat's owner. */
+export function pathInFlight(live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[], worktrees: string[]): boolean {
+  return Object.values(live).some((s) => inFlight(s, seen[s.sessionId]) && paths.includes(ownerPath(s.cwd, worktrees) ?? ''))
+}
+
+/**
+ * Whether the running-only filter hides a sidebar group (a project's worktrees, or one worktree): none of `paths` has a chat in flight
+ * and none is the worktree being viewed (`viewing`), which stays while it is on screen.
+ */
+export function filterHides(o: {
+  runningOnly: boolean
+  live: Record<string, LiveStatus>
+  seen: Record<string, number>
+  paths: string[]
+  worktrees: string[]
+  viewing: string | null
+}): boolean {
+  if (!o.runningOnly || (o.viewing !== null && o.paths.includes(o.viewing))) return false
+  return !pathInFlight(o.live, o.seen, o.paths, o.worktrees)
 }
 
 /** Label of the eye button that toggles the running-only filter. */
@@ -42,7 +60,8 @@ export interface ChatEntry {
 /**
  * Chats of a worktree: waiting, unread, pinned, then by last interaction (transcript writes + live hook events), newest first.
  * Open tabs, pinned and pending chats are always listed; other past conversations only for the worktree being viewed.
- * `runningOnly` lists only in-flight chats, adding live ones of its `path` (the worktree) the query did not return.
+ * `runningOnly` lists only in-flight chats owned by its `path` (see `ownerPath`), adding live ones the query did not return,
+ * plus `keep` (the chat of the tab on screen) so it does not vanish once seen.
  */
 export function chatEntries(o: {
   sessions: Pick<SessionSummary, 'id' | 'title' | 'lastAt' | 'pinnedAt'>[]
@@ -50,25 +69,28 @@ export function chatEntries(o: {
   live: Record<string, LiveStatus>
   seen: Record<string, number>
   active: boolean
-  runningOnly?: { path: string }
+  runningOnly?: { path: string; worktrees: string[]; keep: string | null }
 }): ChatEntry[] {
   const byId = new Map<string, ChatEntry>()
   const pendingFor = (id: string): Pending => pendingOf(o.live[id], o.seen[id])
   const running = (id: string): boolean => inFlight(o.live[id], o.seen[id])
+  const ro = o.runningOnly
+  const owned = (st: LiveStatus | undefined): boolean => !!ro && !!st && ownerPath(st.cwd, ro.worktrees) === ro.path
+  const mine = (id: string): boolean => running(id) && owned(o.live[id])
   for (const s of o.sessions) {
     const pinned = s.pinnedAt !== null
-    const visible = o.runningOnly ? running(s.id) : chatVisible({ active: o.active, pinned, open: o.open.some((t) => t.sessionId === s.id), pending: pendingFor(s.id) })
+    const visible = ro ? mine(s.id) || s.id === ro.keep : chatVisible({ active: o.active, pinned, open: o.open.some((t) => t.sessionId === s.id), pending: pendingFor(s.id) })
     if (!visible) continue
     byId.set(s.id, { sessionId: s.id, title: s.title, lastAt: s.lastAt, ptyId: null, pinned, indexed: true, pending: pendingFor(s.id) })
   }
-  if (o.runningOnly) {
+  if (ro) {
     for (const st of Object.values(o.live)) {
-      if (byId.has(st.sessionId) || !inside(st.cwd, [o.runningOnly.path]) || !running(st.sessionId)) continue
+      if (byId.has(st.sessionId) || !mine(st.sessionId)) continue
       byId.set(st.sessionId, { sessionId: st.sessionId, title: IN_FLIGHT_TITLE, lastAt: st.at, ptyId: null, pinned: false, indexed: false, pending: pendingFor(st.sessionId) })
     }
   }
   for (const t of o.open) {
-    if (o.runningOnly && !running(t.sessionId)) continue
+    if (ro && !running(t.sessionId) && t.sessionId !== ro.keep) continue
     const base = byId.get(t.sessionId) ?? { sessionId: t.sessionId, title: 'Nova conversa', lastAt: NEW_CHAT_AT, pinned: false, indexed: false, pending: pendingFor(t.sessionId) }
     byId.set(t.sessionId, { ...base, ptyId: t.ptyId })
   }

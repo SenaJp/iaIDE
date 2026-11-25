@@ -32,6 +32,8 @@ A barra lateral lista, por worktree, os chats abertos, fixados, pendentes e os r
 | Chats fixados ou abas abertas paradas | Somem com o filtro ligado | "somente os chats que estão sendo executados" | y |
 | Chat em execução fora dos 6 da consulta da barra | Entra na lista com o título do índice se houver, senão "Conversa em andamento" | Um chat em execução nunca pode sumir com o filtro ligado | y |
 | Nada em execução | Texto "Nenhum chat em execução" na lista de projetos | Barra vazia sem explicação parece erro | y |
+| Worktree em foco e aba na tela | Continuam listadas com o filtro ligado enquanto estão na tela, mesmo sem chat em execução | Achado do Verifier; usuário escolheu "Manter a worktree em foco (Recomendado)" em 2026-11-25 | y |
+| Chat em worktree aninhada no repo (`.claude/worktrees/x`) | Pertence só à worktree mais interna que contém seu cwd | Achado do Verifier; usuário escolheu "Sim, só na worktree mais específica (Recomendado)" em 2026-11-25 | y |
 | Projeto recolhido | Continua recolhido; filtro e expansão são independentes | Nada no pedido liga os dois | y |
 | Ícone | `Eye` do lucide, destacado (`text-run`) quando ligado | Pedido: "botãozinho com um olhinho" | y |
 
@@ -57,6 +59,8 @@ A barra lateral lista, por worktree, os chats abertos, fixados, pendentes e os r
 6. RF-06: WHILE o filtro está ligado e nenhum projeto tem chat em execução THEN a barra SHALL mostrar "Nenhum chat em execução".
 7. RF-07: WHEN o usuário clica no olho THEN o sistema SHALL gravar `sidebarRunningOnly` invertido nas preferências; preferências gravadas sem o campo SHALL valer `false`.
 8. RF-08: WHILE o filtro está desligado a barra lateral SHALL listar chats, worktrees e projetos exatamente como antes desta feature.
+9. RF-09: WHILE o filtro está ligado a worktree aberta na tela, seu projeto e o chat da aba ativa dela SHALL continuar listados, mesmo sem chat em execução, e "Nenhum chat em execução" SHALL não aparecer.
+10. RF-10: The system SHALL atribuir cada chat em execução só à worktree listada mais interna que contém seu cwd, para listá-lo e para manter worktrees e projetos visíveis com o filtro ligado.
 
 **Independent Test**: Dois projetos, um com chat rodando e outro só com chats antigos. Ligar o olho: só o projeto, a worktree e o chat rodando aparecem. Reiniciar: continua filtrado. Desligar: tudo volta.
 
@@ -83,8 +87,10 @@ A barra lateral lista, por worktree, os chats abertos, fixados, pendentes e os r
 | RF-06 | P1 | Tasks | Pending |
 | RF-07 | P1 | Tasks | Pending |
 | RF-08 | P1 | Tasks | Pending |
+| RF-09 | P1 | Verification | Pending |
+| RF-10 | P1 | Verification | Pending |
 
-**Coverage:** 8 total, 8 mapped to checks
+**Coverage:** 10 total, 10 mapped to checks
 
 ---
 

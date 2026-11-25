@@ -133,6 +133,15 @@ Proof: `walk - toggle the eye with one running chat, restart, toggle back`
 **C10** - Filter off hides nothing; filter on hides a project or worktree with no chat in flight in its paths, and everything when there are no paths (RF-05, RF-06, AC 5-6)
 Proof: `npx vitest run tests/chat-cards.test.ts -t "filter hides groups without chats in flight"`
 
+**C11** - With the filter on, the chat of the tab on screen stays listed after it is seen; without a tab on screen nothing idle is kept (RF-09, AC 9)
+Proof: `npx vitest run tests/chat-cards.test.ts -t "tab on screen stays listed"`
+
+**C12** - With the filter on, the worktree on screen and its project stay listed and the empty message is not shown (RF-09, AC 9)
+Proof: `npx vitest run tests/chat-cards.test.ts -t "worktree on screen stays listed"`
+
+**C13** - A chat in a worktree nested inside the repo is listed only under that worktree and does not keep the main worktree visible (RF-10, AC 10)
+Proof: `npx vitest run tests/chat-cards.test.ts -t "nested worktree owns its chats"`
+
 ---
 
 ## Handoff
