@@ -1,5 +1,6 @@
 // "Limpar conversas e worktrees antigas": which chats go to the Trash and which worktrees go or stay. Pure rules shared by main and renderer.
-import type { Pending } from './attention'
+import { type Pending, pendingOf } from './attention'
+import type { LiveStatus } from './types'
 
 export const DEFAULT_CLEANUP_DAYS = 7
 export const MIN_CLEANUP_DAYS = 1
@@ -141,4 +142,19 @@ export interface CleanupResult {
 /** "Limpar" needs a chat or a worktree to go; kept worktrees alone are nothing to do. */
 export function canClean(p: CleanupPreview): boolean {
   return p.chats.length > 0 || p.remove.length > 0
+}
+
+/** "Limpar" is off while the days field is invalid, while the preview loads, and when the preview has nothing to clean. */
+export function cleanBlocked(s: { valid: boolean; loading: boolean; preview: CleanupPreview | null }): boolean {
+  return !s.valid || s.loading || !s.preview || !canClean(s.preview)
+}
+
+/** Waiting and unread chats the renderer knows of, sent with the preview and the run so the cleanup spares them. */
+export function pendingSessions(live: Record<string, LiveStatus>, seen: Record<string, number>): Record<string, 'waiting' | 'unread'> {
+  const out: Record<string, 'waiting' | 'unread'> = {}
+  for (const st of Object.values(live)) {
+    const p = pendingOf(st, seen[st.sessionId])
+    if (p) out[st.sessionId] = p
+  }
+  return out
 }

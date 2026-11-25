@@ -156,7 +156,7 @@ T6 → T7 → T8 → T9
 **Done when**:
 
 - [ ] Walk: preview, change days, clean, result modal
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build
@@ -320,5 +320,5 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose fold
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** batch worker 1 (Phase 1, T1-T5) from `docs(old-cleanup): approvals`
+**Dispatched:** batch worker 1 (Phase 1, T1-T5) from `219e8de` - returned at `59e775c`; batch worker 2 (Phase 2, T6-T9) from `59e775c`
 **Walked:** pending

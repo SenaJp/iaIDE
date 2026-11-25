@@ -3,12 +3,14 @@ import {
   DAYS_ERROR,
   DEFAULT_CLEANUP_DAYS,
   canClean,
+  cleanBlocked,
   chatTarget,
   chatsToTrash,
   clampCleanupDays,
   isOld,
   isUnsavedWork,
   parseCleanupDays,
+  pendingSessions,
   skippedNotice,
   worktreeActivity,
   worktreeOf,
@@ -234,5 +236,26 @@ describe('what stayed', () => {
     expect(canClean(preview({ skipped }))).toBe(false)
     expect(canClean(preview({ chats: [{ sessionId: 's', title: 't', worktreePath: '/repo' }] }))).toBe(true)
     expect(canClean(preview({ remove: [{ projectId: 'p', projectName: 'demo', path: '/wt/b', title: 'b', branch: 'b' }] }))).toBe(true)
+  })
+})
+
+describe('cleanup dialog', () => {
+  const removal = { projectId: 'p', projectName: 'demo', path: '/wt/b', title: 'b', branch: 'b' }
+
+  it('limpar is blocked while invalid, loading or empty', () => {
+    const full = preview({ remove: [removal] })
+    expect(cleanBlocked({ valid: true, loading: false, preview: full })).toBe(false)
+    expect(cleanBlocked({ valid: false, loading: false, preview: full })).toBe(true)
+    expect(cleanBlocked({ valid: true, loading: true, preview: full })).toBe(true)
+    expect(cleanBlocked({ valid: true, loading: false, preview: null })).toBe(true)
+    expect(cleanBlocked({ valid: true, loading: false, preview: preview() })).toBe(true)
+  })
+
+  it('pending chats sent to the cleanup', () => {
+    const st = (sessionId: string, state: 'waiting' | 'idle' | 'running', lastEvent = 'Stop', at = 100) => ({ sessionId, cwd: '/repo', state, lastEvent, lastTool: null, at })
+    const live = { a: st('a', 'waiting'), b: st('b', 'idle'), c: st('c', 'idle'), d: st('d', 'running'), e: st('e', 'idle', 'SessionStart') }
+    // b finished after it was last seen (unread); c was seen after it finished.
+    expect(pendingSessions(live, { c: 200 })).toEqual({ a: 'waiting', b: 'unread' })
+    expect(pendingSessions({}, {})).toEqual({})
   })
 })
