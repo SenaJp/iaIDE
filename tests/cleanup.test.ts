@@ -19,8 +19,7 @@ import {
   worktreeVerdict,
   type ChatFacts,
   type CleanupPreview,
-  type WorktreeFacts
-} from '../src/shared/cleanup'
+  type WorktreeFacts, noticeChip } from '../src/shared/cleanup'
 import { readInboxItem } from '../src/shared/attention'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import type { Preferences } from '../src/shared/types'
@@ -306,5 +305,13 @@ describe('notices of what stayed', () => {
     const list = [item('x', ''), item('y', ''), item('z', 's1', true)]
     expect(readInboxItem(list, 'x').map((i) => i.read)).toEqual([true, false, true])
     expect(readInboxItem(list, 'nope')).toEqual(list)
+  })
+})
+
+describe('cleanup notice chip', () => {
+  it('cleanup notice has no waiting chip', () => {
+    const [notice] = cleanupNotices([{ projectId: 'p', projectName: 'repo', path: '/r/wt-b', title: 'wt-b', branch: 'wt-b', reason: 'Alterações sem commit', latestChat: null }], 1)
+    expect(noticeChip(notice)).toBeNull()
+    expect(noticeChip({ id: '6f1c2e9a-attention' })).toBe('Aguardando você')
   })
 })

@@ -169,11 +169,19 @@ export function pendingSessions(live: Record<string, LiveStatus>, seen: Record<s
 }
 
 /** One center item and toast per worktree kept with unsaved work; "Abrir chat" goes to its latest chat, or to it. */
+/** Ids of the cleanup's notices; they tell about kept work, nobody is waiting. */
+export const CLEANUP_NOTICE_PREFIX = 'cleanup-'
+
+/** Chip a toast shows next to its title: "Aguardando você" for Claude waiting, none for a cleanup notice. */
+export function noticeChip(item: Pick<AttentionItem, 'id'>): string | null {
+  return item.id.startsWith(CLEANUP_NOTICE_PREFIX) ? null : 'Aguardando você'
+}
+
 export function cleanupNotices(skipped: CleanupSkip[], at: number): AttentionItem[] {
   return skipped
     .filter((s) => isUnsavedWork(s.reason))
     .map((s, i) => ({
-      id: `cleanup-${at}-${i}`,
+      id: `${CLEANUP_NOTICE_PREFIX}${at}-${i}`,
       sessionId: s.latestChat?.sessionId ?? '',
       cwd: s.path,
       kind: 'attention' as const,

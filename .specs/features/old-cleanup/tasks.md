@@ -297,6 +297,9 @@ Proof: `npx vitest run tests/cleanup.test.ts -t "open target is the latest chat"
 **C26** - Without a chat, "Abrir chat" opens the worktree (CLEAN-04, AC 5)
 Proof: `npx vitest run tests/cleanup.test.ts -t "open target without chat is the worktree"`
 
+**C33** - A cleanup notice shows no "Aguardando você" chip (CLEAN-04, AC 6)
+Proof: `npx vitest run tests/cleanup.test.ts -t "cleanup notice has no waiting chip"`
+
 **C27** - Preferências has the days field, default 7 (CLEAN-05, AC 1)
 Proof: `npx vitest run tests/cleanup.test.ts -t "cleanup days default"`
 

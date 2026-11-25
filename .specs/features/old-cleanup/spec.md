@@ -123,6 +123,7 @@ Implicit-requirement sweep:
 3. WHEN uma worktree fica por "Alterações sem commit" ou "Commits fora da main" THEN o sistema SHALL criar uma notificação na central e um toast com o título "{worktree}: trabalho não salvo" e o botão "Abrir chat".
 4. WHEN o usuário aciona "Abrir chat" na notificação ou no modal THEN o sistema SHALL abrir a conversa mais recente daquela worktree.
 5. IF a worktree não tem conversa THEN "Abrir chat" SHALL abrir a worktree.
+6. The system SHALL mostrar a notificação de worktree pulada sem o selo "Aguardando você".
 
 **Independent Test**: Limpar com uma worktree alterada: o modal a lista; a notificação "Abrir chat" leva ao chat dela.
 

@@ -1,8 +1,8 @@
 import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type AttentionItem, chatBadge, toastMs } from '@shared/attention'
-import { openTargetOf } from '@shared/cleanup'
+import { type AttentionItem, toastMs } from '@shared/attention'
+import { noticeChip, openTargetOf } from '@shared/cleanup'
 import { Button, IconButton } from '../../components/ui'
 import { useStore } from '../../store'
 import { openAttentionChat } from './useAttention'
@@ -35,7 +35,7 @@ function Toast({ item }: { item: AttentionItem }): ReactNode {
   }, [hover, item.id, dismiss])
 
   const wait = item.kind === 'attention'
-  const label = chatBadge(wait ? 'waiting' : 'unread')!.label
+  const label = noticeChip(item)
   return (
     <div
       onMouseEnter={() => setHover(true)}
@@ -46,7 +46,7 @@ function Toast({ item }: { item: AttentionItem }): ReactNode {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="truncate font-cond text-[13px] font-medium text-ink">{item.title}</span>
-          <span className={clsx('shrink-0 text-2xs font-medium', wait ? 'text-wait' : 'text-run')}>{label}</span>
+          {label && <span className={clsx('shrink-0 text-2xs font-medium', wait ? 'text-wait' : 'text-run')}>{label}</span>}
         </div>
         <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{item.body}</p>
         {/* The Preferências test toast has nothing behind it; a cleanup notice without a chat opens its worktree. */}
