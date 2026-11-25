@@ -24,6 +24,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   terminalFontSize: 12.5,
   openClaudeOnCreate: true,
   showInspector: true,
+  showSidebar: true,
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,

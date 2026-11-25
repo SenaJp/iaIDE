@@ -235,6 +235,8 @@ export interface Preferences {
   openClaudeOnCreate: boolean
   /** Right-hand inspector (conversations, usage, ...) in the worktree view. */
   showInspector: boolean
+  /** Left sidebar (projects, chats, widgets); toggled by its header button or ⌘B. */
+  showSidebar: boolean
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings

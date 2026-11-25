@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import { type KeyLike, isToggleSidebarKey } from '../src/shared/shortcuts'
+import type { Preferences } from '../src/shared/types'
+
+const key = (k: Partial<KeyLike> = {}): KeyLike => ({ key: 'b', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...k })
+
+describe('isToggleSidebarKey', () => {
+  it('cmd b toggles the sidebar', () => {
+    expect(isToggleSidebarKey(key({ metaKey: true }), 'darwin')).toBe(true)
+    expect(isToggleSidebarKey(key({ metaKey: true, key: 'B' }), 'darwin')).toBe(true)
+    expect(isToggleSidebarKey(key({ ctrlKey: true }), 'linux')).toBe(true)
+    expect(isToggleSidebarKey(key({ ctrlKey: true }), 'win32')).toBe(true)
+  })
+
+  it('other combinations do not toggle', () => {
+    expect(isToggleSidebarKey(key({ metaKey: true, shiftKey: true }), 'darwin')).toBe(false)
+    expect(isToggleSidebarKey(key({ metaKey: true, altKey: true }), 'darwin')).toBe(false)
+    expect(isToggleSidebarKey(key({ metaKey: true, key: 'n' }), 'darwin')).toBe(false)
+    expect(isToggleSidebarKey(key(), 'darwin')).toBe(false)
+    // Ctrl+B on macOS is the terminal's "back one char"; ⌘B elsewhere is not the shortcut.
+    expect(isToggleSidebarKey(key({ ctrlKey: true }), 'darwin')).toBe(false)
+    expect(isToggleSidebarKey(key({ metaKey: true }), 'linux')).toBe(false)
+    expect(isToggleSidebarKey(key({ metaKey: true, ctrlKey: true }), 'darwin')).toBe(false)
+  })
+})
+
+describe('showSidebar preference', () => {
+  it('sidebar visible by default and saved state kept', () => {
+    expect(DEFAULT_PREFERENCES.showSidebar).toBe(true)
+    const { showSidebar: _, ...older } = DEFAULT_PREFERENCES
+    expect(withDefaults(older as Partial<Preferences>).showSidebar).toBe(true)
+    expect(withDefaults({ ...DEFAULT_PREFERENCES, showSidebar: false }).showSidebar).toBe(false)
+  })
+})
