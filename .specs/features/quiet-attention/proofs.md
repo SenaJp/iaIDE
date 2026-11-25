@@ -1,7 +1,7 @@
 # quiet-attention proofs
 
-**HEAD**: 42aaf66
-**Tree**: dirty - node_modules
+**HEAD**: 4c187c6
+**Tree**: clean
 **Result**: 14 pass, 0 fail; mutations 0 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
