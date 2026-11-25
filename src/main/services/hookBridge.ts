@@ -48,6 +48,12 @@ export function stateFor(event: string, prev: LiveState | undefined, notificatio
   }
 }
 
+/** Tool shown next to "Rodando"; an answered question clears it, so its English name never shows as work. */
+export function lastToolAfter(ev: Pick<HookEvent, 'event' | 'toolName'>, prev: string | null): string | null {
+  if (ev.event === 'PreToolUse') return ev.toolName
+  return ev.event === 'PostToolUse' && isQuestionTool(ev.toolName) ? null : prev
+}
+
 /**
  * Whether an event with another session id moves the tab to that session: only its own claude starting a new
  * chat (/clear) or opening another one (/resume). A child claude inherits IAIDE_PTY_ID and must not take the tab.
@@ -121,7 +127,7 @@ export class HookBridge {
           cwd: ev.cwd || prev?.cwd || '',
           state: stateFor(ev.event, prev?.state, ev.notificationType, ev.toolName),
           lastEvent: keep?.lastEvent ?? ev.event,
-          lastTool: ev.event === 'PreToolUse' ? ev.toolName : (prev?.lastTool ?? null),
+          lastTool: lastToolAfter(ev, prev?.lastTool ?? null),
           at: keep?.at ?? Date.now()
         }
         this.live.set(ev.sessionId, status)

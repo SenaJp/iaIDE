@@ -69,6 +69,7 @@ Dois incômodos no uso diário. Primeiro: a cada fim de turno chega a notificaç
 ## Edge Cases
 
 - IF um `idle_prompt` chega durante a espera de uma pergunta THEN o sistema SHALL manter `waiting`.
+- WHEN o usuário responde a pergunta (`PostToolUse` de `AskUserQuestion` ou `ExitPlanMode`) THEN a barra lateral SHALL mostrar "Rodando" sem o nome da ferramenta até a próxima ferramenta.
 
 ---
 
@@ -129,6 +130,9 @@ Proof: `npx vitest run tests/attention.test.ts -t "question tools announce atten
 
 **C10** - `idle_prompt` during a question keeps `waiting` (edge cases)
 Proof: `npx vitest run tests/hook-bridge.test.ts -t "idle_prompt keeps a question waiting"`
+
+**C12** - After an answered question the sidebar shows "Rodando" with no tool name (edge cases)
+Proof: `npx vitest run tests/hook-bridge.test.ts -t "answered question leaves no tool name"`
 
 **C11** - Older profiles lose `onStop` and the finished-turn sound and keep the rest (QA-01, AC 2)
 Proof: `npx vitest run tests/sounds.test.ts -t "old prefs get the new fields and keep saved values"`

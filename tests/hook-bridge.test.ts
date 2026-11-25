@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HookBridge, rebindsTab, stateFor, type HookEvent } from '../src/main/services/hookBridge'
+import { HookBridge, lastToolAfter, rebindsTab, stateFor, type HookEvent } from '../src/main/services/hookBridge'
 import type { LiveStatus } from '../src/shared/types'
 
 describe('stateFor', () => {
@@ -31,6 +31,14 @@ describe('stateFor', () => {
   it('answering the question resumes running', () => {
     expect(stateFor('PostToolUse', 'waiting', null, 'AskUserQuestion')).toBe('running')
     expect(stateFor('PostToolUse', 'waiting', null, 'ExitPlanMode')).toBe('running')
+  })
+
+  it('answered question leaves no tool name', () => {
+    expect(lastToolAfter({ event: 'PostToolUse', toolName: 'AskUserQuestion' }, 'AskUserQuestion')).toBeNull()
+    expect(lastToolAfter({ event: 'PostToolUse', toolName: 'ExitPlanMode' }, 'ExitPlanMode')).toBeNull()
+    expect(lastToolAfter({ event: 'PostToolUse', toolName: 'Bash' }, 'Bash')).toBe('Bash')
+    expect(lastToolAfter({ event: 'PreToolUse', toolName: 'Edit' }, 'Bash')).toBe('Edit')
+    expect(lastToolAfter({ event: 'Stop', toolName: null }, 'Edit')).toBe('Edit')
   })
 
   it('idle_prompt keeps a question waiting', () => {
