@@ -1,6 +1,6 @@
 # project-badge proofs
 
-**HEAD**: 5944ce0
+**HEAD**: ef9ab22
 **Tree**: clean
 **Result**: 22 pass, 0 fail; mutations 3 killed, 0 not
 

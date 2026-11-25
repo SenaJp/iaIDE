@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 38,
+  "next_id": 45,
   "lessons": [
     {
       "id": "L-001",
@@ -678,6 +678,132 @@
       ],
       "created": "2026-11-25T18:53:58Z",
       "last_seen": "2026-11-25T18:53:58Z"
+    },
+    {
+      "id": "L-038",
+      "key": "ac_gap::walk popovers with real mouse input css filter or transform on a hovered ancestor turns position fixed into a clipped child so portal them",
+      "text": "Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Sidebar.tsx:199 (hover filter + fixed popover) (renderer)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-039",
+      "key": "spec_precision_gap::when a surface gets a new background re check the contrast of every element drawn on it not only the main text",
+      "text": "When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.",
+      "signal": "spec_precision_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Sidebar.tsx:226 (pending chip theme colors) (shared)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::a refusal from main must reach the user on screen logging it and reverting silently fails the criterion",
+      "text": "A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ProjectAppearance.tsx:29 (error only logged) (renderer)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-041",
+      "key": "surviving_mutant::every approved look decision gets an assertion that a plausible default would fail",
+      "text": "Every approved look decision gets an assertion that a plausible default would fail.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:89 (grey ink mutation) (shared)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-042",
+      "key": "ac_gap::emoji checks must require emoji presentation or u fe0f extended pictographic includes text symbols",
+      "text": "Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:112 (© ™ accepted) (shared)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-043",
+      "key": "ac_gap::native menus in walks are driven by stubbing menu popup in main never mark a half walked check as passed",
+      "text": "Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "tasks.md:194 (context menu not walked) (main)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
+    },
+    {
+      "id": "L-044",
+      "key": "ac_gap::color derivations get a case where the input equals the background they mix with",
+      "text": "Color derivations get a case where the input equals the background they mix with.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:85 (panel-colored plate invisible) (shared)"
+      ],
+      "created": "2026-11-25T20:04:26Z",
+      "last_seen": "2026-11-25T20:04:26Z"
     }
   ]
 }

@@ -234,6 +234,48 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/shared/attention.ts badgeCount (shared)
 - last seen: 2026-11-25T18:53:58Z
 
+### L-038 - Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-badge
+- evidence: Sidebar.tsx:199 (hover filter + fixed popover) (renderer)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-039 - When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: Sidebar.tsx:226 (pending chip theme colors) (shared)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-040 - A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-badge
+- evidence: ProjectAppearance.tsx:29 (error only logged) (renderer)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-041 - Every approved look decision gets an assertion that a plausible default would fail.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:89 (grey ink mutation) (shared)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-042 - Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:112 (© ™ accepted) (shared)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-043 - Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: project-badge
+- evidence: tasks.md:194 (context menu not walked) (main)
+- last seen: 2026-11-25T20:04:26Z
+
+### L-044 - Color derivations get a case where the input equals the background they mix with.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
+- last seen: 2026-11-25T20:04:26Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
