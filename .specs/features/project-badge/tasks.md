@@ -185,6 +185,9 @@ Proof: walk - projeto com nome de 60 caracteres: reticências, botões visíveis
 **C14** - Escape or click outside closes the popover unchanged (PB-03)
 Proof: walk - abrir "Aparência", Escape: fecha sem mudar; abrir, clicar fora: fecha sem mudar
 
+**C15** - A text-presentation symbol (©, ™, ↔, bare ❤) is refused; with U+FE0F it is an emoji (PB-04, AC 5)
+Proof: `npx vitest run tests/project-badge.test.ts -t "normalizeEmoji refuses text-presentation symbols without FE0F"`
+
 ---
 
 ## Handoff

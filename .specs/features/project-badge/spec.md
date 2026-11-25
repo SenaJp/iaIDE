@@ -82,6 +82,21 @@ Hoje a cor do projeto é um quadradinho de 10 px antes do nome (`ProjectColor`, 
 
 ---
 
+### PB-04: Edge Cases do Verifier
+
+Achados do Verifier em 2026-11-25 (`verification.md`); cada regra nova tem uma check em tasks.md.
+
+**Acceptance Criteria**:
+
+1. WHEN o usuário clica no espaço do emoji com o ponteiro sobre a linha do projeto THEN o sistema SHALL abrir o popover "Aparência" logo abaixo do espaço, inteiro dentro da janela e sem corte pela barra lateral.
+2. The system SHALL pintar o contador de pendências com cores da placa: texto com contraste de pelo menos 4.5:1 contra o fundo do contador e fundo com contraste de pelo menos 1.3:1 contra o meio da placa, para todas as cores prontas e todos os temas.
+3. IF o main recusa o emoji (ex.: "Emoji inválido") THEN o sistema SHALL manter o popover aberto com a mensagem do main e mostrar de novo o emoji anterior.
+4. WHILE o projeto tem cor o texto da placa (nome, seta e contagem de worktrees) SHALL ter o matiz da cor do projeto, a no máximo 15° dele, para todas as cores prontas e todos os temas.
+5. IF o primeiro grafema é um símbolo que se escreve como texto (©, ®, ™, ↔, ‼, ▶, ⬆, 〰, ☺, ❤) sem U+FE0F THEN o sistema SHALL recusá-lo como emoji, e seguido de U+FE0F (❤️) SHALL aceitá-lo.
+6. The system SHALL manter contraste de pelo menos 1.06:1 entre o topo e a base do degradê e entre a borda e o meio da placa, para qualquer cor, inclusive uma igual ao painel do tema.
+
+---
+
 ## Requirement Traceability
 
 | Requirement ID | Story | Phase | Status |
@@ -89,6 +104,7 @@ Hoje a cor do projeto é um quadradinho de 10 px antes do nome (`ProjectColor`, 
 | PB-01 | P1: Placa do projeto | Tasks | Pending |
 | PB-02 | P1: Emoji do projeto | Tasks | Pending |
 | PB-03 | Edge Cases | Tasks | Pending |
+| PB-04 | PB-04: Edge Cases do Verifier | Execute | Pending |
 
 ---
 

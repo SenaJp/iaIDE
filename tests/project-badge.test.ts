@@ -56,9 +56,20 @@ describe('emoji', () => {
     expect(normalizeEmoji('  🛠️ ferramentas')).toBe('🛠️')
     expect(normalizeEmoji('👩‍💻👩‍💻')).toBe('👩‍💻')
     expect(normalizeEmoji('1️⃣')).toBe('1️⃣')
+    expect(normalizeEmoji('❤️')).toBe('❤️')
   })
 
   it('normalizeEmoji refuses text', () => {
-    for (const t of ['abc', '', '   ', '1', 'a🚀', '#']) expect(normalizeEmoji(t)).toBeNull()
+    for (const t of ['abc', '', '   ', '1', 'a🚀', '#', '©', '™', '↔']) expect(normalizeEmoji(t)).toBeNull()
+  })
+
+  it('normalizeEmoji refuses text-presentation symbols without FE0F', () => {
+    // Symbols that render as text unless U+FE0F asks for the emoji form (©, ™ are ⌥G and ⌥2 on macOS).
+    for (const t of ['©', '®', '™', '↔', '‼', '▶', '⬆', '〰', '☺', '❤', '©abc', '™ marca']) expect(normalizeEmoji(t), t).toBeNull()
+    // The same symbols with U+FE0F are emoji.
+    for (const t of ['❤️', '©️', '▶️', '☺️', '⬆️']) expect(normalizeEmoji(t), t).toBe(t)
+    expect(normalizeEmoji('❤️abc')).toBe('❤️')
+    // Emoji-presentation characters, ZWJ sequences, skin tones, flags (tag flags too) and keycaps stay accepted.
+    for (const t of ['⭐', '☕', '⚡', '🚀', '👩‍👩‍👧‍👦', '❤️‍🔥', '👍🏽', '☝🏽', '🇧🇷', '🏳️‍🌈', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '#️⃣', '*️⃣', '1️⃣']) expect(normalizeEmoji(t), t).toBe(t)
   })
 })

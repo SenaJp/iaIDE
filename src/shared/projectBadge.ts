@@ -109,9 +109,11 @@ export const EMOJI_GRID = [
   '🧩', '🌱', '☕', '🍕', '⭐', '❤️', '🇧🇷', '🦄'
 ]
 
-const EMOJI = /^(\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]️?⃣)/u
+// A pictograph counts when it draws as emoji by default, or is asked to by U+FE0F, a skin tone or a ZWJ sequence;
+// symbols such as ©, ™ or a bare ❤ draw as text. Then flags (regional pairs) and keycaps.
+const EMOJI = /^((?=\p{Extended_Pictographic})\p{Emoji_Presentation}|\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Emoji_Modifier}]|\p{Regional_Indicator}{2}|[0-9#*]\u{FE0F}?\u{20E3})/u
 
-/** First grapheme of the text when it is an emoji (pictograph, flag or keycap); null otherwise. */
+/** First grapheme of the text when it is an emoji (pictograph in emoji form, flag or keycap); null otherwise. */
 export function normalizeEmoji(text: string): string | null {
   const first = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.trim())[Symbol.iterator]().next().value?.segment
   return first && EMOJI.test(first) ? first : null
