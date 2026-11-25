@@ -127,6 +127,36 @@ describe('sweepMerged', () => {
     expect(hasBranch('feat/hidden')).toBe(true)
   })
 
+  it('reset to main after own commits keeps it', async () => {
+    // Two commits thrown away with reset --hard: the tip sits on main, but only the reflogs still hold that work.
+    const dir = linked('feat/redo', 2, false)
+    sh(dir, 'reset', '-q', '--hard', 'main')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    expect(hasBranch('feat/redo')).toBe(true)
+  })
+
+  it('a fast-forward of main is not an own commit', async () => {
+    const dir = path.join(tmp, 'pull')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'feat/pull', dir, 'main')
+    sh(repo, 'commit', '-q', '--allow-empty', '-m', 'main moves on')
+    sh(dir, 'merge', '-q', '--ff-only', 'main')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    expect(hasBranch('feat/pull')).toBe(true)
+  })
+
+  it('a merged branch checked out again in a new worktree is kept', async () => {
+    // Its old commits were made in a worktree that is gone; nothing was committed in this one.
+    const first = linked('feat/old', 1, true)
+    sh(repo, 'worktree', 'remove', first)
+    const dir = path.join(tmp, 'again')
+    sh(repo, 'worktree', 'add', '-q', dir, 'feat/old')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    expect(hasBranch('feat/old')).toBe(true)
+  })
+
   it('removes nothing in a repo without a principal branch', async () => {
     sh(repo, 'branch', '-m', 'main', 'trunk')
     const dir = path.join(tmp, 'x')

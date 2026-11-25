@@ -5,7 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
 import { slugify } from '@shared/slug'
-import { type CleanupFacts, cleanupVerdict, defaultBranchFrom } from '@shared/worktreeCleanup'
+import { type CleanupFacts, cleanupVerdict, defaultBranchFrom, hasOwnCommit, parseReflog } from '@shared/worktreeCleanup'
 import type { Db } from '../db'
 
 export { slugify }
@@ -275,8 +275,13 @@ export class WorktreeService {
         if (w.bare || w.prunable) continue
         const quick = { isMain: i === 0, locked: w.locked, branch: w.branch, principal, busy: busy(w.path) }
         // Structural reasons first, so no git call runs for worktrees that stay anyway.
-        if (cleanupVerdict({ ...quick, ownCommits: true, merged: true, dirty: false, lastActivityMs: 0 }, now) !== 'remove') continue
+        if (cleanupVerdict({ ...quick, ownCommits: true, merged: true, discarded: false, dirty: false, lastActivityMs: 0 }, now) !== 'remove') continue
         const branch = w.branch!
+        const reflog = (cwd: string, ref: string): Promise<ReturnType<typeof parseReflog>> =>
+          git(cwd, ['reflog', 'show', '--format=%H%x09%gs', ref]).then(parseReflog, () => [])
+        const branchLog = await reflog(repo, `refs/heads/${branch}`)
+        const headLog = await reflog(w.path, 'HEAD')
+        const logged = [...new Set([...branchLog, ...headLog].map((e) => e.sha))]
         const facts: CleanupFacts = {
           ...quick,
           // Untracked files forced on: `status.showUntrackedFiles=no` would hide them, and `worktree remove` follows the same config.
@@ -284,8 +289,13 @@ export class WorktreeService {
             (out) => parseStatusV2(out).dirty > 0,
             () => true
           ),
-          ownCommits: (await git(repo, ['reflog', 'show', '--format=%H', `refs/heads/${branch}`]).catch(() => '')).trim().split('\n').length > 1,
+          ownCommits: hasOwnCommit(headLog, branchLog),
           merged: await ok(['merge-base', '--is-ancestor', `refs/heads/${branch}`, `refs/heads/${principal}`]),
+          // Any logged commit outside the principal branch; an error (a missing object) counts as outside.
+          discarded: await git(repo, ['rev-list', '--max-count=1', ...logged, '--not', `refs/heads/${principal}`]).then(
+            (out) => out.trim() !== '',
+            () => true
+          ),
           lastActivityMs: await lastActivity(w.path)
         }
         if (cleanupVerdict(facts, now) !== 'remove') continue

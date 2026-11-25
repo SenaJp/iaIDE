@@ -13,10 +13,12 @@ export interface CleanupFacts {
   branch: string | null
   /** The repo's principal branch; null when it has none (see `defaultBranchFrom`). */
   principal: string | null
-  /** The branch reflog has more than its creation entry: a fresh branch sits on main's commit and looks merged. */
+  /** A commit was made on the branch inside this worktree (`hasOwnCommit`): a fresh branch sits on main's commit and looks merged. */
   ownCommits: boolean
   /** The branch tip is an ancestor of the principal branch. */
   merged: boolean
+  /** A commit in the branch reflog or the worktree HEAD reflog is not in the principal branch: work dropped by a reset, amend or rebase. */
+  discarded: boolean
   /** Tracked or untracked (not ignored) changes. */
   dirty: boolean
   /** An iaIDE terminal is open inside it. */
@@ -36,6 +38,7 @@ export type CleanupVerdict =
   | 'dirty'
   | 'no-own-commit'
   | 'unmerged'
+  | 'discarded'
   | 'recent'
 
 export function cleanupVerdict(f: CleanupFacts, now: number): CleanupVerdict {
@@ -48,6 +51,7 @@ export function cleanupVerdict(f: CleanupFacts, now: number): CleanupVerdict {
   if (f.dirty) return 'dirty'
   if (!f.ownCommits) return 'no-own-commit'
   if (!f.merged) return 'unmerged'
+  if (f.discarded) return 'discarded'
   if (now - f.lastActivityMs < IDLE_MS) return 'recent'
   return 'remove'
 }
@@ -63,4 +67,31 @@ export function defaultBranchFrom(originHead: string | null, hasMain: boolean, h
 
 export function cleanupMessage(branch: string, principal: string): string {
   return `Worktree ${branch} removida (já estava na ${principal})`
+}
+
+export interface ReflogEntry {
+  sha: string
+  /** `%gs`: `commit: …`, `commit (amend): …`, `branch: Created from main`, `merge main: Fast-forward`, `reset: …`. */
+  subject: string
+}
+
+/** Lines of `git reflog show --format=%H%x09%gs`. */
+export function parseReflog(out: string): ReflogEntry[] {
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const tab = l.indexOf('\t')
+      return tab < 0 ? { sha: l, subject: '' } : { sha: l.slice(0, tab), subject: l.slice(tab + 1) }
+    })
+}
+
+/**
+ * A commit was made on the branch inside this worktree: an entry of the worktree HEAD reflog whose subject starts
+ * with `commit` and whose commit the branch reflog also holds. Creation, fast-forwards, resets and checking out an
+ * old branch again are not.
+ */
+export function hasOwnCommit(head: ReflogEntry[], branch: ReflogEntry[]): boolean {
+  const onBranch = new Set(branch.map((e) => e.sha))
+  return head.some((e) => e.subject.startsWith('commit') && onBranch.has(e.sha))
 }

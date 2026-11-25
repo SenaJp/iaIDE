@@ -204,6 +204,15 @@ Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "default branch order"`
 **C20** - Untracked files hidden by `status.showUntrackedFiles=no` still keep the worktree (MWC-04, AC 1)
 Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an untracked file hidden by showUntrackedFiles=no"`
 
+**C21** - Own commits dropped with `reset --hard main` keep the worktree (MWC-04, AC 2)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "reset to main after own commits keeps it"`
+
+**C22** - A branch that only fast-forwarded to main has no own commit and is kept (MWC-04, AC 3)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "a fast-forward of main is not an own commit"`
+
+**C23** - An old merged branch checked out again in a new worktree, with nothing committed there, is kept (MWC-04, AC 3)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "a merged branch checked out again in a new worktree is kept"`
+
 ---
 
 ## Handoff

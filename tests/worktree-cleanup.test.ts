@@ -9,6 +9,7 @@ const facts = (over: Partial<CleanupFacts> = {}): CleanupFacts => ({
   principal: 'main',
   ownCommits: true,
   merged: true,
+  discarded: false,
   dirty: false,
   busy: false,
   lastActivityMs: NOW - 2 * IDLE_MS,
@@ -27,6 +28,10 @@ describe('cleanupVerdict', () => {
   it('keeps an unmerged or commitless branch', () => {
     expect(cleanupVerdict(facts({ merged: false }), NOW)).toBe('unmerged')
     expect(cleanupVerdict(facts({ ownCommits: false }), NOW)).toBe('no-own-commit')
+  })
+
+  it('keeps a branch whose logged commits left the principal branch', () => {
+    expect(cleanupVerdict(facts({ discarded: true }), NOW)).toBe('discarded')
   })
 
   it('one hour boundary', () => {
