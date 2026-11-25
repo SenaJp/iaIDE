@@ -121,5 +121,5 @@ Proof: walk - click into a terminal, press ⌘B: sidebar toggles
 
 ## Handoff
 
-**Dispatched:** none
-**Walked:** pending
+**Dispatched:** Verifier over  after 
+**Walked:** 2026-11-25, built app from this worktree (`npm run build`, `ELECTRON_RENDERER_URL` unset) with `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/a1bd6b95-44a6-4a2c-8c58-85ebe0e7aa1b/scratchpad/sidebar-walk/profile` and an `IAIDE_DRIVER` script, window 1280x800. Click "Esconder barra lateral": sidebar gone, `main` left edge 0, Visão geral title at 112px after "Mostrar barra lateral" (`/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/a1bd6b95-44a6-4a2c-8c58-85ebe0e7aa1b/scratchpad/sidebar-walk/02-hidden-overview.png`). Preferências and worktree `feat/sidebar-toggle` hidden: show button at the top left, header inset 112px (`03-hidden-preferences.png`). Click "Mostrar barra lateral": sidebar back (`05-shown-again.png`). Shell tab opened, `.xterm-helper-textarea` focused, ⌘B: hidden (`06-cmdb-terminal-hidden.png`); ⌘B again: shown; Shift+⌘B: no change. ⌘B to hidden, quit, relaunch with the same profile: starts hidden (`07-relaunch.png`). Traffic lights are not in `capturePage` images; the button sits at left 78px, past them.
