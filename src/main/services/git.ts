@@ -21,6 +21,12 @@ export async function git(cwd: string, args: string[]): Promise<string> {
   }
 }
 
+const succeeds = (cwd: string, args: string[]): Promise<boolean> =>
+  git(cwd, args).then(
+    () => true,
+    () => false
+  )
+
 export interface PorcelainWorktree {
   path: string
   head: string
@@ -235,6 +241,70 @@ export class WorktreeService {
     await git(p.repoPath, ['worktree', 'remove', ...(force ? ['--force'] : []), wtPath])
     this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(wtPath)
     await this.list(projectId)
+  }
+
+  /** The project's main branch: what `origin/HEAD` points at, else `main`, else `master`; null when it has none. */
+  async mainBranch(projectId: string): Promise<string | null> {
+    const repo = this.projects.get(projectId).repoPath
+    const origin = await git(repo, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).then(
+      (s) => s.trim().replace(/^refs\/remotes\/origin\//, ''),
+      () => ''
+    )
+    if (origin) return origin
+    for (const b of ['main', 'master']) if (await succeeds(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])) return b
+    return null
+  }
+
+  /** The branch tip is in the main branch (local, or its `origin` copy); false when the project has no main branch. */
+  async isMerged(projectId: string, branch: string): Promise<boolean> {
+    const main = await this.mainBranch(projectId)
+    if (!main) return false
+    const repo = this.projects.get(projectId).repoPath
+    for (const target of [`refs/heads/${main}`, `refs/remotes/origin/${main}`]) {
+      if (await succeeds(repo, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, target])) return true
+    }
+    return false
+  }
+
+  /** Tip commit time and the worktree's HEAD reflog mtime (ms); `git status`, run all the time, touches neither. Null when unknown. */
+  async lastGitActivity(wtPath: string): Promise<{ commitAt: number | null; reflogAt: number | null }> {
+    const ct = Number((await git(wtPath, ['log', '-1', '--format=%ct']).catch(() => '')).trim())
+    const log = (await git(wtPath, ['rev-parse', '--git-path', 'logs/HEAD']).catch(() => '')).trim()
+    let reflogAt: number | null = null
+    try {
+      if (log) reflogAt = fs.statSync(path.resolve(wtPath, log)).mtimeMs
+    } catch {
+      /* no reflog yet */
+    }
+    return { commitAt: ct > 0 ? ct * 1000 : null, reflogAt }
+  }
+
+  /** Tracked or untracked (not ignored) changes; a folder already gone has none. */
+  async hasChanges(wtPath: string): Promise<boolean> {
+    if (!fs.existsSync(wtPath)) return false
+    // Untracked forced on: `status.showUntrackedFiles=no` would hide them.
+    return parseStatusV2(await git(wtPath, ['status', '--porcelain=v2', '--untracked-files=normal'])).dirty > 0
+  }
+
+  /**
+   * `git worktree remove` without `--force` (throws when git refuses), then `git branch -d`. A branch git refuses to
+   * delete stays: `branchDeleted` is false. A folder already gone is dropped from git's records.
+   */
+  async removeWithBranch(projectId: string, wtPath: string, branch: string): Promise<{ branchDeleted: boolean }> {
+    const p = this.projects.get(projectId)
+    if (path.resolve(wtPath) === path.resolve(p.repoPath)) throw new Error('Não é possível remover a worktree principal')
+    try {
+      await git(p.repoPath, ['worktree', 'remove', wtPath])
+    } catch (e) {
+      if (fs.existsSync(wtPath)) throw e
+      await git(p.repoPath, ['worktree', 'prune'])
+      const left = parseWorktreePorcelain(await git(p.repoPath, ['worktree', 'list', '--porcelain']))
+      if (left.some((w) => w.path === wtPath)) throw e
+    }
+    this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(wtPath)
+    const branchDeleted = await succeeds(p.repoPath, ['branch', '-d', branch])
+    await this.list(projectId).catch(() => undefined)
+    return { branchDeleted }
   }
 
   async status(wtPath: string): Promise<WorktreeStatus> {

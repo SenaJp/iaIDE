@@ -105,6 +105,129 @@ describe('worktrees', () => {
   })
 })
 
+const commit = (cwd: string, msg: string, env: Record<string, string> = {}): void => {
+  fs.writeFileSync(path.join(cwd, `${msg}.txt`), msg)
+  sh(cwd, 'add', '.')
+  execFileSync('git', ['-C', cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', msg], { env: { ...process.env, ...env } })
+}
+const hasBranch = (name: string): boolean => sh(repo, 'branch', '--list', name).trim() !== ''
+
+describe('cleanup git facts', () => {
+  const setup = async (): Promise<{ wts: WorktreeService; id: string }> => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
+    return { wts, id: (await projects.add(repo)).id }
+  }
+
+  it('main branch comes from origin HEAD, then main, then master', async () => {
+    const { wts, id } = await setup()
+    expect(await wts.mainBranch(id)).toBe('main')
+    sh(repo, 'update-ref', 'refs/remotes/origin/trunk', 'HEAD')
+    sh(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk')
+    expect(await wts.mainBranch(id)).toBe('trunk')
+    sh(repo, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD')
+    sh(repo, 'branch', '-m', 'main', 'master')
+    expect(await wts.mainBranch(id)).toBe('master')
+  })
+
+  it('no main branch means nothing is merged', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    expect(await wts.isMerged(id, 'feat')).toBe(true)
+    sh(repo, 'branch', '-m', 'main', 'trunk')
+    expect(await wts.mainBranch(id)).toBeNull()
+    // The fresh branch sits on trunk's commit, yet without a main branch nothing counts as merged.
+    expect(await wts.isMerged(id, 'feat')).toBe(false)
+    expect(fs.existsSync(wt.path)).toBe(true)
+  })
+
+  it('tells merged from unmerged branches', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    commit(wt.path, 'work')
+    expect(await wts.isMerged(id, 'feat')).toBe(false)
+    // Merged only in the remote copy of main (merged on GitHub, main not pulled).
+    sh(repo, 'update-ref', 'refs/remotes/origin/main', 'refs/heads/feat')
+    expect(await wts.isMerged(id, 'feat')).toBe(true)
+    sh(repo, 'update-ref', '-d', 'refs/remotes/origin/main')
+    expect(await wts.isMerged(id, 'feat')).toBe(false)
+    sh(repo, 'merge', '-q', '--ff-only', 'feat')
+    expect(await wts.isMerged(id, 'feat')).toBe(true)
+    expect(await wts.isMerged(id, 'missing')).toBe(false)
+  })
+
+  it('reads the tip commit time and the HEAD reflog mtime', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    commit(wt.path, 'work', { GIT_COMMITTER_DATE: '@1700000000 +0000' })
+    const log = sh(wt.path, 'rev-parse', '--git-path', 'logs/HEAD').trim()
+    fs.utimesSync(path.resolve(wt.path, log), 1_700_000_500, 1_700_000_500)
+    expect(await wts.lastGitActivity(wt.path)).toEqual({ commitAt: 1_700_000_000_000, reflogAt: 1_700_000_500_000 })
+    fs.rmSync(wt.path, { recursive: true, force: true })
+    expect(await wts.lastGitActivity(wt.path)).toEqual({ commitAt: null, reflogAt: null })
+  })
+
+  it('reports changes including untracked but not ignored files', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    fs.writeFileSync(path.join(wt.path, '.gitignore'), 'build/\n')
+    sh(wt.path, 'add', '.gitignore')
+    sh(wt.path, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'ignore')
+    fs.mkdirSync(path.join(wt.path, 'build'))
+    fs.writeFileSync(path.join(wt.path, 'build', 'out.js'), 'x')
+    expect(await wts.hasChanges(wt.path)).toBe(false)
+    sh(repo, 'config', 'status.showUntrackedFiles', 'no')
+    fs.writeFileSync(path.join(wt.path, 'new.txt'), 'x')
+    expect(await wts.hasChanges(wt.path)).toBe(true)
+  })
+
+  it('removes a merged worktree and its branch', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    commit(wt.path, 'work')
+    sh(repo, 'merge', '-q', '--ff-only', 'feat')
+    const dirty = await wts.create(id, 'dirty', undefined, true)
+    fs.writeFileSync(path.join(dirty.path, 'a.txt'), 'x')
+
+    expect(await wts.removeWithBranch(id, wt.path, 'feat')).toEqual({ branchDeleted: true })
+    expect(fs.existsSync(wt.path)).toBe(false)
+    expect(hasBranch('feat')).toBe(false)
+    expect(db.prepare('SELECT path FROM worktree_meta WHERE path = ?').get(wt.path)).toBeUndefined()
+    expect((await wts.list(id)).map((w) => w.path)).toEqual([repo, dirty.path])
+
+    // Never forced: git refuses a worktree with changes, and folder, branch and record stay.
+    await expect(wts.removeWithBranch(id, dirty.path, 'dirty')).rejects.toThrow()
+    expect(fs.existsSync(path.join(dirty.path, 'a.txt'))).toBe(true)
+    expect(hasBranch('dirty')).toBe(true)
+    expect(db.prepare('SELECT path FROM worktree_meta WHERE path = ?').get(dirty.path)).toBeTruthy()
+    await expect(wts.removeWithBranch(id, repo, 'main')).rejects.toThrow(/principal/)
+  })
+
+  it('keeps a branch git refuses to delete', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    commit(wt.path, 'work')
+    sh(repo, 'merge', '-q', '--ff-only', 'feat')
+    // The main checkout sits on a branch from before the merge: `branch -d` checks against HEAD and refuses.
+    sh(repo, 'checkout', '-q', '-b', 'old', 'main~1')
+    expect(await wts.removeWithBranch(id, wt.path, 'feat')).toEqual({ branchDeleted: false })
+    expect(fs.existsSync(wt.path)).toBe(false)
+    expect(hasBranch('feat')).toBe(true)
+    expect((await wts.list(id)).map((w) => w.path)).toEqual([repo])
+  })
+
+  it('removes a worktree whose folder is gone', async () => {
+    const { wts, id } = await setup()
+    const wt = await wts.create(id, 'feat', undefined, true)
+    fs.rmSync(wt.path, { recursive: true, force: true })
+    expect(await wts.hasChanges(wt.path)).toBe(false)
+    expect(await wts.removeWithBranch(id, wt.path, 'feat')).toEqual({ branchDeleted: true })
+    expect(sh(repo, 'worktree', 'list', '--porcelain')).not.toContain(wt.path)
+    expect(hasBranch('feat')).toBe(false)
+    expect(db.prepare('SELECT path FROM worktree_meta WHERE path = ?').get(wt.path)).toBeUndefined()
+  })
+})
+
 describe('pty + hooks', () => {
   it('builds claude commands with quoted args', () => {
     expect(claudeCommand({ mode: 'new' }, 'abc', "/tmp/it's.json")).toBe("claude --session-id 'abc' --settings '/tmp/it'\\''s.json'")

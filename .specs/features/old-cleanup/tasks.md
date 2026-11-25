@@ -102,8 +102,8 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Facts and removal checked against a real temp repo
-- [ ] Gate check passes: `npm test`
+- [x] Facts and removal checked against a real temp repo
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: full
