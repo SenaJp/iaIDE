@@ -1,8 +1,8 @@
 [
   {
     "file": "src/shared/chats.ts",
-    "old": "const visible = o.runningOnly ? running(s.id) :",
-    "new": "const visible = o.runningOnly ? running(s.id) && !pinned :",
+    "old": "const visible = ro ? mine(s.id) || s.id === ro.keep :",
+    "new": "const visible = ro ? (mine(s.id) && !pinned) || s.id === ro.keep :",
     "proof": "npx vitest run tests/chat-cards.test.ts -t \"running only keeps in flight chats\"",
     "label": "C3 the filter drops a pinned chat that is in flight (RF-03 'estejam ou não fixados')"
   },

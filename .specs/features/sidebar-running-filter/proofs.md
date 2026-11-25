@@ -1,6 +1,6 @@
 # sidebar-running-filter proofs
 
-**HEAD**: 1f7b5d1
+**HEAD**: d324ad0
 **Tree**: clean
 **Result**: 15 pass, 0 fail; mutations 0 killed, 1 not
 
@@ -26,4 +26,4 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| spec refused | `  mutation 2: runningOnly: runningOnly ? { path } : u… occurs 0 times in src/r` | no |
+| spec refused | `  mutation 1: const visible = o.runningOnly ? running… occurs 0 times in src/s` | no |
