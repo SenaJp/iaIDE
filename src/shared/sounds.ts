@@ -6,7 +6,6 @@ export type SoundChoice = string
 
 export interface SoundPrefs {
   attention: SoundChoice
-  stop: SoundChoice
   /** 0–100 %. */
   volume: number
 }
@@ -61,7 +60,7 @@ export const SOUND_PRESETS: SoundPreset[] = [
   }
 ]
 
-export const DEFAULT_SOUNDS: SoundPrefs = { attention: 'preset:chime', stop: 'preset:soft', volume: 70 }
+export const DEFAULT_SOUNDS: SoundPrefs = { attention: 'preset:chime', volume: 70 }
 
 export const SOUND_SCHEME = 'iaide-sound'
 export const SOUND_EXTENSIONS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'aiff']
@@ -115,7 +114,7 @@ export function shownChoice(choice: SoundChoice, kind: AttentionKind, files: str
 /** After a file is removed: the events that used it go back to their default. */
 export function dropSoundFile(s: SoundPrefs, name: string): SoundPrefs {
   const used = (c: SoundChoice): boolean => c === `file:${name}`
-  return { ...s, attention: used(s.attention) ? DEFAULT_SOUNDS.attention : s.attention, stop: used(s.stop) ? DEFAULT_SOUNDS.stop : s.stop }
+  return { ...s, attention: used(s.attention) ? DEFAULT_SOUNDS.attention : s.attention }
 }
 
 function validChoice(v: unknown): v is SoundChoice {
@@ -131,7 +130,6 @@ export function clampSounds(s: Partial<SoundPrefs> | undefined): SoundPrefs {
   const v = s?.volume
   return {
     attention: validChoice(s?.attention) ? s.attention : d.attention,
-    stop: validChoice(s?.stop) ? s.stop : d.stop,
     volume: Math.min(100, Math.max(0, typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : d.volume))
   }
 }

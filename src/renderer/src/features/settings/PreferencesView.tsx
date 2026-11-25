@@ -132,7 +132,6 @@ function NotificationsSection({ prefs }: { prefs: Preferences }): ReactNode {
     <Section title="Notificações">
       <Group title="Quando avisar">
         <Toggle checked={n.onAttention} onChange={(v) => setN({ onAttention: v })} label="Quando o Claude pedir permissão ou resposta" />
-        <Toggle checked={n.onStop} onChange={(v) => setN({ onStop: v })} label="Quando o Claude terminar o turno" />
       </Group>
 
       <Group title="No sistema">
@@ -199,7 +198,7 @@ function SoundsGroup({ prefs, files }: { prefs: Preferences; files: string[] }):
       await call('sounds:remove', name)
       await refreshSoundFiles()
       const next = dropSoundFile(n.sounds, name)
-      if (next.attention !== n.sounds.attention || next.stop !== n.sounds.stop) setSounds(next)
+      if (next.attention !== n.sounds.attention) setSounds(next)
     } catch (e) {
       setError(errorText(e))
     }
@@ -234,7 +233,6 @@ function SoundsGroup({ prefs, files }: { prefs: Preferences; files: string[] }):
       <Toggle checked={n.appSound} onChange={(v) => void savePrefs({ ...prefs, notifications: { ...n, appSound: v } })} label="Tocar sons do IAide" />
       <div className={n.appSound ? 'flex flex-col gap-2.5 pl-6' : 'pointer-events-none flex flex-col gap-2.5 pl-6 opacity-40'}>
         {row('attention', 'Quando aguardar interação')}
-        {row('stop', 'Quando terminar o turno')}
         <Slider label="Volume" unit="%" min={0} max={100} value={n.sounds.volume} onChange={(v) => setSounds({ volume: v })} />
         <div className="flex items-center gap-3">
           <Button size="sm" disabled={busy} onClick={() => void importSound()}>

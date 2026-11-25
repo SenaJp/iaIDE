@@ -10,7 +10,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notifications: {
     enabled: true,
     onAttention: true,
-    onStop: true,
     sound: true,
     whenFocused: false,
     dockBadge: true,
@@ -49,10 +48,12 @@ export function toggleRunningOnly(prefs: Preferences): Preferences {
 
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
+  // `onStop` (notify a finished turn) was dropped; older profiles still carry it.
+  const { onStop: _onStop, ...notifications } = (stored?.notifications ?? {}) as Partial<Preferences['notifications']> & { onStop?: unknown }
   return {
     ...DEFAULT_PREFERENCES,
     ...stored,
-    notifications: { ...DEFAULT_PREFERENCES.notifications, ...stored?.notifications, sounds: clampSounds(stored?.notifications?.sounds) },
+    notifications: { ...DEFAULT_PREFERENCES.notifications, ...notifications, sounds: clampSounds(stored?.notifications?.sounds) },
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
     music: clampMusic(stored?.music),

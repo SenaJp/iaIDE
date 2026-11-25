@@ -53,33 +53,31 @@ describe('sound choices', () => {
 
   it('unknown choice falls back to the default', () => {
     expect(resolveSound('preset:ping', 'attention', [])).toEqual({ kind: 'preset', preset: SOUND_PRESETS[2] })
-    expect(resolveSound(`file:${FILE}`, 'stop', [FILE])).toEqual({ kind: 'file', name: FILE })
+    expect(resolveSound(`file:${FILE}`, 'attention', [FILE])).toEqual({ kind: 'file', name: FILE })
     expect(resolveSound('none', 'attention', [])).toBeNull()
     const chime = { kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'chime') }
-    const soft = { kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'soft') }
     expect(resolveSound('preset:trompete', 'attention', [])).toEqual(chime)
-    expect(resolveSound('preset:trompete', 'stop', [])).toEqual(soft)
     // The file is gone from the profile.
     expect(resolveSound(`file:${FILE}`, 'attention', [])).toEqual(chime)
-    expect(resolveSound(`file:${FILE}`, 'stop', ['outro-0a1b2c3d.wav'])).toEqual(soft)
-    expect(resolveSound('file:../x.mp3', 'stop', ['../x.mp3'])).toEqual(soft)
+    expect(resolveSound(`file:${FILE}`, 'attention', ['outro-0a1b2c3d.wav'])).toEqual(chime)
+    expect(resolveSound('file:../x.mp3', 'attention', ['../x.mp3'])).toEqual(chime)
     expect(resolveSound('lixo', 'attention', [])).toEqual(chime)
   })
 
   it('select shows the saved choice or the event default', () => {
     expect(shownChoice('preset:ping', 'attention', [])).toBe('preset:ping')
-    expect(shownChoice('none', 'stop', [])).toBe('none')
-    expect(shownChoice(`file:${FILE}`, 'stop', [FILE])).toBe(`file:${FILE}`)
-    expect(shownChoice(`file:${FILE}`, 'stop', [])).toBe('preset:soft')
+    expect(shownChoice('none', 'attention', [])).toBe('none')
+    expect(shownChoice(`file:${FILE}`, 'attention', [FILE])).toBe(`file:${FILE}`)
+    expect(shownChoice(`file:${FILE}`, 'attention', [])).toBe('preset:chime')
     expect(shownChoice('preset:trompete', 'attention', [])).toBe('preset:chime')
   })
 
   it('removing a file resets the events that used it', () => {
-    const s = { attention: `file:${FILE}`, stop: `file:${FILE}`, volume: 40 }
-    expect(dropSoundFile(s, FILE)).toEqual({ attention: 'preset:chime', stop: 'preset:soft', volume: 40 })
-    const other = { attention: 'preset:ping', stop: `file:${FILE}`, volume: 40 }
+    const s = { attention: `file:${FILE}`, volume: 40 }
+    expect(dropSoundFile(s, FILE)).toEqual({ attention: 'preset:chime', volume: 40 })
+    const other = { attention: 'preset:ping', volume: 40 }
     expect(dropSoundFile(other, 'outro-0a1b2c3d.wav')).toEqual(other)
-    expect(dropSoundFile(other, FILE)).toEqual({ attention: 'preset:ping', stop: 'preset:soft', volume: 40 })
+    expect(dropSoundFile(other, FILE)).toEqual(other)
   })
 
   it('volume clamps to 0–100, rounded', () => {
@@ -92,12 +90,16 @@ describe('sound choices', () => {
   })
 
   it('clamp fills defaults, keeps valid choices and resets invalid ones', () => {
-    expect(DEFAULT_SOUNDS).toEqual({ attention: 'preset:chime', stop: 'preset:soft', volume: 70 })
+    expect(DEFAULT_SOUNDS).toEqual({ attention: 'preset:chime', volume: 70 })
     expect(clampSounds(undefined)).toEqual(DEFAULT_SOUNDS)
-    expect(clampSounds({ attention: 'none', stop: `file:${FILE}`, volume: 20 })).toEqual({ attention: 'none', stop: `file:${FILE}`, volume: 20 })
+    expect(clampSounds({ attention: `file:${FILE}`, volume: 20 })).toEqual({ attention: `file:${FILE}`, volume: 20 })
+    expect(clampSounds({ attention: 'none' })).toEqual({ ...DEFAULT_SOUNDS, attention: 'none' })
     expect(clampSounds({ attention: 'preset:bell' })).toEqual({ ...DEFAULT_SOUNDS, attention: 'preset:bell' })
-    expect(clampSounds({ attention: 'preset:trompete', stop: 'file:../x.mp3' })).toEqual(DEFAULT_SOUNDS)
-    expect(clampSounds({ attention: 42 as never, stop: null as never })).toEqual(DEFAULT_SOUNDS)
+    expect(clampSounds({ attention: 'preset:trompete' })).toEqual(DEFAULT_SOUNDS)
+    expect(clampSounds({ attention: 'file:../x.mp3' })).toEqual(DEFAULT_SOUNDS)
+    expect(clampSounds({ attention: 42 as never })).toEqual(DEFAULT_SOUNDS)
+    // The finished-turn sound of older profiles is dropped.
+    expect(clampSounds({ stop: 'preset:soft' } as never)).toEqual(DEFAULT_SOUNDS)
   })
 })
 
@@ -105,7 +107,6 @@ describe('notification preferences', () => {
   it('notification defaults', () => {
     expect(DEFAULT_PREFERENCES.notifications).toEqual({
       onAttention: true,
-      onStop: true,
       enabled: true,
       sound: true,
       whenFocused: false,
@@ -114,17 +115,16 @@ describe('notification preferences', () => {
       toasts: true,
       center: true,
       appSound: true,
-      sounds: { attention: 'preset:chime', stop: 'preset:soft', volume: 70 }
+      sounds: { attention: 'preset:chime', volume: 70 }
     })
     expect(withDefaults(null).notifications).toEqual(DEFAULT_PREFERENCES.notifications)
   })
 
   it('old prefs get the new fields and keep saved values', () => {
-    const old = { notifications: { enabled: false, onAttention: true, onStop: false, sound: false, whenFocused: true } } as Partial<Preferences>
+    const old = { notifications: { enabled: false, onAttention: true, onStop: false, sound: false, whenFocused: true } } as unknown as Partial<Preferences>
     expect(withDefaults(old).notifications).toEqual({
       enabled: false,
       onAttention: true,
-      onStop: false,
       sound: false,
       whenFocused: true,
       dockBadge: true,
@@ -134,13 +134,13 @@ describe('notification preferences', () => {
       appSound: true,
       sounds: DEFAULT_SOUNDS
     })
-    const partial = { notifications: { toasts: false, appSound: false, sounds: { stop: 'none', volume: 250 } } } as unknown as Partial<Preferences>
+    const partial = { notifications: { toasts: false, appSound: false, sounds: { attention: 'none', volume: 250 } } } as unknown as Partial<Preferences>
     expect(withDefaults(partial).notifications).toMatchObject({
       enabled: true,
       toasts: false,
       center: true,
       appSound: false,
-      sounds: { attention: 'preset:chime', stop: 'none', volume: 100 }
+      sounds: { attention: 'none', volume: 100 }
     })
   })
 })

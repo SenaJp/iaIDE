@@ -76,12 +76,11 @@ describe('UserSounds', () => {
   it('remove deletes the file and its events fall back to the default', () => {
     const keep = store.importFile(write('fica.wav', 10, 1))
     const name = store.importFile(write('sai.mp3', 10, 2))
-    expect(resolveSound(`file:${name}`, 'stop', store.list())).toEqual({ kind: 'file', name })
+    expect(resolveSound(`file:${name}`, 'attention', store.list())).toEqual({ kind: 'file', name })
     store.remove(name)
     expect(fs.existsSync(path.join(store.dir, name))).toBe(false)
     expect(store.exists(name)).toBe(false)
     expect(store.list()).toEqual([keep])
-    expect(resolveSound(`file:${name}`, 'stop', store.list())).toEqual({ kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'soft') })
     expect(resolveSound(`file:${name}`, 'attention', store.list())).toEqual({ kind: 'preset', preset: SOUND_PRESETS.find((p) => p.id === 'chime') })
     // A name that could leave the folder is ignored.
     fs.writeFileSync(path.join(dir, 'outside.mp3'), 'x')

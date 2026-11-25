@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  attentionBody,
   attentionKind,
   badgeCount,
   chatBadge,
@@ -36,14 +37,13 @@ const st = (state: LiveState, lastEvent: string, at = T0, cwd = '/repo', session
 const prefs = (p: Partial<AttentionPrefs> = {}): AttentionPrefs => ({
   enabled: true,
   onAttention: true,
-  onStop: true,
   sound: true,
   whenFocused: false,
   dockBounce: true,
   toasts: true,
   center: true,
   appSound: true,
-  sounds: { attention: 'preset:chime', stop: 'preset:soft' },
+  sounds: { attention: 'preset:chime' },
   ...p
 })
 
@@ -180,7 +180,6 @@ describe('sidebar rows', () => {
 describe('routing', () => {
   it('toast only when focused and not viewing', () => {
     expect(routeAttention('attention', prefs(), here).toast).toBe(true)
-    expect(routeAttention('stop', prefs(), here).toast).toBe(true)
     expect(routeAttention('attention', prefs(), away).toast).toBe(false)
     expect(routeAttention('attention', prefs(), viewing).toast).toBe(false)
     expect(routeAttention('attention', prefs({ toasts: false }), here).toast).toBe(false)
@@ -188,7 +187,7 @@ describe('routing', () => {
 
   it('inbox keeps the 50 newest, never for the viewed chat', () => {
     expect(routeAttention('attention', prefs(), away).center).toBe(true)
-    expect(routeAttention('stop', prefs(), here).center).toBe(true)
+    expect(routeAttention('attention', prefs(), here).center).toBe(true)
     expect(routeAttention('attention', prefs(), viewing).center).toBe(false)
     expect(routeAttention('attention', prefs({ center: false }), away).center).toBe(false)
 
@@ -211,7 +210,7 @@ describe('routing', () => {
   })
 
   it('reading a session marks its items read', () => {
-    const list = [item({ sessionId: 'a' }), item({ sessionId: 'b' }), item({ sessionId: 'a', kind: 'stop' })]
+    const list = [item({ sessionId: 'a' }), item({ sessionId: 'b' }), item({ sessionId: 'a', id: 'a2' })]
     const next = readInbox(list, 'a')
     expect(next.map((x) => x.read)).toEqual([true, false, true])
     expect(unreadCount(next)).toBe(1)
@@ -236,14 +235,12 @@ describe('routing', () => {
     expect(list.map((x) => x.id)).toEqual(['a', 'b', 'c'])
   })
 
-  it('toast lasts 10s for attention and 6s for stop', () => {
+  it('toast lasts 10s', () => {
     expect(toastMs('attention')).toBe(10_000)
-    expect(toastMs('stop')).toBe(6_000)
   })
 
   it('desktop follows enabled and focus', () => {
     expect(routeAttention('attention', prefs(), away).desktop).toBe(true)
-    expect(routeAttention('stop', prefs(), away).desktop).toBe(true)
     expect(routeAttention('attention', prefs(), here).desktop).toBe(false)
     expect(routeAttention('attention', prefs({ whenFocused: true }), here).desktop).toBe(true)
     expect(routeAttention('attention', prefs({ enabled: false }), away).desktop).toBe(false)
@@ -263,35 +260,28 @@ describe('routing', () => {
   it('bounce only for attention when unfocused', () => {
     expect(routeAttention('attention', prefs(), away).bounce).toBe(true)
     expect(routeAttention('attention', prefs(), here).bounce).toBe(false)
-    expect(routeAttention('stop', prefs(), away).bounce).toBe(false)
     expect(routeAttention('attention', prefs({ dockBounce: false }), away).bounce).toBe(false)
   })
 
   it('app sound plays the chosen sound unless viewing', () => {
     expect(routeAttention('attention', prefs(), away).appSound).toBe(true)
-    expect(routeAttention('stop', prefs(), here).appSound).toBe(true)
+    expect(routeAttention('attention', prefs(), here).appSound).toBe(true)
+    expect(routeAttention('attention', prefs({ sounds: { attention: 'file:meu-som-0a1b2c3d.mp3' } }), away).appSound).toBe(true)
     expect(routeAttention('attention', prefs(), viewing).appSound).toBe(false)
-    expect(routeAttention('stop', prefs(), viewing).appSound).toBe(false)
-    // Each event follows its own choice.
-    const onlyStop = prefs({ sounds: { attention: 'none', stop: 'file:meu-som-0a1b2c3d.mp3' } })
-    expect(routeAttention('attention', onlyStop, away).appSound).toBe(false)
-    expect(routeAttention('stop', onlyStop, away).appSound).toBe(true)
   })
 
   it('no app sound for none or appSound off', () => {
-    expect(routeAttention('attention', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).appSound).toBe(false)
-    expect(routeAttention('stop', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).appSound).toBe(false)
+    expect(routeAttention('attention', prefs({ sounds: { attention: 'none' } }), away).appSound).toBe(false)
     expect(routeAttention('attention', prefs({ appSound: false }), away).appSound).toBe(false)
-    expect(routeAttention('stop', prefs({ appSound: false }), here).appSound).toBe(false)
+    expect(routeAttention('attention', prefs({ appSound: false }), here).appSound).toBe(false)
   })
 
   it('desktop is silent when the app sound plays', () => {
     expect(routeAttention('attention', prefs(), away)).toMatchObject({ desktop: true, appSound: true, desktopSilent: true })
-    // No app sound: the system sound follows `sound`, and a stop was always silent.
+    // No app sound: the system sound follows `sound`.
     expect(routeAttention('attention', prefs({ appSound: false }), away).desktopSilent).toBe(false)
-    expect(routeAttention('attention', prefs({ sounds: { attention: 'none', stop: 'none' } }), away).desktopSilent).toBe(false)
+    expect(routeAttention('attention', prefs({ sounds: { attention: 'none' } }), away).desktopSilent).toBe(false)
     expect(routeAttention('attention', prefs({ appSound: false, sound: false }), away).desktopSilent).toBe(true)
-    expect(routeAttention('stop', prefs({ appSound: false }), away).desktopSilent).toBe(true)
   })
 
   it('trigger off blocks every channel', () => {
@@ -299,17 +289,13 @@ describe('routing', () => {
     const wide = { whenFocused: true }
     for (const ctx of [away, here]) {
       expect(routeAttention('attention', prefs({ ...wide, onAttention: false }), ctx)).toMatchObject(silent)
-      expect(routeAttention('stop', prefs({ ...wide, onStop: false }), ctx)).toMatchObject(silent)
     }
-    // The other trigger keeps working.
-    expect(routeAttention('stop', prefs({ onAttention: false }), away)).toMatchObject({ desktop: true, center: true, appSound: true })
-    expect(routeAttention('attention', prefs({ onStop: false }), here)).toMatchObject({ toast: true, center: true, appSound: true })
   })
 
   it('in-app channels ignore desktop settings', () => {
     for (const desk of [{ enabled: false }, { enabled: true, whenFocused: true }, { sound: false }]) {
       expect(routeAttention('attention', prefs(desk), here)).toMatchObject({ toast: true, center: true, appSound: true })
-      expect(routeAttention('stop', prefs(desk), away)).toMatchObject({ toast: false, center: true, appSound: true })
+      expect(routeAttention('attention', prefs(desk), away)).toMatchObject({ toast: false, center: true, appSound: true })
     }
   })
 })
@@ -319,7 +305,7 @@ describe('attentionKind', () => {
     expect(attentionKind('Notification', 'idle_prompt')).toBeNull()
     expect(attentionKind('Notification', 'permission_prompt')).toBe('attention')
     expect(attentionKind('Notification', null)).toBe('attention')
-    expect(attentionKind('Stop', null)).toBe('stop')
+    expect(attentionKind('Stop', null)).toBeNull()
     expect(attentionKind('PreToolUse', null)).toBeNull()
   })
 })
@@ -343,5 +329,26 @@ describe('routeAttention without a window', () => {
     expect(routeAttention('attention', prefs(), away)).toMatchObject({ desktop: true, appSound: false, desktopSilent: false })
     expect(routeAttention('attention', prefs({ sound: false }), away).desktopSilent).toBe(true)
     expect(routeAttention('attention', prefs(), { ...away, hasWindow: true }).desktopSilent).toBe(true)
+  })
+})
+
+describe('quiet attention', () => {
+  it('a finished turn announces nothing', () => {
+    expect(attentionKind('Stop', null)).toBeNull()
+    expect(attentionKind('Stop', null, null)).toBeNull()
+  })
+
+  it('question tools announce attention', () => {
+    expect(attentionKind('PreToolUse', null, 'AskUserQuestion')).toBe('attention')
+    expect(attentionKind('PreToolUse', null, 'ExitPlanMode')).toBe('attention')
+    expect(attentionKind('PreToolUse', null, 'Bash')).toBeNull()
+    expect(attentionKind('PostToolUse', null, 'AskUserQuestion')).toBeNull()
+  })
+
+  it('question notification texts', () => {
+    expect(attentionBody('PreToolUse', 'AskUserQuestion', null)).toBe('Claude tem uma pergunta para você')
+    expect(attentionBody('PreToolUse', 'ExitPlanMode', null)).toBe('Claude quer aprovar um plano')
+    expect(attentionBody('Notification', null, 'Claude needs your permission to use Bash')).toBe('Claude needs your permission to use Bash')
+    expect(attentionBody('Notification', null, null)).toBe('Claude aguarda você')
   })
 })

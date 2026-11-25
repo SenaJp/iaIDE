@@ -211,8 +211,6 @@ export interface Preferences {
     enabled: boolean
     /** Claude asks for permission or input (hook `Notification`). */
     onAttention: boolean
-    /** Claude finished its turn (hook `Stop`). */
-    onStop: boolean
     /** System sound of a desktop notification. */
     sound: boolean
     /** Also notify while the iaIDE window is focused. */

@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { isQuestionTool } from '@shared/attention'
 import type { LiveState, LiveStatus } from '@shared/types'
 
 const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'SubagentStop', 'Stop', 'SessionEnd'] as const
@@ -25,11 +26,13 @@ export interface HookEvent {
 const isIdleReminder = (event: string, notificationType: string | null | undefined): boolean =>
   event === 'Notification' && notificationType === 'idle_prompt'
 
-export function stateFor(event: string, prev: LiveState | undefined, notificationType?: string | null): LiveState {
+export function stateFor(event: string, prev: LiveState | undefined, notificationType?: string | null, toolName?: string | null): LiveState {
   if (isIdleReminder(event, notificationType)) return prev ?? 'idle'
   switch (event) {
-    case 'UserPromptSubmit':
     case 'PreToolUse':
+      // A question or plan approval waits for the user; no `Notification` hook comes for it.
+      return isQuestionTool(toolName) ? 'waiting' : 'running'
+    case 'UserPromptSubmit':
     case 'PostToolUse':
     case 'SubagentStop':
       return 'running'
@@ -116,7 +119,7 @@ export class HookBridge {
         const status: LiveStatus = {
           sessionId: ev.sessionId,
           cwd: ev.cwd || prev?.cwd || '',
-          state: stateFor(ev.event, prev?.state, ev.notificationType),
+          state: stateFor(ev.event, prev?.state, ev.notificationType, ev.toolName),
           lastEvent: keep?.lastEvent ?? ev.event,
           lastTool: ev.event === 'PreToolUse' ? ev.toolName : (prev?.lastTool ?? null),
           at: keep?.at ?? Date.now()

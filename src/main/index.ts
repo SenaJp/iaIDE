@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
@@ -257,10 +257,10 @@ app.whenReady().then(async () => {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)
-    const kind = attentionKind(ev.event, ev.notificationType)
+    const kind = attentionKind(ev.event, ev.notificationType, ev.toolName)
     if (!kind) return
     const n = prefs().notifications
-    if (!(kind === 'attention' ? n.onAttention : n.onStop)) return
+    if (!n.onAttention) return
     const wt = worktrees.locate(ev.cwd)
     const item: AttentionItem = {
       id: randomUUID(),
@@ -268,7 +268,7 @@ app.whenReady().then(async () => {
       cwd: ev.cwd,
       kind,
       title: wt ? wt.title : 'Claude',
-      body: kind === 'stop' ? 'Claude terminou o turno' : (ev.message ?? 'Claude aguarda você'),
+      body: attentionBody(ev.event, ev.toolName, ev.message),
       at: status.at,
       read: false
     }

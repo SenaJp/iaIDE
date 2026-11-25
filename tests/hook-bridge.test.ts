@@ -17,6 +17,25 @@ describe('stateFor', () => {
     expect(stateFor('Notification', 'running', null)).toBe('waiting')
     expect(stateFor('Notification', 'idle', 'permission_prompt')).toBe('waiting')
   })
+
+  it('question tools wait for the user', () => {
+    expect(stateFor('PreToolUse', 'running', null, 'AskUserQuestion')).toBe('waiting')
+    expect(stateFor('PreToolUse', 'running', null, 'ExitPlanMode')).toBe('waiting')
+  })
+
+  it('other tools keep running', () => {
+    expect(stateFor('PreToolUse', 'idle', null, 'Bash')).toBe('running')
+    expect(stateFor('PreToolUse', 'waiting', null, null)).toBe('running')
+  })
+
+  it('answering the question resumes running', () => {
+    expect(stateFor('PostToolUse', 'waiting', null, 'AskUserQuestion')).toBe('running')
+    expect(stateFor('PostToolUse', 'waiting', null, 'ExitPlanMode')).toBe('running')
+  })
+
+  it('idle_prompt keeps a question waiting', () => {
+    expect(stateFor('Notification', 'waiting', 'idle_prompt')).toBe('waiting')
+  })
 })
 
 describe('rebindsTab', () => {

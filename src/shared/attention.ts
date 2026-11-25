@@ -4,8 +4,15 @@ import type { LiveStatus } from './types'
 /** `waiting` = Claude asks for permission or input; `unread` = it finished its turn and the chat was not seen since. */
 export type Pending = 'waiting' | 'unread' | null
 
-/** `attention` = hook `Notification` (not the idle reminder); `stop` = hook `Stop`. */
-export type AttentionKind = 'attention' | 'stop'
+/** `attention` = Claude needs the user: hook `Notification` (not the idle reminder) or a question tool. A finished turn announces nothing. */
+export type AttentionKind = 'attention'
+
+/** Tools that stop the turn until the user answers; Claude Code fires no `Notification` for them, only `PreToolUse`. */
+export const QUESTION_TOOLS = ['AskUserQuestion', 'ExitPlanMode'] as const
+
+export function isQuestionTool(toolName: string | null | undefined): boolean {
+  return (QUESTION_TOOLS as readonly string[]).includes(toolName ?? '')
+}
 
 /** One event shown as a toast and kept in the notification center. */
 export interface AttentionItem {
@@ -25,7 +32,6 @@ export interface AttentionPrefs {
   /** Desktop (system) notifications. */
   enabled: boolean
   onAttention: boolean
-  onStop: boolean
   /** System sound of an attention notification. */
   sound: boolean
   whenFocused: boolean
@@ -111,23 +117,29 @@ export function seenOnLive(seen: Record<string, number>, viewing: string | null,
   return { ...seen, [status.sessionId]: Math.max(seen[status.sessionId] ?? 0, status.at) }
 }
 
-/** What a hook event announces; the idle reminder repeats a Stop already announced, so it announces nothing. */
-export function attentionKind(event: string, notificationType: string | null): AttentionKind | null {
+/** What a hook event announces: permission prompts and questions do; the idle reminder and a finished turn do not. */
+export function attentionKind(event: string, notificationType: string | null, toolName: string | null = null): AttentionKind | null {
   if (event === 'Notification') return notificationType === 'idle_prompt' ? null : 'attention'
-  return event === 'Stop' ? 'stop' : null
+  return event === 'PreToolUse' && isQuestionTool(toolName) ? 'attention' : null
+}
+
+/** Text of an attention notification. */
+export function attentionBody(event: string, toolName: string | null, message: string | null): string {
+  if (event === 'PreToolUse' && toolName === 'AskUserQuestion') return 'Claude tem uma pergunta para você'
+  if (event === 'PreToolUse' && toolName === 'ExitPlanMode') return 'Claude quer aprovar um plano'
+  return message ?? 'Claude aguarda você'
 }
 
 /** Which channels an event goes to. `viewing` = the user is looking at that chat right now. */
 /** `hasWindow` false (macOS window closed, app still running): no renderer to play the app's sound. */
 export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean; hasWindow?: boolean }): AttentionRoute {
-  const wanted = kind === 'attention' ? n.onAttention : n.onStop
-  if (!wanted) return { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
+  if (!n.onAttention) return { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
   const appSound = n.appSound && n.sounds[kind] !== 'none' && !ctx.viewing && ctx.hasWindow !== false
   return {
     desktop: n.enabled && (n.whenFocused || !ctx.focused),
-    // One sound per event: the app's own when it plays; otherwise the system one, for attention only.
-    desktopSilent: appSound || !(n.sound && kind === 'attention'),
-    bounce: n.dockBounce && kind === 'attention' && !ctx.focused,
+    // One sound per event: the app's own when it plays; otherwise the system one.
+    desktopSilent: appSound || !n.sound,
+    bounce: n.dockBounce && !ctx.focused,
     toast: n.toasts && ctx.focused && !ctx.viewing,
     center: n.center && !ctx.viewing,
     appSound
@@ -139,8 +151,8 @@ export function badgeCount(s: { waiting: number; unread: number }, dockBadge: bo
   return dockBadge ? s.waiting + s.unread : 0
 }
 
-export function toastMs(kind: AttentionKind): number {
-  return kind === 'attention' ? 10_000 : 6_000
+export function toastMs(_kind: AttentionKind): number {
+  return 10_000
 }
 
 /** Toasts on screen, oldest first; a fourth drops the oldest. */
