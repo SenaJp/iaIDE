@@ -279,8 +279,9 @@ export class WorktreeService {
         const branch = w.branch!
         const facts: CleanupFacts = {
           ...quick,
-          dirty: await this.status(w.path).then(
-            (s) => s.dirty > 0,
+          // Untracked files forced on: `status.showUntrackedFiles=no` would hide them, and `worktree remove` follows the same config.
+          dirty: await git(w.path, ['status', '--porcelain=v2', '--untracked-files=normal']).then(
+            (out) => parseStatusV2(out).dirty > 0,
             () => true
           ),
           ownCommits: (await git(repo, ['reflog', 'show', '--format=%H', `refs/heads/${branch}`]).catch(() => '')).trim().split('\n').length > 1,

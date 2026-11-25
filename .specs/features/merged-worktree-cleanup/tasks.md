@@ -201,6 +201,9 @@ Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "prunes a missi
 **C19** - The default branch comes from origin/HEAD, then main, then master (MWC-01)
 Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "default branch order"`
 
+**C20** - Untracked files hidden by `status.showUntrackedFiles=no` still keep the worktree (MWC-04, AC 1)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an untracked file hidden by showUntrackedFiles=no"`
+
 ---
 
 ## Handoff

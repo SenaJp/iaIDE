@@ -118,6 +118,15 @@ describe('sweepMerged', () => {
     expect(hasBranch('feat/gone')).toBe(true)
   })
 
+  it('keeps an untracked file hidden by showUntrackedFiles=no', async () => {
+    const dir = linked('feat/hidden', 1, true)
+    sh(repo, 'config', 'status.showUntrackedFiles', 'no')
+    fs.writeFileSync(path.join(dir, 'notes.txt'), 'draft')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.readFileSync(path.join(dir, 'notes.txt'), 'utf8')).toBe('draft')
+    expect(hasBranch('feat/hidden')).toBe(true)
+  })
+
   it('removes nothing in a repo without a principal branch', async () => {
     sh(repo, 'branch', '-m', 'main', 'trunk')
     const dir = path.join(tmp, 'x')

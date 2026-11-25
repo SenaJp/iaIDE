@@ -90,6 +90,14 @@ Sessões do Claude criam worktrees com `git worktree add` (pastas `../iaIDE-*`),
 
 ---
 
+## Edge Cases do Verifier
+
+Requirement MWC-04, appended after verification; the criteria above stay as approved.
+
+1. IF a worktree tem um arquivo não rastreado fora do `.gitignore` THEN o sistema SHALL mantê-la, mesmo com `status.showUntrackedFiles=no` na configuração do git.
+
+---
+
 ## Requirement Traceability
 
 | Requirement ID | Story | Phase | Status |
@@ -97,6 +105,7 @@ Sessões do Claude criam worktrees com `git worktree add` (pastas `../iaIDE-*`),
 | MWC-01 | P1: Limpar worktrees mergeadas | Tasks | Pending |
 | MWC-02 | P1: Aviso na central de notificações | Tasks | Pending |
 | MWC-03 | Edge Cases | Tasks | Pending |
+| MWC-04 | Edge Cases do Verifier | Execute | Pending |
 
 ---
 
