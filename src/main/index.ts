@@ -17,6 +17,7 @@ import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQ
 import { kvGet, kvSet, openDb } from './db'
 import { type ChatTarget, openFromNotification } from './services/notifyClick'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
+import { CleanupService } from './services/cleanup'
 import { readClaudeConfig } from './services/claudeConfig'
 import { EnvFiles } from './services/envFiles'
 import { popupMenu } from './services/menu'
@@ -301,12 +302,14 @@ app.whenReady().then(async () => {
     }
   })
 
+  const busyIn = (wtPath: string): boolean => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/'))
+
   // Serialized: two terminals closing together must not race on the same `git worktree remove`.
   let sweeping: Promise<void> = Promise.resolve()
   const sweepWorktrees = (only?: string): Promise<void> =>
     (sweeping = sweeping.then(() =>
       worktrees
-        .sweep((wtPath) => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/')), only)
+        .sweep(busyIn, only)
         .then((removed) => {
           for (const [projectId, paths] of removed) send('worktrees:changed', { projectId, removed: paths })
         })
@@ -334,17 +337,44 @@ app.whenReady().then(async () => {
     const files = ids.map((id) => queries.sessionFile(id))
     for (const id of ids) indexer.forget(id)
     send('index:changed', { sessionIds: ids })
-    void Promise.all(
-      ids.map(async (id, i) => {
-        await ptys.killSession(id)
-        const file = files[i]
-        // The transcript and its sibling folder (subagent transcripts, tool results).
-        for (const p of file ? [file, file.replace(/\.jsonl$/, '')] : []) {
-          if (fs.existsSync(p)) await shell.trashItem(p).catch((e) => console.error('[sessions] trash failed', p, e))
-        }
-      })
-    )
+    void Promise.all(ids.map((id, i) => trashTranscript(id, files[i]).catch(() => undefined)))
   }
+
+  /** Ends the session's terminals, then moves its files to the Trash; throws, after trying each, when a move failed. */
+  const trashTranscript = async (id: string, file: string | null): Promise<void> => {
+    await ptys.killSession(id)
+    let failed: unknown = null
+    // The transcript and its sibling folder (subagent transcripts, tool results).
+    for (const p of file ? [file, file.replace(/\.jsonl$/, '')] : []) {
+      if (fs.existsSync(p))
+        await shell.trashItem(p).catch((e) => {
+          console.error('[sessions] trash failed', p, e)
+          failed = e
+        })
+    }
+    if (failed) throw failed
+  }
+
+  const cleanup = new CleanupService({
+    projects: () => projects.list(),
+    worktrees: (projectId) => worktrees.list(projectId),
+    dirty: (wtPath) => worktrees.hasChanges(wtPath),
+    isMerged: (projectId, branch) => worktrees.isMerged(projectId, branch),
+    lastGitActivity: (wtPath) => worktrees.lastGitActivity(wtPath),
+    removeWithBranch: (projectId, wtPath, branch) => worktrees.removeWithBranch(projectId, wtPath, branch),
+    sessionsUnder: (roots) =>
+      queries.listSessions(roots, 1_000_000).map((s) => ({ sessionId: s.id, cwd: s.cwd, title: s.title, lastAt: s.lastAt, pinned: s.pinnedAt !== null })),
+    // A chat tab is a terminal bound to its session.
+    openSessions: () => new Set(ptys.list().flatMap((t) => (t.sessionId ? [t.sessionId] : []))),
+    busy: busyIn,
+    // Same steps as `trashSessions`, awaited: drop from the index, end the terminal, trash the files.
+    trash: async (id) => {
+      const file = queries.sessionFile(id)
+      indexer.forget(id)
+      await trashTranscript(id, file)
+    },
+    now: () => Date.now()
+  })
 
   const rootsFor = (f: { projectId?: string; worktreePath?: string }): string[] | null =>
     f.worktreePath ? [f.worktreePath] : f.projectId ? worktrees.roots(f.projectId) : null
@@ -438,6 +468,22 @@ app.whenReady().then(async () => {
     'sessions:reveal': (id) => {
       const file = queries.sessionFile(id)
       if (file && fs.existsSync(file)) shell.showItemInFolder(file)
+    },
+
+    'cleanup:preview': (days, pending) => cleanup.preview(days, pending),
+    'cleanup:run': async (days, pending) => {
+      // In the sweep's queue: both run `git worktree remove`.
+      const job = sweeping.then(() => cleanup.run(days, pending))
+      sweeping = job.then(
+        () => undefined,
+        () => undefined
+      )
+      const result = await job
+      const byProject = new Map<string, string[]>()
+      for (const w of result.removed) byProject.set(w.projectId, [...(byProject.get(w.projectId) ?? []), w.path])
+      for (const [projectId, removed] of byProject) send('worktrees:changed', { projectId, removed })
+      send('index:changed', { sessionIds: [] })
+      return result
     },
 
     'usage:query': (q: UsageQuery) =>

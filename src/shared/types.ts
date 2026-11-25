@@ -1,6 +1,7 @@
 // Types shared between main, preload and renderer. Everything crossing IPC lives here.
 import type { AttentionItem } from './attention'
 import type { BackgroundPref } from './backgrounds'
+import type { CleanupPreview, CleanupResult } from './cleanup'
 import type { MusicSettings } from './music'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
@@ -376,6 +377,11 @@ export interface IpcApi extends MarketIpcApi {
   /** Trash every chat of a worktree (after a native confirm); returns the deleted session ids, [] if cancelled. */
   'sessions:deleteAll': (worktreePath: string) => string[]
   'sessions:reveal': (sessionId: string) => void
+
+  /** What "Limpar conversas e worktrees antigas" would take over every project; `pending` = the renderer's waiting/unread chats, which stay. */
+  'cleanup:preview': (days: number, pending: Record<string, 'waiting' | 'unread'>) => CleanupPreview
+  /** Recomputes the preview and cleans it: removes worktrees with their branch, trashes chats. */
+  'cleanup:run': (days: number, pending: Record<string, 'waiting' | 'unread'>) => CleanupResult
 
   'usage:query': (q: UsageQuery) => UsageRow[]
 
