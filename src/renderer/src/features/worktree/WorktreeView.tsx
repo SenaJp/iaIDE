@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
-import { Code2, FolderOpen, GitBranch, KeyRound, MousePointer2, PanelRightClose, PanelRightOpen, Trash2 } from 'lucide-react'
+import { Code2, FolderOpen, GitBranch, KeyRound, MousePointer2, PanelRightClose, PanelRightOpen, Trash, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import type { Worktree } from '@shared/types'
@@ -95,6 +95,9 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
         </IconButton>
         <IconButton label={showInspector ? 'Esconder painel lateral' : 'Mostrar painel lateral'} onClick={toggleInspector}>
           {showInspector ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+        </IconButton>
+        <IconButton label="Limpar conversas e worktrees antigas" onClick={() => useStore.getState().setCleanupOpen(true)}>
+          <Trash size={14} />
         </IconButton>
       </div>
       {removing && <RemoveDialog wt={wt} dirty={s?.dirty ?? 0} onClose={() => setRemoving(false)} />}

@@ -4,6 +4,7 @@ import { Group, Panel, Separator } from 'react-resizable-panels'
 import { isToggleSidebarKey, sidebarLayout } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import { Empty, IconButton } from './components/ui'
+import { CleanupDialog } from './features/cleanup/CleanupDialog'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Toasts } from './features/notifications/Toasts'
@@ -24,6 +25,7 @@ export function App(): ReactNode {
   const view = useStore((s) => s.view)
   const worktrees = useStore((s) => s.worktrees)
   const layout = sidebarLayout(useStore((s) => s.prefs.showSidebar))
+  const cleanupOpen = useStore((s) => s.cleanupOpen)
   useAttention()
 
   useEffect(() => {
@@ -108,6 +110,7 @@ export function App(): ReactNode {
               </IconButton>
             )}
             <Toasts />
+            {cleanupOpen && <CleanupDialog onClose={() => useStore.getState().setCleanupOpen(false)} />}
           </main>
         </Panel>
       </Group>

@@ -174,7 +174,7 @@ T6 → T7 → T8 → T9
 **Done when**:
 
 - [ ] Walk: button visible on main and non-main worktrees, opens the dialog
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

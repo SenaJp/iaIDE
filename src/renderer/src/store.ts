@@ -35,6 +35,8 @@ interface State {
   /** Imported sound files (userData/sounds). */
   soundFiles: string[]
   prefs: Preferences
+  /** "Limpar conversas e worktrees antigas" dialog; lives above the views, since the cleanup may remove the open worktree. */
+  cleanupOpen: boolean
 
   setProjects: (p: Project[]) => void
   setWorktrees: (projectId: string, list: Worktree[]) => void
@@ -60,6 +62,7 @@ interface State {
   dismissToast: (id: string) => void
   setSoundFiles: (files: string[]) => void
   setPrefs: (p: Preferences) => void
+  setCleanupOpen: (open: boolean) => void
 }
 
 export const useStore = create<State>((set) => ({
@@ -79,6 +82,7 @@ export const useStore = create<State>((set) => ({
   toasts: [],
   soundFiles: [],
   prefs: DEFAULT_PREFERENCES,
+  cleanupOpen: false,
 
   setProjects: (projects) => set({ projects }),
   setWorktrees: (projectId, list) => set((s) => ({ worktrees: { ...s.worktrees, [projectId]: list } })),
@@ -121,7 +125,8 @@ export const useStore = create<State>((set) => ({
   clearInbox: () => set({ inbox: [] }),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
   setSoundFiles: (soundFiles) => set({ soundFiles }),
-  setPrefs: (prefs) => set({ prefs })
+  setPrefs: (prefs) => set({ prefs }),
+  setCleanupOpen: (cleanupOpen) => set({ cleanupOpen })
 }))
 
 /** Most urgent live state among sessions running inside a worktree. */
