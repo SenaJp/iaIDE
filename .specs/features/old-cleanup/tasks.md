@@ -120,8 +120,8 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Preview and run match the ACs with fakes
-- [ ] Gate check passes: `npm test`
+- [x] Preview and run match the ACs with fakes
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
