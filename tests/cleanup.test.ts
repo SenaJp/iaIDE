@@ -47,6 +47,7 @@ const facts = (f: Partial<WorktreeFacts> = {}): WorktreeFacts => ({
   busy: false,
   dirty: false,
   merged: true,
+  isMainBranch: false,
   nested: false,
   ...f
 })
@@ -201,6 +202,13 @@ describe('which worktrees go', () => {
   it('unmerged worktree is kept', () => {
     expect(worktreeVerdict(facts({ merged: false }))).toEqual({ skip: 'Commits fora da main' })
     expect(worktreeVerdict(facts({ merged: false, busy: true, locked: true }))).toEqual({ skip: 'Commits fora da main' })
+  })
+
+  it('worktree on the main branch is kept', () => {
+    expect(worktreeVerdict(facts({ isMainBranch: true }))).toEqual({ skip: 'Branch principal' })
+    expect(isUnsavedWork('Branch principal')).toBe(false)
+    expect(worktreeVerdict(facts({ isMainBranch: true, dirty: true }))).toEqual({ skip: 'Alterações sem commit' })
+    expect(worktreeVerdict(facts({ isMainBranch: true, nested: true, busy: true, locked: true }))).toEqual({ skip: 'Branch principal' })
   })
 
   it('worktree containing another worktree is kept', () => {

@@ -128,6 +128,7 @@ describe('cleanup git facts', () => {
       worktrees: (pid) => wts.list(pid),
       dirty: (p) => wts.hasChanges(p),
       isMerged: (pid, b) => wts.isMerged(pid, b),
+      mainBranch: (pid) => wts.mainBranch(pid),
       lastGitActivity: (p) => wts.lastGitActivity(p),
       removeWithBranch: (pid, p, b) => wts.removeWithBranch(pid, p, b),
       sessionsUnder: () => [],
@@ -260,6 +261,27 @@ describe('cleanup git facts', () => {
     expect(fs.readFileSync(path.join(nested, 'precious.txt'), 'utf8')).toBe('unsaved')
     expect(hasBranch('outer')).toBe(true)
     expect(sh(repo, 'worktree', 'list', '--porcelain')).not.toContain('prunable')
+  })
+
+  it('cleanup keeps the worktree on the main branch', async () => {
+    const { wts, id } = await setup()
+    // The main checkout moves to `feature`, which contains `main`; a linked worktree checks `main` out.
+    sh(repo, 'checkout', '-q', '-b', 'feature')
+    const onMain = path.join(tmp, 'on-main')
+    sh(repo, 'worktree', 'add', '-q', onMain, 'main')
+    expect(await wts.isMerged(id, 'main')).toBe(true)
+
+    const r = await realCleanup(wts).run(7, {})
+    expect(r.removed).toEqual([])
+    expect(r.skipped.map((x) => [x.path, x.reason])).toEqual([[onMain, 'Branch principal']])
+    expect(fs.existsSync(onMain)).toBe(true)
+    expect(hasBranch('main')).toBe(true)
+
+    // Defence in depth: removing that folder directly never runs `branch -d` on the main branch.
+    expect(await wts.removeWithBranch(id, onMain, 'main')).toEqual({ branchDeleted: false })
+    expect(fs.existsSync(onMain)).toBe(false)
+    expect(hasBranch('main')).toBe(true)
+    expect(await wts.mainBranch(id)).toBe('main')
   })
 
   it('removes a worktree whose folder is gone', async () => {

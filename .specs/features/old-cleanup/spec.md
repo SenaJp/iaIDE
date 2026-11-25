@@ -38,9 +38,9 @@ Conversas e worktrees se acumulam em todos os projetos e só saem uma a uma. O p
 | Conversas de worktree pulada | Ficam, para a notificação levar ao chat | O chat é o contexto do trabalho não salvo | y |
 | Quando a worktree sai | Branch inteira na branch principal (`git merge-base --is-ancestor`), nenhuma alteração rastreada ou não rastreada fora do `.gitignore`, sem terminal do IAide aberto dentro, não travada, com branch | Usuário: "pula esses" (trabalho não salvo) | y |
 | Branch principal | `refs/remotes/origin/HEAD`; senão `main`; senão `master`; sem nenhuma, nenhuma worktree do projeto sai | Mesma regra de `merged-worktree-cleanup` | y |
-| Branch da worktree removida | `git branch -d` (modo seguro); se recusar, fica | Usuário: "Sim, se já está na main (Recomendado)" | y |
+| Branch da worktree removida | `git branch -d` (modo seguro), nunca na branch principal; se recusar, fica | Usuário: "Sim, se já está na main (Recomendado)" | y |
 | Remoção da pasta | `git worktree remove` sem `--force` | Git recusa se algo mudou entre a prévia e a limpeza | y |
-| Motivos para pular | "Alterações sem commit", "Commits fora da main", "Contém outra worktree", "Terminal aberto", "Travada", "Sem branch" | Cada motivo é uma frase curta na lista | y |
+| Motivos para pular | "Alterações sem commit", "Commits fora da main", "Branch principal", "Contém outra worktree", "Terminal aberto", "Travada", "Sem branch" | Cada motivo é uma frase curta na lista | y |
 | Notificação de worktree pulada | Só para trabalho não salvo ("Alterações sem commit", "Commits fora da main"); item na central e toast com "Abrir chat" | Usuário pediu notificação para "esse motivo" | y |
 | Destino de "Abrir chat" | Conversa mais recente da worktree; sem conversa, abre a worktree | Pedido: "redireciona para o chat em questão" | y |
 | Ícone | Lixeira (`Trash`) depois do botão do painel lateral, com rótulo "Limpar conversas e worktrees antigas" | O `Trash2` existente remove só a worktree aberta | y |
@@ -108,6 +108,7 @@ Implicit-requirement sweep:
 7. IF `git worktree remove` falhar THEN o sistema SHALL mantê-la com o motivo "Alterações sem commit" e seguir com as demais.
 8. The system SHALL nunca remover a worktree principal de um projeto.
 9. IF outra worktree conhecida está dentro da pasta da worktree THEN o sistema SHALL mantê-la com o motivo "Contém outra worktree".
+10. IF a branch da worktree é a branch principal do projeto THEN o sistema SHALL mantê-la com o motivo "Branch principal".
 
 **Independent Test**: Duas worktrees de 10 dias, uma mergeada e limpa, outra com um arquivo alterado: a primeira some com a branch, a segunda fica com "Alterações sem commit".
 

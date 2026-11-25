@@ -360,6 +360,7 @@ app.whenReady().then(async () => {
     worktrees: (projectId) => worktrees.list(projectId),
     dirty: (wtPath) => worktrees.hasChanges(wtPath),
     isMerged: (projectId, branch) => worktrees.isMerged(projectId, branch),
+    mainBranch: (projectId) => worktrees.mainBranch(projectId),
     lastGitActivity: (wtPath) => worktrees.lastGitActivity(wtPath),
     removeWithBranch: (projectId, wtPath, branch) => worktrees.removeWithBranch(projectId, wtPath, branch),
     sessionsUnder: (roots) =>

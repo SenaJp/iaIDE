@@ -27,6 +27,8 @@ export interface CleanupDeps {
   /** Tracked or untracked (not ignored) changes; a folder already gone has none. */
   dirty: (wtPath: string) => Promise<boolean>
   isMerged: (projectId: string, branch: string) => Promise<boolean>
+  /** The project's main branch; null when it has none. */
+  mainBranch: (projectId: string) => Promise<string | null>
   lastGitActivity: (wtPath: string) => Promise<{ commitAt: number | null; reflogAt: number | null }>
   /** Throws when the worktree cannot be removed. */
   removeWithBranch: (projectId: string, wtPath: string, branch: string) => Promise<{ branchDeleted: boolean }>
@@ -104,6 +106,13 @@ export class CleanupService {
       return c ? { sessionId: c.sessionId } : null
     }
 
+    const mains = new Map<string, Promise<string | null>>()
+    const mainOf = (projectId: string): Promise<string | null> => {
+      // Unreadable: no main branch, and then `isMerged` cannot answer either, which keeps the worktree.
+      if (!mains.has(projectId)) mains.set(projectId, this.d.mainBranch(projectId).catch(() => null))
+      return mains.get(projectId)!
+    }
+
     const remove: CleanupPreview['remove'] = []
     const skipped: CleanupSkip[] = []
     for (const { project, wt } of trees) {
@@ -118,6 +127,7 @@ export class CleanupService {
         // An unreadable status or merge check counts as work to keep.
         dirty: await this.d.dirty(wt.path).catch(() => true),
         merged: wt.branch ? await this.d.isMerged(project.id, wt.branch).catch(() => false) : false,
+        isMainBranch: wt.branch !== null && wt.branch === (await mainOf(project.id)),
         nested: containsOtherWorktree(wt.path, known)
       })
       const item = { projectId: project.id, projectName: project.name, path: wt.path, title: wt.title, branch: wt.branch }

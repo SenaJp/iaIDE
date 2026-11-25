@@ -73,6 +73,7 @@ function world() {
       return trees[id].map(({ path, title, branch, isMain, locked }) => ({ path, title, branch, isMain, locked }))
     },
     dirty: async (p) => find(p)!.dirty,
+    mainBranch: async () => 'main',
     isMerged: async (_id, branch) => Object.values(trees).flat().find((w) => w.branch === branch)!.merged,
     lastGitActivity: async (p) => ({ commitAt: find(p)!.commitAt, reflogAt: find(p)!.reflogAt }),
     removeWithBranch: async (id, p, branch) => {

@@ -288,11 +288,14 @@ export class WorktreeService {
 
   /**
    * `git worktree remove` without `--force` (throws when git refuses), then `git branch -d`. A branch git refuses to
-   * delete stays: `branchDeleted` is false. A folder already gone is dropped from git's records.
+   * delete stays: `branchDeleted` is false. The project's main branch always stays. A folder already gone is dropped
+   * from git's records.
    */
   async removeWithBranch(projectId: string, wtPath: string, branch: string): Promise<{ branchDeleted: boolean }> {
     const p = this.projects.get(projectId)
     if (path.resolve(wtPath) === path.resolve(p.repoPath)) throw new Error('Não é possível remover a worktree principal')
+    // Read before the removal: once `branch -d main` ran, the main branch could not be found any more.
+    const main = await this.mainBranch(projectId)
     try {
       await git(p.repoPath, ['worktree', 'remove', wtPath])
     } catch (e) {
@@ -302,7 +305,7 @@ export class WorktreeService {
       if (left.some((w) => w.path === wtPath)) throw e
     }
     this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(wtPath)
-    const branchDeleted = await succeeds(p.repoPath, ['branch', '-d', branch])
+    const branchDeleted = branch !== main && (await succeeds(p.repoPath, ['branch', '-d', branch]))
     await this.list(projectId).catch(() => undefined)
     return { branchDeleted }
   }

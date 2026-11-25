@@ -287,6 +287,10 @@ Proof: `npx vitest run tests/cleanup.test.ts -t "worktree containing another wor
 Proof: `npx vitest run tests/cleanup-service.test.ts -t "preview keeps a worktree with another known root inside it"`
 Proof: `npx vitest run tests/worktrees.test.ts -t "cleanup keeps a worktree that holds another worktree"`
 
+**C35** - A worktree on the project's main branch is kept with "Branch principal", and `removeWithBranch` never deletes the main branch (CLEAN-03, AC 10)
+Proof: `npx vitest run tests/cleanup.test.ts -t "worktree on the main branch is kept"`
+Proof: `npx vitest run tests/worktrees.test.ts -t "cleanup keeps the worktree on the main branch"`
+
 **C22** - After the run a modal lists each kept worktree with project, branch and reason (CLEAN-04, AC 1)
 Proof: walk - clean with an old dirty worktree: the result modal lists it with its project, branch and "Alterações sem commit"
 
