@@ -197,6 +197,9 @@ Proof: `npx vitest run tests/project-badge.test.ts -t "plate text keeps the proj
 **C18** - The pending counter on the plate uses plate colors: ink ≥ 4.5:1 on its chip, chip ≥ 1.3:1 on the plate, for every preset and theme (PB-04, AC 2)
 Proof: `npx vitest run tests/project-badge.test.ts -t "pending counter contrast on every preset and theme"`
 
+**C19** - When main refuses the emoji, the popover gets main's message ("Emoji inválido") and the previous emoji shows again (PB-04, AC 3)
+Proof: `npx vitest run tests/project-badge-save.test.ts -t "a refused emoji returns main message and shows the previous one"`
+
 ---
 
 ## Handoff

@@ -7,6 +7,7 @@ import type { Project } from '@shared/types'
 import { inputClass } from '../../components/ui'
 import { call } from '../../lib/api'
 import { useStore } from '../../store'
+import { type EmojiDeps, saveProjectEmoji } from './projectEmoji'
 
 const WIDTH = 256
 
@@ -25,13 +26,12 @@ export function setProjectColor(project: Project, color: string | null, reload: 
   })
 }
 
-function setProjectEmoji(project: Project, emoji: string | null, reload: () => Promise<void>): void {
-  patchProject(project.id, { emoji })
-  call('projects:setEmoji', project.id, emoji).catch((e) => {
-    console.error('[projects] emoji não salvo', e)
-    void reload()
-  })
-}
+const emojiDeps = (reload: () => Promise<void>): EmojiDeps => ({
+  getProjects: () => useStore.getState().projects,
+  setProjects: (l) => useStore.getState().setProjects(l),
+  save: (id, emoji) => call('projects:setEmoji', id, emoji),
+  reload
+})
 
 /** Emoji slot left of the project name; click opens "Aparência" with the plate color and the emoji. */
 export function ProjectAppearance({ project, reload }: { project: Project; reload: () => Promise<void> }): ReactNode {
@@ -64,13 +64,15 @@ export function ProjectAppearance({ project, reload }: { project: Project; reloa
   }
   function toggle(el: HTMLElement): void {
     if (open) return close()
+    setError(null)
     const r = el.getBoundingClientRect()
     setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left - 4, window.innerWidth - WIDTH - 8)) })
   }
   const color = (c: string | null): void => setProjectColor(project, c, reload)
+  // The popover stays open until main answers, so a refusal ("Emoji inválido") shows in it.
   const emoji = (e: string | null): void => {
-    setProjectEmoji(project, e, reload)
-    close()
+    setError(null)
+    void saveProjectEmoji(project.id, e, emojiDeps(reload)).then((err) => (err ? setError(err) : close()))
   }
   function submitOther(): void {
     const e = normalizeEmoji(other)
