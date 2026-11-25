@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isExternalUrl, navigationAction } from '../src/shared/links'
+import { optionChar } from '../src/renderer/src/features/terminal/optionKey'
 
 describe('links', () => {
   it('external url schemes', () => {
@@ -36,5 +37,37 @@ describe('links', () => {
     expect(navigationAction('file:///etc/passwd', dev)).toBe('block')
     expect(navigationAction('javascript:alert(1)', dev)).toBe('block')
     expect(navigationAction('not a url', dev)).toBe('block')
+  })
+})
+
+// What Chromium on macOS reports for a keydown: `key` is the character the layout produced.
+const key = (k: string, mods: { alt?: boolean; meta?: boolean; ctrl?: boolean; shift?: boolean } = {}, type = 'keydown') => ({
+  type,
+  key: k,
+  altKey: mods.alt ?? false,
+  metaKey: mods.meta ?? false,
+  ctrlKey: mods.ctrl ?? false,
+  shiftKey: mods.shift ?? false
+})
+
+describe('terminal option key', () => {
+  it('option c sends the cedilla', () => {
+    expect(optionChar(key('ç', { alt: true }))).toBe('ç')
+    expect(optionChar(key('Ç', { alt: true, shift: true }))).toBe('Ç')
+  })
+
+  it('option meta kept for everything else', () => {
+    expect(optionChar(key('π', { alt: true }))).toBeNull() // Option+P: claude model picker
+    expect(optionChar(key('†', { alt: true }))).toBeNull() // Option+T: claude thinking toggle
+    expect(optionChar(key('ArrowLeft', { alt: true }))).toBeNull()
+    expect(optionChar(key('ArrowRight', { alt: true }))).toBeNull()
+    expect(optionChar(key('Dead', { alt: true }))).toBeNull() // Option+E
+    expect(optionChar(key('¡', { alt: true }))).toBeNull() // Option+1
+    expect(optionChar(key('c', { alt: true }))).toBeNull()
+    // Not an Option combo: xterm handles it as today.
+    expect(optionChar(key('ç'))).toBeNull()
+    expect(optionChar(key('ç', { alt: true, meta: true }))).toBeNull()
+    expect(optionChar(key('ç', { alt: true, ctrl: true }))).toBeNull()
+    expect(optionChar(key('ç', { alt: true }, 'keyup'))).toBeNull()
   })
 })

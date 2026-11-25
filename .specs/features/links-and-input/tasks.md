@@ -155,8 +155,8 @@ T8
 
 **Done when**:
 
-- [ ] `tests/links-and-input.test.ts` covers Option+C → "ç", Option+Shift+C → "Ç"; Option+P ("π"), Option+T ("†"), Option+← , Option+E ("Dead"), Option+1 ("¡"), plain "ç" without Option, ⌘/⌃ with Option, and keyup → null
-- [ ] Gate check passes: `npm test`
+- [x] `tests/links-and-input.test.ts` covers Option+C → "ç", Option+Shift+C → "Ç"; Option+P ("π"), Option+T ("†"), Option+← , Option+E ("Dead"), Option+1 ("¡"), plain "ç" without Option, ⌘/⌃ with Option, and keyup → null
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
