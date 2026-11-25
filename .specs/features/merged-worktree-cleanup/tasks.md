@@ -1,0 +1,210 @@
+# Merged Worktree Cleanup Tasks
+
+## Execution Protocol (MANDATORY -- do not skip)
+
+Implement these tasks with the `tlc-spec-driven` skill: **activate it by name and follow its Execute flow and Critical Rules.** Do not search for skill files by filesystem path. The skill is the source of truth for the full flow (per-task cycle, sub-agent delegation, the walk, check_proofs, the Verifier and the screens sub-agent).
+
+**If the skill cannot be activated, STOP and tell the user - do not proceed without it.**
+
+---
+
+**Design**: inline below (one rule module, one service method, one attention kind, wiring)
+**Status**: Approved
+**Approved**: 2026-11-25 - user: "Sim"
+**Mutations**: 3
+**Build**: `npm run typecheck`; `npm run build`
+
+Design notes:
+- `src/shared/worktreeCleanup.ts` (pure): `cleanupVerdict(facts, now) → 'remove' | <reason>` over `{isMain, locked, branch, ownCommits, merged, dirty, busy, lastActivityMs}`; `defaultBranchFrom(originHead, hasMain, hasMaster)`; `cleanupMessage(branch, principal)`; `IDLE_MS = 3_600_000`, `SWEEP_EVERY_MS = 900_000`.
+- `WorktreeService.sweepMerged(busy, now)` gathers the facts with git (`reflog show refs/heads/<b>` count, `merge-base --is-ancestor`, `status`, `rev-parse --git-path logs/HEAD` mtime + `log -1 --format=%ct`), asks `cleanupVerdict`, then `worktree remove` (no `--force`) and `branch -d`; prunable entries go through `worktree prune`. Returns `{projectId, path, branch, principal}[]`.
+- `AttentionKind` gains `'cleanup'`: `routeAttention('cleanup')` → center only (still gated by `n.center`); `readInboxItem(list, id)` marks one item read.
+
+---
+
+## Test Coverage Matrix
+
+> Guidelines found: none - strong defaults applied. Samples: `tests/worktrees.test.ts` (real temp git repo), `tests/attention.test.ts`. Lesson L-001 applied: the removal rule and the routing live in `src/shared`.
+
+| Code Layer | Required Test Type | Coverage Expectation | Location Pattern | Run Command |
+| ---------- | ------------------ | -------------------- | ---------------- | ----------- |
+| Shared rules (`src/shared/worktreeCleanup.ts`, `src/shared/attention.ts`) | unit | Every AC branch, both sides of the 1 h bound | `tests/worktree-cleanup.test.ts`, `tests/attention.test.ts` | `npx vitest run` |
+| Git service (`src/main/services/git.ts`) | unit against real temp repos | Happy path + each keep reason that git decides (merged, own commits, dirty, branch -d refusal, prunable) | `tests/worktree-cleanup-service.test.ts` | `npx vitest run` |
+| Wiring (`src/main/index.ts`) and React | none | build gate + walk | - | `npm run typecheck` |
+
+## Gate Check Commands
+
+| Gate Level | When to Use | Command |
+| ---------- | ----------- | ------- |
+| Quick | After tasks with unit tests only | `npm test` |
+| Full | After tasks with e2e/integration tests | `npm test` |
+| Build | After phase completion or no-test tasks | `npm run typecheck && npm test && npm run build` |
+
+---
+
+## Execution Plan
+
+### Phase 1: Rules, service, wiring
+
+```
+T1 → T2 → T3 → T4 → T5
+```
+
+---
+
+## Task Breakdown
+
+### T1: Cleanup rule
+
+**What**: `cleanupVerdict`, `defaultBranchFrom`, `cleanupMessage`, `IDLE_MS`, `SWEEP_EVERY_MS`.
+**Where**: `src/shared/worktreeCleanup.ts`
+**Depends on**: None
+**Reuses**: none
+**Requirement**: MWC-01, MWC-02
+
+**Done when**:
+
+- [ ] `tests/worktree-cleanup.test.ts` covers every keep reason and the 1 h boundary
+- [ ] Gate check passes: `npm test`
+
+**Tests**: unit
+**Gate**: quick
+
+---
+
+### T2: sweepMerged
+
+**What**: `WorktreeService.sweepMerged(busy, now)` gathering facts with git, removing without `--force`, `branch -d`, prune of missing folders.
+**Where**: `src/main/services/git.ts` (modify)
+**Depends on**: T1
+**Reuses**: `list`, `status`, `git`
+**Requirement**: MWC-01, MWC-03
+
+**Done when**:
+
+- [ ] `tests/worktree-cleanup-service.test.ts` drives real temp repos with linked worktrees
+- [ ] Gate check passes: `npm test`
+
+**Tests**: unit
+**Gate**: quick
+
+---
+
+### T3: Cleanup attention kind
+
+**What**: `AttentionKind` `'cleanup'`, center-only routing, `readInboxItem`.
+**Where**: `src/shared/attention.ts` (modify)
+**Depends on**: T2
+**Reuses**: `routeAttention`, `pushInbox`
+**Requirement**: MWC-02
+
+**Done when**:
+
+- [ ] `tests/attention.test.ts` gains the cleanup routing and read cases
+- [ ] Gate check passes: `npm test`
+
+**Tests**: unit
+**Gate**: quick
+
+---
+
+### T4: Wiring
+
+**What**: `sweepWorktrees` also runs `sweepMerged`; `setInterval(SWEEP_EVERY_MS)`; send `worktrees:changed` and one `attention:event` of kind `cleanup` per removal.
+**Where**: `src/main/index.ts` (modify)
+**Depends on**: T3
+**Reuses**: `sweeping` queue, `send`
+**Requirement**: MWC-01, MWC-02
+
+**Done when**:
+
+- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+
+**Tests**: none
+**Gate**: build
+
+---
+
+### T5: Center item for cleanup
+
+**What**: Inbox item of kind `cleanup` shows its own icon and marks only itself read on click, opening no chat; toasts never show it.
+**Where**: `src/renderer/src/features/notifications/NotificationCenter.tsx` (modify)
+**Depends on**: T4
+**Reuses**: `InboxItem`, store `readInboxItem`
+**Requirement**: MWC-02
+
+**Done when**:
+
+- [ ] Walk: Independent Tests of both stories pass in the built app
+- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+
+**Tests**: none
+**Gate**: build
+
+---
+
+## Checks
+
+**C1** - All conditions met → `remove` (MWC-01, AC 1)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "removes a merged idle clean worktree"`
+
+**C2** - Removal also deletes the branch with `git branch -d` (MWC-01, AC 2)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "removes folder and branch"`
+
+**C3** - A branch `-d` refuses stays, and the sweep goes on (MWC-01, AC 3)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps a branch git refuses to delete"`
+
+**C4** - Uncommitted changes keep the worktree (MWC-01, AC 4)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "keeps a dirty worktree"`
+
+**C5** - A tip not contained in the principal branch keeps it (MWC-01, AC 5)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an unmerged branch"`
+
+**C6** - A branch with only its creation in the reflog keeps it (MWC-01, AC 6)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps a branch with no own commit"`
+
+**C7** - Activity under 1 h keeps it; exactly 1 h removes (MWC-01, AC 7)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "one hour boundary"`
+
+**C8** - An open iaIDE terminal keeps it (MWC-01, AC 8)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "keeps a busy worktree"`
+
+**C9** - Main, locked and detached worktrees are kept (MWC-01, AC 9)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "keeps main locked and detached"`
+
+**C10** - No origin/HEAD, main or master → nothing removed (MWC-01, AC 10)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "no principal branch removes nothing"`
+
+**C11** - Sweep runs at start, on terminal close and every 15 min (MWC-01, AC 11)
+Proof: walk - log da varredura no main ao abrir, ao fechar um terminal e após o intervalo (encurtado no walk)
+
+**C12** - The sidebar drops a removed worktree without reload (MWC-01, AC 12)
+Proof: walk - worktree mergeada e envelhecida some da barra lateral depois da varredura
+
+**C13** - One center item per removal with "Worktree <branch> removida (já estava na <principal>)" (MWC-02, AC 1)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "cleanup message"`
+
+**C14** - Cleanup items get no toast, desktop, bounce or sound (MWC-02, AC 2)
+Proof: `npx vitest run tests/attention.test.ts -t "cleanup goes only to the center"`
+
+**C15** - Clicking a cleanup item marks only it read and opens no chat (MWC-02, AC 3)
+Proof: `npx vitest run tests/attention.test.ts -t "readInboxItem marks one item"`
+
+**C16** - With the center off, no cleanup item is kept (MWC-02, AC 4)
+Proof: `npx vitest run tests/attention.test.ts -t "cleanup respects the center preference"`
+
+**C17** - A failed `worktree remove` keeps the branch and creates no item (MWC-03)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "failed remove keeps the branch"`
+
+**C18** - A missing folder is pruned without touching the branch (MWC-03)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "prunes a missing folder"`
+
+**C19** - The default branch comes from origin/HEAD, then main, then master (MWC-01)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "default branch order"`
+
+---
+
+## Handoff
+
+**Settled mid-build:** none
+**Dispatched:** none (5 tasks, one batch: executed inline)
+**Walked:** pending
