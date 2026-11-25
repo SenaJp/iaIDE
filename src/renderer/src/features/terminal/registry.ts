@@ -6,7 +6,7 @@ import { backgroundStyle } from '@shared/backgrounds'
 import { terminalTheme, themeById } from '@shared/themes'
 import { api, call } from '../../lib/api'
 import { useStore } from '../../store'
-import { optionChar } from './optionKey'
+import { handleOptionKey } from './optionKey'
 
 interface Entry {
   term: Terminal
@@ -56,12 +56,7 @@ export function getTerm(ptyId: string): Entry {
       call('pty:write', ptyId, '\x1b\r')
       return false
     }
-    const typed = optionChar(ev)
-    if (typed) {
-      call('pty:write', ptyId, typed)
-      return false
-    }
-    return true
+    return handleOptionKey(ev, (d) => call('pty:write', ptyId, d))
   })
   const el = document.createElement('div')
   el.style.height = '100%'

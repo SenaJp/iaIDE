@@ -1,8 +1,13 @@
-const EXTERNAL = /^(https?:\/\/|mailto:)./i
-
 /** Links the app hands to the system (browser, mail client); everything else is never opened. */
 export function isExternalUrl(url: string): boolean {
-  return EXTERNAL.test(url)
+  try {
+    const u = new URL(url)
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.hostname !== ''
+    if (u.protocol === 'mailto:') return u.pathname.trim() !== ''
+    return false
+  } catch {
+    return false
+  }
 }
 
 /** What the window does when something tries to navigate it: stay in the app, open outside, or nothing. */

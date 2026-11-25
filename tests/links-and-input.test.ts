@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isExternalUrl, navigationAction } from '../src/shared/links'
-import { optionChar } from '../src/renderer/src/features/terminal/optionKey'
+import { handleOptionKey, optionChar } from '../src/renderer/src/features/terminal/optionKey'
 import { withUtf8Locale } from '../src/main/services/pty'
 
 describe('links', () => {
@@ -19,6 +19,9 @@ describe('links', () => {
     expect(isExternalUrl('')).toBe(false)
     expect(isExternalUrl('https://')).toBe(false)
     expect(isExternalUrl('mailto:')).toBe(false)
+    expect(isExternalUrl('https:// ')).toBe(false)
+    expect(isExternalUrl('https:///')).toBe(false)
+    expect(isExternalUrl('mailto: ')).toBe(false)
   })
 
   it('window navigation', () => {
@@ -29,15 +32,19 @@ describe('links', () => {
     expect(navigationAction('http://localhost:5173/index.html#x', dev)).toBe('allow')
     expect(navigationAction(prod, prod)).toBe('allow')
     expect(navigationAction(prod + '#x', prod)).toBe('allow')
-    // Outside: http(s) and mailto open in the system, the rest is blocked.
+    // Outside: http(s) opens in the browser, the rest is blocked.
     expect(navigationAction('https://github.com/x', dev)).toBe('open')
     expect(navigationAction('http://localhost:3000/', dev)).toBe('open')
-    expect(navigationAction('mailto:a@b.c', prod)).toBe('open')
     expect(navigationAction('https://github.com/x', prod)).toBe('open')
     expect(navigationAction('file:///etc/passwd', prod)).toBe('block')
     expect(navigationAction('file:///etc/passwd', dev)).toBe('block')
     expect(navigationAction('javascript:alert(1)', dev)).toBe('block')
     expect(navigationAction('not a url', dev)).toBe('block')
+  })
+
+  it('mailto navigation', () => {
+    expect(navigationAction('mailto:a@b.c', 'http://localhost:5173/')).toBe('open')
+    expect(navigationAction('mailto:', 'http://localhost:5173/')).toBe('block')
   })
 })
 
@@ -55,6 +62,11 @@ describe('terminal option key', () => {
   it('option c sends the cedilla', () => {
     expect(optionChar(key('ç', { alt: true }))).toBe('ç')
     expect(optionChar(key('Ç', { alt: true, shift: true }))).toBe('Ç')
+    // The terminal types it and xterm stops, so no ESC c follows.
+    const sent: string[] = []
+    expect(handleOptionKey(key('ç', { alt: true }), (d) => sent.push(d))).toBe(false)
+    expect(handleOptionKey(key('Ç', { alt: true, shift: true }), (d) => sent.push(d))).toBe(false)
+    expect(sent).toEqual(['ç', 'Ç'])
   })
 
   it('option meta kept for everything else', () => {
@@ -70,6 +82,11 @@ describe('terminal option key', () => {
     expect(optionChar(key('ç', { alt: true, meta: true }))).toBeNull()
     expect(optionChar(key('ç', { alt: true, ctrl: true }))).toBeNull()
     expect(optionChar(key('ç', { alt: true }, 'keyup'))).toBeNull()
+    // xterm keeps the key and nothing is typed by us.
+    const sent: string[] = []
+    expect(handleOptionKey(key('π', { alt: true }), (d) => sent.push(d))).toBe(true)
+    expect(handleOptionKey(key('ArrowLeft', { alt: true }), (d) => sent.push(d))).toBe(true)
+    expect(sent).toEqual([])
   })
 })
 

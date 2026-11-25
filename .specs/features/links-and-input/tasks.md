@@ -209,13 +209,13 @@ Proof: `npx vitest run tests/links-and-input.test.ts -t "empty url"`
 **C3** - Clicking an OSC 8 hyperlink and a plain URL in the terminal opens the browser (LNK-02, AC 1-2)
 Proof: walk - in a Claude tab, ask for a markdown link and a bare URL; both clicks open the browser
 
-**C4** - A link in the session detail Markdown opens in the browser and the app stays on screen (LNK-03, AC 3)
-Proof: walk - session detail with a link in Claude's answer; click opens the browser, the window keeps the detail
+**C4** - A link in the session detail Markdown and in a decision body opens in the browser and the app stays on screen (LNK-03, AC 3)
+Proof: walk - session detail with a link in Claude's answer, and a decision whose body has a link; each click opens the browser, the window keeps the panel
 
-**C5** - A navigation to an external URL is cancelled; http(s) opens outside, other schemes are blocked; in-app URLs are allowed (LNK-04, AC 5)
+**C5** - A navigation to an external URL is cancelled; http(s) opens outside, file/javascript/invalid are blocked; in-app URLs are allowed (LNK-04, AC 5)
 Proof: `npx vitest run tests/links-and-input.test.ts -t "window navigation"`
 
-**C6** - Option+C sends "ç" and Option+Shift+C sends "Ç" (INP-01, AC 1-2)
+**C6** - Option+C sends "ç" and Option+Shift+C sends "Ç", and xterm stops so no ESC c follows (INP-01, AC 1-2)
 Proof: `npx vitest run tests/links-and-input.test.ts -t "option c"`
 
 **C7** - Option+P, Option+T, Option+arrows, ASCII and dead keys stay Meta (INP-02, AC 3-5)
@@ -226,6 +226,12 @@ Proof: `npx vitest run tests/links-and-input.test.ts -t "utf-8 locale"`
 
 **C9** - A non-UTF-8 `LC_ALL`/`LC_CTYPE` is removed; a UTF-8 `LANG` stays, otherwise `LANG=en_US.UTF-8` (INP-03, edge case 1)
 Proof: `npx vitest run tests/links-and-input.test.ts -t "lc_all c"`
+
+**C10** - A mailto navigation with an address opens in the mail client; an empty mailto is blocked (LNK-05, edge case 3)
+Proof: `npx vitest run tests/links-and-input.test.ts -t "mailto navigation"`
+
+**C11** - Typing "ação" with Option+C in a Claude tab and a shell tab shows "ação"; Option+P, Option+T and Option+← still act as Meta; `locale` in the shell shows UTF-8 (INP-01, INP-02, INP-03)
+Proof: walk - dev window from the worktree, Claude tab and shell tab
 
 ---
 

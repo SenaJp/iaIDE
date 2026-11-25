@@ -83,6 +83,7 @@ Remaining implicit-requirement dimensions (persistence, auth, rate limits, concu
 
 - IF `LC_ALL` ou `LC_CTYPE` está definido sem UTF-8 (ex.: `C`) THEN the system SHALL removê-lo e manter `LANG` se for UTF-8, ou definir `LANG=en_US.UTF-8` se não for.
 - IF a URL do link é vazia THEN the system SHALL não abrir nada.
+- WHEN a janela tenta navegar para um link mailto com endereço THEN the system SHALL cancelar a navegação e abri-lo no app de e-mail (achado do Verifier em 2026-11-25: AC 5 só falava de http(s), a regra de esquemas aceita mailto).
 
 ---
 
@@ -94,11 +95,12 @@ Remaining implicit-requirement dimensions (persistence, auth, rate limits, concu
 | LNK-02 | P1: Links - terminal (AC 1-2) | Tasks | Pending |
 | LNK-03 | P1: Links - Markdown (AC 3) | Tasks | Pending |
 | LNK-04 | P1: Links - navegação da janela (AC 5) | Tasks | Pending |
+| LNK-05 | P1: Links - mailto na navegação da janela (edge case 3) | Tasks | Verified |
 | INP-01 | P1: Teclado - Option+C gera ç/Ç (AC 1-2) | Tasks | Pending |
 | INP-02 | P1: Teclado - Meta preservado (AC 3-5) | Tasks | Pending |
 | INP-03 | P1: Teclado - locale do pty (AC 6-7, edge case 1) | Tasks | Pending |
 
-**Coverage:** 7 total, 0 mapped to tasks, 7 unmapped ⚠️
+**Coverage:** 8 total, 0 mapped to tasks, 7 unmapped ⚠️
 
 ---
 
