@@ -63,8 +63,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/project-badge.test.ts` covers every check below owned by T1
-- [ ] Gate check passes: `npm test`
+- [x] `tests/project-badge.test.ts` covers every check below owned by T1
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

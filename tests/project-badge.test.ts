@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { PROJECT_COLORS } from '../src/shared/menus'
+import { EMOJI_GRID, contrast, luminance, normalizeEmoji, plateColors } from '../src/shared/projectBadge'
+import { THEMES, themeById } from '../src/shared/themes'
+
+const dark = themeById('iaide')
+const light = themeById('gruvbox-light')
+const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+describe('plateColors', () => {
+  it('colored plate is a lighter-on-top gradient of the color', () => {
+    for (const t of [dark, light]) {
+      const p = plateColors('#e5484d', t.ui, t.kind)
+      expect(luminance(p.top)).toBeGreaterThan(luminance(p.bottom))
+      // The plate carries the project's hue: red dominates the middle of a red plate.
+      const [r, g, b] = rgb(p.mid)
+      expect(r).toBeGreaterThan(g + 20)
+      expect(r).toBeGreaterThan(b + 20)
+      for (const k of ['edge', 'highlight', 'shadow'] as const) expect(p[k]).toMatch(/^(#[0-9a-f]{6}|rgba\([\d., ]+\))$/)
+      expect(p.edge).not.toBe(p.mid)
+    }
+  })
+
+  it('neutral plate without color', () => {
+    for (const t of [dark, light]) {
+      const p = plateColors(null, t.ui, t.kind)
+      expect(luminance(p.top)).toBeGreaterThan(luminance(p.bottom))
+      // The theme's own surface tone, near its raised surface: no hue added on top of it.
+      const chroma = (hex: string): number => Math.max(...rgb(hex)) - Math.min(...rgb(hex))
+      expect(chroma(p.mid)).toBeLessThanOrEqual(chroma(t.ui.raised) + 8)
+      expect(contrast(p.mid, t.ui.raised)).toBeLessThan(1.35)
+    }
+  })
+
+  it('text contrast on every preset and theme', () => {
+    for (const t of THEMES) {
+      for (const c of [...PROJECT_COLORS.map((x) => x.hex), null, '#ffffff', '#000000', '#808080']) {
+        const p = plateColors(c, t.ui, t.kind)
+        expect(contrast(p.text, p.mid), `${t.id} ${c} text`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(p.textMuted, p.mid), `${t.id} ${c} muted`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+describe('emoji', () => {
+  it('emoji grid has 32 distinct emojis', () => {
+    expect(EMOJI_GRID).toHaveLength(32)
+    expect(new Set(EMOJI_GRID).size).toBe(32)
+    for (const e of EMOJI_GRID) expect(normalizeEmoji(e)).toBe(e)
+  })
+
+  it('normalizeEmoji keeps the first emoji grapheme', () => {
+    expect(normalizeEmoji('🚀')).toBe('🚀')
+    expect(normalizeEmoji('🇧🇷abc')).toBe('🇧🇷')
+    expect(normalizeEmoji('  🛠️ ferramentas')).toBe('🛠️')
+    expect(normalizeEmoji('👩‍💻👩‍💻')).toBe('👩‍💻')
+    expect(normalizeEmoji('1️⃣')).toBe('1️⃣')
+  })
+
+  it('normalizeEmoji refuses text', () => {
+    for (const t of ['abc', '', '   ', '1', 'a🚀', '#']) expect(normalizeEmoji(t)).toBeNull()
+  })
+})
