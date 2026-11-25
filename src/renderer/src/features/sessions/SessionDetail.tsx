@@ -4,7 +4,7 @@ import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState }
 import Markdown from 'react-markdown'
 import { timelineMenu } from '@shared/menus'
 import type { SubagentSummary, TimelineItem } from '@shared/types'
-import { Button, Empty, ErrorNote, IconButton, STATE_LABEL, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
+import { Button, Empty, ErrorNote, ExternalLink, IconButton, STATE_LABEL, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
 import { call, copyText, useQuery } from '../../lib/api'
 import { clock, dateTime, duration, homePath, shortModel, tokens, usd } from '../../lib/format'
 import { useStore } from '../../store'
@@ -233,7 +233,7 @@ function TimelineRow({
     return (
       <div className="group relative my-1.5 px-1" onContextMenu={onMenu}>
         <div className="markdown text-[13px] leading-relaxed selectable">
-          <Markdown>{item.text}</Markdown>
+          <Markdown components={{ a: ExternalLink }}>{item.text}</Markdown>
         </div>
         <div className="mt-0.5 flex items-center gap-3 text-2xs text-ink-faint">
           {item.usage && (

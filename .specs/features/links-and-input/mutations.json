@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/links.ts",
+    "old": "u.protocol === 'file:' && u.pathname === app.pathname",
+    "new": "u.protocol === 'file:'",
+    "proof": "npx vitest run tests/links-and-input.test.ts -t \"window navigation\"",
+    "label": "packaged app allows navigation to any file: URL (C5)"
+  },
+  {
+    "file": "src/main/services/pty.ts",
+    "old": "const effective = env.LC_ALL || env.LC_CTYPE || env.LANG",
+    "new": "const effective = env.LANG || env.LC_ALL || env.LC_CTYPE",
+    "proof": "npx vitest run tests/links-and-input.test.ts -t \"lc_all c\"",
+    "label": "locale precedence reversed: LANG read before LC_ALL/LC_CTYPE (C9)"
+  },
+  {
+    "file": "src/renderer/src/features/terminal/optionKey.ts",
+    "old": "  write(typed)\n  return false",
+    "new": "  write(typed)\n  return true",
+    "proof": "npx vitest run tests/links-and-input.test.ts -t \"option c\"",
+    "label": "Option+C writes the cedilla but xterm still handles the key as Meta (C6)"
+  }
+]

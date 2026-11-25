@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { X } from 'lucide-react'
-import { type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react'
+import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react'
 import type { LiveState } from '@shared/types'
+import { call } from '../lib/api'
 
 export function Button({
   variant = 'default',
@@ -204,5 +205,22 @@ export function TokenLegend({ mix, format }: { mix: TokenMix; format: (n: number
         </span>
       ))}
     </div>
+  )
+}
+
+/** A link that opens in the system browser; a plain `<a>` would try to navigate the app window. */
+export function ExternalLink({ href, children, node: _node, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }): ReactNode {
+  return (
+    <a
+      {...rest}
+      href={href}
+      className="text-run hover:underline"
+      onClick={(e) => {
+        e.preventDefault()
+        if (href) void call('shell:openUrl', href)
+      }}
+    >
+      {children}
+    </a>
   )
 }
