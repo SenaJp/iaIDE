@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/git.ts",
+    "old": ".trim().split('\\n').length > 1,",
+    "new": ".trim().split('\\n').length > 0,",
+    "proof": "npx vitest run tests/worktree-cleanup-service.test.ts -t \"keeps a branch with no own commit\"",
+    "label": "C6 a branch whose reflog holds only its creation counts as having its own commit"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "'--is-ancestor', `refs/heads/${branch}`, `refs/heads/${principal}`",
+    "new": "'--is-ancestor', `refs/heads/${principal}`, `refs/heads/${branch}`",
+    "proof": "npx vitest run tests/worktree-cleanup-service.test.ts -t \"keeps an unmerged branch\"",
+    "label": "C5 the ancestor check is reversed, so a branch ahead of main counts as merged"
+  },
+  {
+    "file": "src/renderer/src/features/notifications/NotificationCenter.tsx",
+    "old": "if (item.kind === 'cleanup') return",
+    "new": "if (item.kind === 'cleanup' && item.read) return",
+    "proof": "npx vitest run tests/attention.test.ts -t \"readInboxItem marks one item\"",
+    "label": "C15 clicking an unread cleanup item opens a chat for the removed worktree instead of only marking it read"
+  }
+]
