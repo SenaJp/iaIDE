@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import type { AttentionKind } from '@shared/attention'
 import { BACKGROUND_PRESETS, clampBackground, presetUrl, userImageUrl } from '@shared/backgrounds'
 import { clampSettings } from '@shared/pomodoro'
-import { DEFAULT_PREFERENCES, prefsEffects } from '@shared/preferences'
+import { DEFAULT_PREFERENCES, prefsEffects, withSidebarToggled } from '@shared/preferences'
 import { dropSoundFile, shownChoice, soundOptions } from '@shared/sounds'
 import { THEMES, type Theme, themeById } from '@shared/themes'
 import type { Preferences } from '@shared/types'
@@ -19,8 +19,7 @@ import { setTerminalFontSize, setTerminalTheme } from '../terminal/registry'
 
 /** Hide or show the left sidebar (header button, "Mostrar barra lateral" and ⌘B). */
 export function toggleSidebar(): Promise<void> {
-  const prefs = useStore.getState().prefs
-  return savePrefs({ ...prefs, showSidebar: !prefs.showSidebar })
+  return savePrefs(withSidebarToggled(useStore.getState().prefs))
 }
 
 /** Apply preferences in this window right away and persist them to the profile. */
