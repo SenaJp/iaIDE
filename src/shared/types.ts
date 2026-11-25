@@ -15,6 +15,8 @@ export interface Project {
   color: string | null
   /** Epoch ms the project was pinned to the top of the sidebar; null = not pinned. */
   pinnedAt: number | null
+  /** Emoji shown left of the project name; null = none. */
+  emoji: string | null
 }
 
 export interface Worktree {

@@ -81,8 +81,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/project-badge-service.test.ts` passes
-- [ ] Gate check passes: `npm test`
+- [x] `tests/project-badge-service.test.ts` passes
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
@@ -189,6 +189,6 @@ Proof: walk - abrir "Aparência", Escape: fecha sem mudar; abrir, clicar fora: f
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** none. Note: T2 updated two schema fixtures (`tests/projects.test.ts` rolls back 3 migrations instead of 2 and now also asserts the `emoji` column; `tests/project-pin.test.ts` builds `Project` with `emoji: null`) - fixtures follow the schema, no assertion loosened.
 **Dispatched:** none (5 tasks, one batch: executed inline)
 **Walked:** pending

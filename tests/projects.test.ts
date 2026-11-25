@@ -81,16 +81,18 @@ describe('project pin', () => {
   })
 
   it('migrates an old database', () => {
-    // Rebuild the database as the version before the pin: no pinned_at column, nor the sessions.background added after it.
+    // Rebuild the database as the version before the pin: no pinned_at column, nor the sessions.background and projects.emoji added after it.
     const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+    db.exec('ALTER TABLE projects DROP COLUMN emoji')
     db.exec('ALTER TABLE sessions DROP COLUMN background')
     db.exec('ALTER TABLE projects DROP COLUMN pinned_at')
-    db.exec(`PRAGMA user_version = ${version - 2}`)
+    db.exec(`PRAGMA user_version = ${version - 3}`)
     db.prepare('INSERT INTO projects(id, name, repo_path, created_at, color) VALUES(?,?,?,?,?)').run('old', 'old', '/tmp/old', 1, '#0090ff')
     db.close()
     db = openDb(dbFile)
     const cols = (db.prepare('PRAGMA table_info(projects)').all() as { name: string }[]).map((c) => c.name)
     expect(cols).toContain('pinned_at')
-    expect(new ProjectService(db).list()).toEqual([{ id: 'old', name: 'old', repoPath: '/tmp/old', createdAt: 1, color: '#0090ff', pinnedAt: null }])
+    expect(cols).toContain('emoji')
+    expect(new ProjectService(db).list()).toEqual([{ id: 'old', name: 'old', repoPath: '/tmp/old', createdAt: 1, color: '#0090ff', pinnedAt: null, emoji: null }])
   })
 })

@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
+import { normalizeEmoji } from '@shared/projectBadge'
 import { slugify } from '@shared/slug'
 import type { Db } from '../db'
 
@@ -78,7 +79,8 @@ export class ProjectService {
         repoPath: r.repo_path as string,
         createdAt: r.created_at as number,
         color: (r.color as string | null) ?? null,
-        pinnedAt: (r.pinned_at as number | null) ?? null
+        pinnedAt: (r.pinned_at as number | null) ?? null,
+        emoji: (r.emoji as string | null) ?? null
       })
     )
   }
@@ -96,7 +98,7 @@ export class ProjectService {
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
   }
@@ -104,6 +106,13 @@ export class ProjectService {
   setColor(id: string, color: string | null): void {
     if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Cor inválida: ${color}`)
     this.db.prepare('UPDATE projects SET color = ? WHERE id = ?').run(color, id)
+  }
+
+  /** Stores the first emoji grapheme of `emoji`; null clears it. */
+  setEmoji(id: string, emoji: string | null): void {
+    const value = emoji === null ? null : normalizeEmoji(emoji)
+    if (emoji !== null && !value) throw new Error('Emoji inválido')
+    this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(value, id)
   }
 
   setPinned(id: string, pinned: boolean): void {
