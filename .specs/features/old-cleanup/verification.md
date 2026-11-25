@@ -1,0 +1,25 @@
+# Old Cleanup verification
+
+**Verdict**: FAIL
+**Mutations**: 3 - probed C30, C17, C20 (1 killed, 2 not)
+**Proofs**: `proofs.md` at 6ec6988 (rerun with mutations at aeed0b7: 35 pass, 0 fail)
+**Verifier**: independent sub-agent (author != verifier)
+
+## Findings
+
+| Finding | Evidence | Fix | Closed |
+| --- | --- | --- | --- |
+| Blocker: removing an outer worktree destroys a nested worktree that the cleanup reports as kept, with its uncommitted work (CLEAN-03 AC 4, Success Criteria) | Throwaway real-git probe. The repo ignores `nested/`. Outer worktree `outer` is merged and clean. Nested worktree `outer/nested` is on branch `inner`, with an unmerged commit and an uncommitted `precious.txt`. The preview lists `outer` under "saem" and `outer/nested` under "ficam" with "Alterações sem commit". After `run`, `outer` is removed, `precious.txt` is gone and `git worktree list` shows `outer/nested ... prunable`. The result still lists `nested` as "Não foram apagadas". `git worktree remove` deletes nested git dirs. An ignored nested worktree does not make the outer one dirty. | In `CleanupService.plan`, do not remove a worktree that has any other listed root (from any project) strictly inside it, unless every root inside it is also being removed. In that case, remove the innermost first. Add a real-git test with this setup that asserts the nested file survives. The new rule needs a new criterion and check. | |
+| Major: the cleanup deletes the project's main branch when a linked worktree has it checked out (CLEAN-03 AC 2/3) | Throwaway real-git probe. The main checkout is on `feature`, which contains `main`. A linked worktree is on `main`. The preview `remove` lists branch `main`. The run returns `branchDeleted: true`, and `git branch` leaves only `feature`. `isMerged(main)` is trivially true. `git branch -d main` passes because `main` is merged into HEAD (`feature`). After that, `mainBranch()` returns null when there is no `origin/HEAD`, and every worktree turns into "Commits fora da main". | Never `branch -d` the branch that `mainBranch()` returns. Either skip that worktree or remove only its folder. Add a criterion, a check and a real-git test. | |
+| Major: a chat whose tab is still open but whose process has exited goes to the Trash (CLEAN-02 AC 3) | `index.ts` `openSessions` reads `ptys.list()`. `pty.ts:117-118` deletes the pty on exit. The renderer keeps the tab (`store.ts` `markExited`; `ChatList` counts `store.terminals` as open). So the sidebar shows the chat as open while the cleanup treats it as closed. The C10 proof tests only the pure `chatsToTrash` with an `open` flag, not where that flag comes from. | Send the renderer's open tab session ids (`terminals` with a `sessionId`) with `cleanup:preview` and `cleanup:run`, the way `pending` is sent. Join them with `ptys.list()` in main. Put the rule in a pure shared function with a test (L-001). | |
+| C30 and C18 do not hold that real git reports an unmerged branch as unmerged | Mutation `C30 isMerged asks whether main is in the branch` (`git.ts:264`, swapped `--is-ancestor` args) was not killed by the C30 proof. The C18 proof is pure (`worktreeVerdict`). The existing test `tells merged from unmerged branches` kills the same mutation (mutate.py: 1 killed), but no check cites it. | Cite `tests/worktrees.test.ts -t "tells merged from unmerged branches"` as the proof of C18, or add it to C18's proof. | |
+| No test holds the fail-safe "unreadable status counts as unsaved work" | Mutation `C17 an unreadable git status counts as clean` (`cleanup.ts:115`, `.catch(() => true)` changed to `false`) survived all of `tests/cleanup-service.test.ts`. | Add a service test where `dirty` rejects. Assert that the worktree is in `skipped` with "Alterações sem commit" and that `removeWithBranch` is not called. Do the same for a rejecting `isMerged`. | |
+
+### Probed without a finding
+
+- Nested worktree inside the main checkout (`repo/.wt/x`, dirty): its chat is spared. The main checkout's old chat is trashed. A chat marked `unread` and a chat with an open tab are spared, in both preview and run (L-006 holds).
+- Merged only into `origin/main`: the worktree is removed and `git branch -d` refuses, so the branch stays (`branchDeleted: false`).
+- A failed `git worktree remove` keeps its chats out of the Trash. Mutation C20 was killed.
+- A removal that fails halfway (permission denied on an ignored subfolder): git has already deleted the tracked files and the admin entry. The branch stays, the chat is spared, and the result reports "Alterações sem commit". Nothing is lost. The "kept" folder is no longer a registered worktree, though, so "Abrir chat" opens a husk.
+- A detached worktree with commits of its own is kept as "Sem branch", without a notification. This matches the spec, but the comment on `worktreeVerdict` claims that every at-risk worktree raises the notice.
+- `sessionsUnder` uses `listSessions(..., sidebar=false)`. It therefore also counts and trashes background sessions and sessions without a prompt, which the sidebar never shows. As a result, "{N} conversa(s)" can be larger than what the user sees.

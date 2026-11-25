@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/git.ts",
+    "old": "['merge-base', '--is-ancestor', `refs/heads/${branch}`, target]",
+    "new": "['merge-base', '--is-ancestor', target, `refs/heads/${branch}`]",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"no main branch means nothing is merged\"",
+    "label": "C30 isMerged asks whether main is in the branch (unmerged work counts as merged)"
+  },
+  {
+    "file": "src/main/services/cleanup.ts",
+    "old": "dirty: await this.d.dirty(wt.path).catch(() => true)",
+    "new": "dirty: await this.d.dirty(wt.path).catch(() => false)",
+    "proof": "npx vitest run tests/cleanup-service.test.ts",
+    "label": "C17 an unreadable git status counts as clean"
+  },
+  {
+    "file": "src/main/services/cleanup.ts",
+    "old": "keptPaths: skipped.map((s) => s.path), roots: plan.roots",
+    "new": "keptPaths: plan.preview.skipped.map((s) => s.path), roots: plan.roots",
+    "proof": "npx vitest run tests/cleanup-service.test.ts -t \"failed removal is reported and the rest goes on\"",
+    "label": "C20 chats of a worktree whose removal failed are trashed"
+  }
+]
