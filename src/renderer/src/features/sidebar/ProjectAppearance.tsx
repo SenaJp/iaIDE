@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { SmilePlus } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { PROJECT_COLORS } from '@shared/menus'
 import { EMOJI_GRID, normalizeEmoji } from '@shared/projectBadge'
 import type { Project } from '@shared/types'
@@ -35,16 +36,19 @@ const emojiDeps = (reload: () => Promise<void>): EmojiDeps => ({
 
 /** Emoji slot left of the project name; click opens "Aparência" with the plate color and the emoji. */
 export function ProjectAppearance({ project, reload }: { project: Project; reload: () => Promise<void> }): ReactNode {
-  // Fixed position from the button, so the popover is not clipped by the narrow sidebar panel.
+  // Fixed position from the button, in a portal on <body>: no ancestor (the sidebar's scroll, a filter or transform
+  // on the row) can clip it or make `fixed` relative to itself.
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const open = pos !== null
   const [other, setOther] = useState('')
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) close()
+      const t = e.target as Node
+      if (!ref.current?.contains(t) && !popRef.current?.contains(t)) close()
     }
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') close()
@@ -96,82 +100,85 @@ export function ProjectAppearance({ project, reload }: { project: Project; reloa
           <SmilePlus size={13} className={open ? 'opacity-60' : 'opacity-0 group-hover:opacity-60'} />
         )}
       </button>
-      {pos && (
-        <div
-          role="dialog"
-          aria-label="Aparência do projeto"
-          className="fixed z-50 rounded-[7px] border border-line bg-popover p-2.5 text-ink shadow-lg shadow-black/30"
-          style={{ top: pos.top, left: pos.left, width: WIDTH }}
-        >
-          <p className="mb-1.5 text-2xs font-medium text-ink-faint">Cor da placa</p>
-          <div className="grid grid-cols-8 gap-1">
-            {PROJECT_COLORS.map(({ hex: c, name }) => (
-              <button
-                key={c}
-                aria-label={`Usar ${name}`}
-                title={name}
-                onClick={() => color(c)}
-                className={clsx('h-6 rounded-[4px] transition-transform hover:scale-110', project.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-popover')}
-                style={{ background: c }}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2 text-2xs">
-            <label className="flex cursor-pointer items-center gap-1.5 text-ink-muted hover:text-ink">
-              <input
-                type="color"
-                className="size-4 cursor-pointer rounded-[3px] border-0 bg-transparent p-0"
-                value={project.color ?? '#8593a3'}
-                onChange={(e) => color(e.target.value)}
-              />
-              Personalizada
-            </label>
-            {project.color && (
-              <button className="text-ink-faint hover:text-ink" onClick={() => color(null)}>
-                Sem cor
-              </button>
-            )}
-          </div>
-
-          <p className="mt-3 mb-1.5 border-t border-line-soft pt-2.5 text-2xs font-medium text-ink-faint">Emoji</p>
-          <div className="grid grid-cols-8 gap-0.5">
-            {EMOJI_GRID.map((e) => (
-              <button
-                key={e}
-                aria-label={`Usar ${e}`}
-                onClick={() => emoji(e)}
-                className={clsx('flex h-7 items-center justify-center rounded-[4px] text-[16px] leading-none hover:bg-raised', project.emoji === e && 'bg-raised ring-1 ring-line')}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
-          <form
-            className="mt-2 flex items-center gap-1.5"
-            onSubmit={(ev) => {
-              ev.preventDefault()
-              submitOther()
-            }}
+      {pos &&
+        createPortal(
+          <div
+            ref={popRef}
+            role="dialog"
+            aria-label="Aparência do projeto"
+            className="fixed z-50 rounded-[7px] border border-line bg-popover p-2.5 text-ink shadow-lg shadow-black/30"
+            style={{ top: pos.top, left: pos.left, width: WIDTH }}
           >
-            <input
-              aria-label="Outro emoji"
-              value={other}
-              onChange={(e) => {
-                setOther(e.target.value)
-                setError(null)
+            <p className="mb-1.5 text-2xs font-medium text-ink-faint">Cor da placa</p>
+            <div className="grid grid-cols-8 gap-1">
+              {PROJECT_COLORS.map(({ hex: c, name }) => (
+                <button
+                  key={c}
+                  aria-label={`Usar ${name}`}
+                  title={name}
+                  onClick={() => color(c)}
+                  className={clsx('h-6 rounded-[4px] transition-transform hover:scale-110', project.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-popover')}
+                  style={{ background: c }}
+                />
+              ))}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-2xs">
+              <label className="flex cursor-pointer items-center gap-1.5 text-ink-muted hover:text-ink">
+                <input
+                  type="color"
+                  className="size-4 cursor-pointer rounded-[3px] border-0 bg-transparent p-0"
+                  value={project.color ?? '#8593a3'}
+                  onChange={(e) => color(e.target.value)}
+                />
+                Personalizada
+              </label>
+              {project.color && (
+                <button className="text-ink-faint hover:text-ink" onClick={() => color(null)}>
+                  Sem cor
+                </button>
+              )}
+            </div>
+
+            <p className="mt-3 mb-1.5 border-t border-line-soft pt-2.5 text-2xs font-medium text-ink-faint">Emoji</p>
+            <div className="grid grid-cols-8 gap-0.5">
+              {EMOJI_GRID.map((e) => (
+                <button
+                  key={e}
+                  aria-label={`Usar ${e}`}
+                  onClick={() => emoji(e)}
+                  className={clsx('flex h-7 items-center justify-center rounded-[4px] text-[16px] leading-none hover:bg-raised', project.emoji === e && 'bg-raised ring-1 ring-line')}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <form
+              className="mt-2 flex items-center gap-1.5"
+              onSubmit={(ev) => {
+                ev.preventDefault()
+                submitOther()
               }}
-              placeholder="Outro: cole ou ⌃⌘Espaço"
-              className={clsx(inputClass, 'h-7 min-w-0 flex-1 text-xs')}
-            />
-            {project.emoji && (
-              <button type="button" className="shrink-0 text-2xs text-ink-faint hover:text-ink" onClick={() => emoji(null)}>
-                Sem emoji
-              </button>
-            )}
-          </form>
-          {error && <p className="mt-1 text-2xs text-err">{error}</p>}
-        </div>
-      )}
+            >
+              <input
+                aria-label="Outro emoji"
+                value={other}
+                onChange={(e) => {
+                  setOther(e.target.value)
+                  setError(null)
+                }}
+                placeholder="Outro: cole ou ⌃⌘Espaço"
+                className={clsx(inputClass, 'h-7 min-w-0 flex-1 text-xs')}
+              />
+              {project.emoji && (
+                <button type="button" className="shrink-0 text-2xs text-ink-faint hover:text-ink" onClick={() => emoji(null)}>
+                  Sem emoji
+                </button>
+              )}
+            </form>
+            {error && <p className="mt-1 text-2xs text-err">{error}</p>}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

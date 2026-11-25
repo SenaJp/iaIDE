@@ -197,10 +197,12 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     <div className="mb-1.5">
       <div
         // A raised plate in the project's color (neutral without one); colors and contrast come from plateColors.
-        className="group relative flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 transition-[filter] hover:brightness-110"
+        // Hover lightens through a background layer: a `filter` would make the row the containing block of the
+        // fixed "Aparência" popover.
+        className="group relative flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 [--plate-hover:0] hover:[--plate-hover:0.06]"
         style={
           {
-            background: `linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
+            background: `linear-gradient(rgba(255, 255, 255, var(--plate-hover)), rgba(255, 255, 255, var(--plate-hover))), linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
             borderColor: plate.edge,
             boxShadow: `inset 0 1px 0 ${plate.highlight}, 0 1px 0 ${plate.shadow}, 0 4px 10px -6px ${plate.shadow}`,
             color: plate.text,
