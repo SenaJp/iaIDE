@@ -75,8 +75,8 @@ T1 → T2 → T3
 
 **Done when**:
 
-- [ ] `tests/chat-cards.test.ts` covers default and backfill of an old preferences object
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/chat-cards.test.ts` covers default and backfill of an old preferences object
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

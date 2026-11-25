@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, chatCard, chatEntries, inFlight, pathInFlight, runningFilterLabel } from '../src/shared/chats'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import type { LiveState, LiveStatus } from '../src/shared/types'
 
 const live = (sessionId: string, state: LiveState, o: Partial<LiveStatus> = {}): LiveStatus => ({
@@ -154,6 +155,13 @@ describe('sidebar running filter', () => {
     expect(pathInFlight({}, {}, ['/r'])).toBe(false)
   })
 
+  it('running filter preference', () => {
+    expect(DEFAULT_PREFERENCES.sidebarRunningOnly).toBe(false)
+    const { sidebarRunningOnly: _, ...old } = DEFAULT_PREFERENCES
+    expect(withDefaults(old).sidebarRunningOnly).toBe(false)
+    expect(withDefaults(null).sidebarRunningOnly).toBe(false)
+    expect(withDefaults({ sidebarRunningOnly: true }).sidebarRunningOnly).toBe(true)
+  })
 
   it('running filter off keeps the usual list', () => {
     const sessions = [session('run', 40), session('done', 20), session('pin', 5, 1), session('old', 1)]

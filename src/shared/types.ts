@@ -235,6 +235,8 @@ export interface Preferences {
   openClaudeOnCreate: boolean
   /** Right-hand inspector (conversations, usage, ...) in the worktree view. */
   showInspector: boolean
+  /** Sidebar lists only chats in flight (running, waiting, unread), hiding worktrees and projects without one. */
+  sidebarRunningOnly: boolean
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings
