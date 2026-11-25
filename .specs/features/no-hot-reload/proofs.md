@@ -1,8 +1,8 @@
 # no-hot-reload proofs
 
-**HEAD**: 652c95f
+**HEAD**: 1e22069
 **Tree**: clean
-**Result**: 7 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 7 pass, 0 fail; mutations 4 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -13,3 +13,12 @@
 | C5 | `npx vitest run tests/dev-config.test.ts -t "renderer has no hmr"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C1 dev script regains the short watch flag -w | `package.json:13` | yes |
+| C2/C5 renderer hmr false -> true | `electron.vite.config.ts:29` | yes |
+| C3 renderer watch null -> undefined (Vite default: chokidar on) | `electron.vite.config.ts:29` | yes |
+| C3 index.html edits reach a reload (freeze plugin passes the fresh file through) | `electron.vite.config.ts:10` | yes |
