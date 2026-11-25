@@ -1,8 +1,8 @@
 # project-badge proofs
 
-**HEAD**: 7f92061
+**HEAD**: 5944ce0
 **Tree**: clean
-**Result**: 16 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 22 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -20,5 +20,19 @@
 | C12 | `npx vitest run tests/project-badge-service.test.ts -t "refuses a non-emoji and keeps the previous"` | 1 | 1 | pass |
 | C13 | `walk - projeto com nome de 60 caracteres: reticências, botões visíveis dentro da placa` | - | - | pass (Walked) |
 | C14 | `walk - abrir "Aparência", Escape: fecha sem mudar; abrir, clicar fora: fecha sem mudar` | - | - | pass (Walked) |
+| C15 | `npx vitest run tests/project-badge.test.ts -t "normalizeEmoji rejects text-presentation symbols without FE0F"` | 1 | 1 | pass |
+| C16 | `npx vitest run tests/project-badge.test.ts -t "plate keeps a visible step on every color, including the theme ` | 1 | 1 | pass |
+| C17 | `npx vitest run tests/project-badge.test.ts -t "plate text keeps the project hue"` | 1 | 1 | pass |
+| C18 | `npx vitest run tests/project-badge.test.ts -t "pending counter contrast on every preset and theme"` | 1 | 1 | pass |
+| C19 | `npx vitest run tests/project-badge-save.test.ts -t "a refused emoji returns main message and shows the previou` | 1 | 1 | pass |
+| C20 | `walk - mouse real (sendInputEvent) sobre "iaIDE": linha em :hover, filter: none; clique no espaço abriu o popo` | - | - | pass (Walked) |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C1 - gradient stops sorted darker on top | `src/shared/projectBadge.ts:103` | yes |
+| C8 - main stores the raw text instead of its first emoji grapheme | `src/main/services/git.ts:115` | yes |
+| C3 - plate text is the theme's grey ink, not a shade of the project color | `src/shared/projectBadge.ts:122` | yes |
