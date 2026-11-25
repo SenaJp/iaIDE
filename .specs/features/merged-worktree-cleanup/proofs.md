@@ -1,6 +1,6 @@
 # merged-worktree-cleanup proofs
 
-**HEAD**: 3b19f43
+**HEAD**: ab489e8
 **Tree**: clean
 **Result**: 30 pass, 0 fail; mutations 3 killed, 0 not
 

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 38,
+  "next_id": 44,
   "lessons": [
     {
       "id": "L-001",
@@ -17,19 +17,21 @@
         "background",
         "context-menus",
         "project-pin",
-        "left-sidebar-toggle"
+        "left-sidebar-toggle",
+        "merged-worktree-cleanup"
       ],
-      "recurrence": 5,
+      "recurrence": 6,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
         "mutations.json C20 (renderer)",
         "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
-        "mutations.json C2 (renderer) (renderer)"
+        "mutations.json C2 (renderer) (renderer)",
+        "NotificationCenter.tsx:44 (C15 survived) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-25T14:11:04Z"
+      "last_seen": "2026-11-25T19:46:09Z"
     },
     {
       "id": "L-002",
@@ -678,6 +680,114 @@
       ],
       "created": "2026-11-25T18:53:58Z",
       "last_seen": "2026-11-25T18:53:58Z"
+    },
+    {
+      "id": "L-038",
+      "key": "ac_gap::force untracked files on when reading dirtiness before deleting anything user git config can hide them",
+      "text": "Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:282 (status without -u) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-039",
+      "key": "ac_gap::before deleting a branch or worktree check every commit its reflogs hold is reachable from what stays",
+      "text": "Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reset --hard lost commits) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::judge reflog entries by their subject not their count fast forwards and checkouts also add entries",
+      "text": "Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reflog count >1) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-041",
+      "key": "ac_gap::events produced before the window loads or while it is closed must be held and delivered once the renderer asks",
+      "text": "Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:347 (send before window) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-042",
+      "key": "ac_gap::measure an idle window from every event that matters including the merge not only the last commit",
+      "text": "Measure an idle window from every event that matters, including the merge, not only the last commit.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
+    },
+    {
+      "id": "L-043",
+      "key": "ac_gap::clamp numeric env overrides with a floor and a default in a tested parser",
+      "text": "Clamp numeric env overrides with a floor and a default in a tested parser.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
     }
   ]
 }

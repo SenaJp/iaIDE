@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 5 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle
-- evidence: mutations.json C18 (renderer) (+4 more)
-- last seen: 2026-11-25T14:11:04Z
+- signal: `surviving_mutant` · recurrence: 6 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup
+- evidence: mutations.json C18 (renderer) (+5 more)
+- last seen: 2026-11-25T19:46:09Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -233,6 +233,42 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: quiet-attention
 - evidence: src/shared/attention.ts badgeCount (shared)
 - last seen: 2026-11-25T18:53:58Z
+
+### L-038 - Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:282 (status without -u) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-039 - Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reset --hard lost commits) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-040 - Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reflog count >1) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-041 - Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:347 (send before window) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-042 - Measure an idle window from every event that matters, including the merge, not only the last commit.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)
+- last seen: 2026-11-25T19:46:10Z
+
+### L-043 - Clamp numeric env overrides with a floor and a default in a tested parser.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)
+- last seen: 2026-11-25T19:46:10Z
 
 ## Quarantined (failed when applied - ignore)
 
