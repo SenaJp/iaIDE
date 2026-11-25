@@ -134,8 +134,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] Walk: Independent Tests of both stories pass in the built app
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Walk: Independent Tests of both stories pass in the built app
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
@@ -207,4 +207,4 @@ Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "default branch order"`
 
 **Settled mid-build:** none
 **Dispatched:** none (5 tasks, one batch: executed inline)
-**Walked:** pending
+**Walked:** 2026-11-25, built app (`electron-vite preview` from the worktree) with `IAIDE_USER_DATA=<scratch>/profile`, an `IAIDE_DRIVER` script (`scratchpad/wclean2/driver.js`, `launch.sh`), and the dev-server env (`ELECTRON_RENDERER_URL` etc.) unset - an earlier run inherited `ELECTRON_RENDERER_URL=localhost:5174` from the main checkout's `npm run dev` and loaded main's renderer, so it was discarded. Data: scratch repo `demo` registered as a project; merged-and-idle worktrees made with `git worktree add -b feat/<n>`, one empty commit dated 2 h ago, `merge --ff-only` into main, and the worktree's `logs/HEAD` touched to 2 h ago; `feat/fresh` (no own commit) and `feat/dirty` (merged + untracked file) as keepers. Start sweep (C11): `wt1`, created before launch, gone with its branch at startup; fresh/dirty kept. Terminal close (C11): shell pty spawned in `demo` and killed → `wt2` folder and branch gone. Timer (C11, `IAIDE_SWEEP_MS=6000`): `wt6` created mid-run; sidebar store and DOM listed `feat/wt6` before, not after the timer, no app reload (C12, shots 19/19b). Bell (MWC-02): one unread item "demo · Worktree feat/wt6 removida (já estava na main)" with a neutral folder icon, 0 toasts, no sound call; clicking it marked it read and the view stayed on overview, no pty spawned, no renderer error (shots 20/21). Shots in `scratchpad/wclean2/shots`.
