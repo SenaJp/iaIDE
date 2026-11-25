@@ -1,4 +1,5 @@
 import { DEFAULT_BACKGROUND, clampBackground } from './backgrounds'
+import { DEFAULT_CLEANUP_DAYS, clampCleanupDays } from './cleanup'
 import { DEFAULT_MUSIC, clampMusic } from './music'
 import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
@@ -28,7 +29,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
-  skillRepos: DEFAULT_SKILL_REPOS
+  skillRepos: DEFAULT_SKILL_REPOS,
+  cleanupDays: DEFAULT_CLEANUP_DAYS
 }
 
 /** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
@@ -57,6 +59,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
     music: clampMusic(stored?.music),
-    skillRepos: clampSkillRepos(stored?.skillRepos)
+    skillRepos: clampSkillRepos(stored?.skillRepos),
+    cleanupDays: clampCleanupDays(stored?.cleanupDays)
   }
 }

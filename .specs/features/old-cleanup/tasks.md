@@ -84,8 +84,8 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Old profiles get 7; bad values clamp
-- [ ] Gate check passes: `npm test`
+- [x] Old profiles get 7; bad values clamp
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

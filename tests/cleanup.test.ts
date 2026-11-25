@@ -17,6 +17,8 @@ import {
   type CleanupPreview,
   type WorktreeFacts
 } from '../src/shared/cleanup'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import type { Preferences } from '../src/shared/types'
 
 const DAY = 86_400_000
 const NOW = 1_800_000_000_000
@@ -48,6 +50,12 @@ const preview = (p: Partial<CleanupPreview> = {}): CleanupPreview => ({ days: 7,
 describe('cleanup days', () => {
   it('cleanup days default', () => {
     expect(DEFAULT_CLEANUP_DAYS).toBe(7)
+    expect(DEFAULT_PREFERENCES.cleanupDays).toBe(7)
+    // Profiles saved before the preference existed.
+    const { cleanupDays: _drop, ...older } = DEFAULT_PREFERENCES
+    expect(withDefaults(older as Partial<Preferences>).cleanupDays).toBe(7)
+    expect(withDefaults(null).cleanupDays).toBe(7)
+    expect(withDefaults({ cleanupDays: 30 }).cleanupDays).toBe(30)
   })
 
   it('cleanup days clamp', () => {
@@ -65,6 +73,14 @@ describe('cleanup days', () => {
     expect(clampCleanupDays(undefined)).toBe(7)
     expect(clampCleanupDays(null)).toBe(7)
     expect(clampCleanupDays(Number.NaN)).toBe(7)
+    // The stored preference goes through the same clamp.
+    const stored = (v: unknown): number => withDefaults({ cleanupDays: v } as unknown as Partial<Preferences>).cleanupDays
+    expect(stored(0)).toBe(1)
+    expect(stored(5000)).toBe(3650)
+    expect(stored(12.6)).toBe(13)
+    expect(stored('30')).toBe(7)
+    expect(stored(null)).toBe(7)
+    expect(stored(3650)).toBe(3650)
   })
 
   it('days field validation', () => {
