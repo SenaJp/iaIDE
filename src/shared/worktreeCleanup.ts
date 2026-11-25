@@ -23,7 +23,7 @@ export interface CleanupFacts {
   dirty: boolean
   /** An iaIDE terminal is open inside it. */
   busy: boolean
-  /** Latest of the tip commit time and the worktree HEAD reflog mtime. */
+  /** Latest of the tip commit time, the worktree HEAD reflog mtime and when the tip landed in the principal branch. */
   lastActivityMs: number
 }
 

@@ -42,6 +42,28 @@ async function lastActivity(wtPath: string): Promise<number> {
   return Math.max(commit || 0, touched)
 }
 
+/**
+ * When the branch tip last landed in the principal branch: walking the principal's reflog from the newest entry,
+ * the time of the oldest entry in the run that already contains the tip. A merge touches neither the tip commit nor
+ * the worktree reflog, so without this the hour would count from the last commit. 0 when no entry contains it.
+ */
+async function landedAt(repo: string, branch: string, principal: string): Promise<number> {
+  const out = await git(repo, ['reflog', 'show', '--date=unix', '--format=%H %gd', `refs/heads/${principal}`]).catch(() => '')
+  let at = 0
+  for (const line of out.split('\n')) {
+    const [sha, selector] = line.split(' ')
+    const t = Number(selector?.match(/@\{(\d+)\}$/)?.[1])
+    if (!sha || !t) break
+    const contains = await git(repo, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, sha]).then(
+      () => true,
+      () => false
+    )
+    if (!contains) break
+    at = t * 1000
+  }
+  return at
+}
+
 export interface PorcelainWorktree {
   path: string
   head: string
@@ -296,8 +318,11 @@ export class WorktreeService {
             (out) => out.trim() !== '',
             () => true
           ),
-          lastActivityMs: await lastActivity(w.path)
+          lastActivityMs: 0
         }
+        if (cleanupVerdict(facts, now) !== 'remove') continue
+        // Only a worktree that would go otherwise pays for the reflog walk.
+        facts.lastActivityMs = Math.max(await lastActivity(w.path), await landedAt(repo, branch, principal!))
         if (cleanupVerdict(facts, now) !== 'remove') continue
         if (!(await ok(['worktree', 'remove', w.path]))) continue
         changed = true

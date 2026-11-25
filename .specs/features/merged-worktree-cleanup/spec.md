@@ -97,6 +97,7 @@ Requirement MWC-04, appended after verification; the criteria above stay as appr
 1. IF a worktree tem um arquivo não rastreado fora do `.gitignore` THEN o sistema SHALL mantê-la, mesmo com `status.showUntrackedFiles=no` na configuração do git.
 2. IF alguma commit do reflog da branch (`git reflog show refs/heads/<branch>`) ou do reflog do HEAD da worktree não está contida na branch principal THEN o sistema SHALL mantê-la. Commits descartadas com `reset --hard`, trocadas por `commit --amend` ou reescritas por rebase contam como fora da principal: essa worktree fica.
 3. IF o reflog do HEAD da worktree não tem nenhuma entrada cujo assunto (`%gs`) começa com `commit` (`commit:`, `commit (amend):`, `commit (merge):`...) apontando para uma commit que o reflog da branch também tem THEN o sistema SHALL mantê-la. Regra escolhida: só conta commit feita na branch dentro desta worktree. Criação, fast-forward (`merge --ff-only main`), reset e uma branch antiga já mergeada aberta de novo numa worktree nova (`git worktree add <dir> <branch>`) sem commit nova não contam, e a worktree fica.
+4. The system SHALL contar a última atividade também a partir do momento em que a ponta da branch entrou na branch principal: percorrendo o reflog da principal da entrada mais nova para a mais antiga, a hora da entrada mais antiga da sequência que já contém a ponta (a última vez que ela entrou). Sem entrada que a contenha, valem só a commit da ponta e o reflog do HEAD da worktree.
 
 ---
 

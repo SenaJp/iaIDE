@@ -157,6 +157,26 @@ describe('sweepMerged', () => {
     expect(hasBranch('feat/old')).toBe(true)
   })
 
+  it('idle time counts from the merge into main', async () => {
+    // Last commit and checkout 2 h old; the merge into main happens now (T).
+    const T = Date.now()
+    const old = new Date(T - 2 * IDLE_MS)
+    const dir = path.join(tmp, 'late')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'feat/late', dir, 'main')
+    const date = `${Math.floor(old.getTime() / 1000)} +0000`
+    execFileSync('git', ['-C', dir, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'late'], {
+      env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
+    })
+    fs.utimesSync(path.resolve(dir, sh(dir, 'rev-parse', '--git-path', 'logs/HEAD').trim()), old, old)
+    sh(repo, 'merge', '-q', '--ff-only', 'feat/late')
+    // Merged 1 min ago: kept.
+    expect(await wts.sweepMerged(idle, T + 60_000)).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    // Merged 2 h ago: removed.
+    expect((await wts.sweepMerged(idle, T + 2 * IDLE_MS)).map((r) => r.branch)).toEqual(['feat/late'])
+    expect(fs.existsSync(dir)).toBe(false)
+  })
+
   it('removes nothing in a repo without a principal branch', async () => {
     sh(repo, 'branch', '-m', 'main', 'trunk')
     const dir = path.join(tmp, 'x')

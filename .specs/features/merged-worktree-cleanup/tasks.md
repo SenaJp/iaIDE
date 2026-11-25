@@ -213,6 +213,9 @@ Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "a fast-forward
 **C23** - An old merged branch checked out again in a new worktree, with nothing committed there, is kept (MWC-04, AC 3)
 Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "a merged branch checked out again in a new worktree is kept"`
 
+**C24** - Last commit 2 h old but merged 1 min ago keeps it; merged 2 h ago removes it (MWC-04, AC 4)
+Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "idle time counts from the merge into main"`
+
 ---
 
 ## Handoff
