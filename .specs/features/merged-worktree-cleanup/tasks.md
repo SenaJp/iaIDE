@@ -99,8 +99,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/attention.test.ts` gains the cleanup routing and read cases
-- [ ] Gate check passes: `npm test`
+- [x] `tests/attention.test.ts` gains the cleanup routing and read cases
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

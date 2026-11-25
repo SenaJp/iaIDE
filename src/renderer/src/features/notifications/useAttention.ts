@@ -34,7 +34,7 @@ export function useAttention(): void {
       const n = s.prefs.notifications
       const r = routeAttention(item.kind, n, { focused: document.hasFocus(), viewing: viewedSession(s.view, s.activePty, s.terminals, document.hasFocus()) === item.sessionId })
       s.pushAttention(item, r)
-      if (r.appSound) playSound(n.sounds[item.kind], item.kind, n.sounds.volume, s.soundFiles)
+      if (r.appSound && item.kind === 'attention') playSound(n.sounds[item.kind], item.kind, n.sounds.volume, s.soundFiles)
     })
     const offOpen = api.on('attention:open', ({ sessionId, cwd }) => openAttentionChat(sessionId, cwd))
     return () => {
