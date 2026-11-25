@@ -237,6 +237,8 @@ export interface Preferences {
   showInspector: boolean
   /** Left sidebar (projects, chats, widgets); toggled by its header button or ⌘B. */
   showSidebar: boolean
+  /** Sidebar lists only chats in flight (running, waiting, unread), hiding worktrees and projects without one. */
+  sidebarRunningOnly: boolean
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings

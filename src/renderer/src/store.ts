@@ -136,6 +136,11 @@ export function liveForPath(live: Record<string, LiveStatus>, path: string): Liv
   return best
 }
 
+/** Path of every listed worktree, to find which one owns a chat (`ownerPath`). */
+export function worktreePaths(worktrees: Record<string, Worktree[]>): string[] {
+  return Object.values(worktrees).flatMap((l) => l.map((w) => w.path))
+}
+
 export function findWorktree(worktrees: Record<string, Worktree[]>, path: string): Worktree | null {
   for (const list of Object.values(worktrees)) for (const w of list) if (w.path === path) return w
   return null

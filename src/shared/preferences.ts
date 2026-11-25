@@ -25,6 +25,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   openClaudeOnCreate: true,
   showInspector: true,
   showSidebar: true,
+  sidebarRunningOnly: false,
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
@@ -39,6 +40,11 @@ export function prefsEffects(prev: Preferences, next: Preferences): { repaint: b
 /** The same preferences with the left sidebar flipped. */
 export function withSidebarToggled(p: Preferences): Preferences {
   return { ...p, showSidebar: !p.showSidebar }
+}
+
+/** Preferences after a click on the sidebar's eye button: the running-only filter flipped, the rest kept. */
+export function toggleRunningOnly(prefs: Preferences): Preferences {
+  return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
 }
 
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */

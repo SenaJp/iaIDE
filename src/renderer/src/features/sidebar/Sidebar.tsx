@@ -1,25 +1,33 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, PanelLeftClose, FolderPlus, GitBranchPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
+import { filterHides, runningFilterLabel } from '@shared/chats'
+import { toggleRunningOnly } from '@shared/preferences'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import { quickChatPath, sortProjects } from '@shared/projects'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
-import { findWorktree, liveForPath, useStore } from '../../store'
+import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
 import { ChatList } from './ChatList'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
-import { toggleSidebar } from '../settings/PreferencesView'
+import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
 import { pinProject, pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
+
+/** Whether the running-only filter hides the sidebar group of these worktree paths. */
+function hiddenByFilter(s: ReturnType<typeof useStore.getState>, paths: string[]): boolean {
+  const viewing = s.view.kind === 'worktree' ? s.view.path : null
+  return filterHides({ runningOnly: s.prefs.sidebarRunningOnly, live: s.live, seen: s.seen, paths, worktrees: worktreePaths(s.worktrees), viewing })
+}
 
 export async function reloadProjects(): Promise<void> {
   const s = useStore.getState()
@@ -40,6 +48,8 @@ export function Sidebar(): ReactNode {
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
+  const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
   // With a worktree open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
@@ -81,9 +91,14 @@ export function Sidebar(): ReactNode {
 
       <div className="flex items-center justify-between px-3 pt-2 pb-1">
         <span className="text-2xs font-medium text-ink-faint">Projetos</span>
-        <IconButton label="Adicionar projeto" onClick={addProject}>
-          <FolderPlus size={14} />
-        </IconButton>
+        <div className="flex items-center gap-0.5">
+          <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
+            <Eye size={14} className={clsx(runningOnly && 'text-run')} />
+          </IconButton>
+          <IconButton label="Adicionar projeto" onClick={addProject}>
+            <FolderPlus size={14} />
+          </IconButton>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
@@ -96,6 +111,7 @@ export function Sidebar(): ReactNode {
             </Button>
           </div>
         )}
+        {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
         {sortProjects(projects).map((p) => (
           <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} />
         ))}
@@ -142,6 +158,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
+  const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
 
@@ -166,6 +183,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     }
   }
 
+  if (hidden) return null
   return (
     <div className="mb-1.5">
       <div
@@ -331,6 +349,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
+  const hidden = useStore((s) => hiddenByFilter(s, [wt.path]))
   const [removing, setRemoving] = useState<number | null>(null)
 
   async function deleteChats(): Promise<void> {
@@ -359,6 +378,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
     else if (choice === 'removeWorktree') await startRemove()
   }
 
+  if (hidden && removing === null) return null
   return (
     <div
       className="group/strip relative"

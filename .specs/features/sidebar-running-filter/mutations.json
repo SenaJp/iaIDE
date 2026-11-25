@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/chats.ts",
+    "old": "const visible = ro ? mine(s.id) || s.id === ro.keep :",
+    "new": "const visible = ro ? (mine(s.id) && !pinned) || s.id === ro.keep :",
+    "proof": "npx vitest run tests/chat-cards.test.ts -t \"running only keeps in flight chats\"",
+    "label": "C3 the filter drops a pinned chat that is in flight (RF-03 'estejam ou não fixados')"
+  },
+  {
+    "file": "src/renderer/src/features/sidebar/ChatList.tsx",
+    "old": "runningOnly: runningOnly ? { path, worktrees, keep } : undefined",
+    "new": "runningOnly: runningOnly ? { worktrees, keep } : undefined",
+    "proof": "npm run typecheck",
+    "label": "C4 (re-pointed) ChatList does not pass the worktree path - the path is now required inside `runningOnly`, so the type check holds it"
+  },
+  {
+    "file": "src/shared/preferences.ts",
+    "old": "sidebarRunningOnly: !prefs.sidebarRunningOnly",
+    "new": "sidebarRunningOnly: true",
+    "proof": "npx vitest run tests/chat-cards.test.ts -t \"running filter preference\"",
+    "label": "C7 (re-pointed) clicking the eye always stores true - the toggle moved from Sidebar.tsx into toggleRunningOnly"
+  }
+]
