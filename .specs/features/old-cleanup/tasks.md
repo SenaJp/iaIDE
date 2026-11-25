@@ -130,7 +130,7 @@ T6 → T7 → T8 → T9
 
 ### T5: IPC wiring
 
-**What**: `cleanup:preview(days, pending)` and `cleanup:run(days, pending)` handlers; deps wired to `worktrees`, `queries`, `ptys`, `trashSessions`; `worktrees:changed` sent for removed paths.
+**What**: `cleanup:preview(days, pending, tabs)` and `cleanup:run(days, pending, tabs)` handlers; deps wired to `worktrees`, `queries`, `ptys`, `trashSessions`; `worktrees:changed` sent for removed paths.
 **Where**: `src/main/index.ts`
 **Depends on**: T4
 **Reuses**: `trashSessions`, `send`
@@ -248,6 +248,10 @@ Proof: `npx vitest run tests/cleanup.test.ts -t "spares pinned chats"`
 
 **C10** - Chats with an open tab are spared (CLEAN-02, AC 3)
 Proof: `npx vitest run tests/cleanup.test.ts -t "spares chats with an open tab"`
+
+**C36** - A chat whose tab the window still shows is spared even after its Claude process exited: the renderer sends every tab's session id with the preview and the run, and main joins them with its live terminals (CLEAN-02, AC 3)
+Proof: `npx vitest run tests/cleanup.test.ts -t "open tab sessions sent to the cleanup"`
+Proof: `npx vitest run tests/cleanup-service.test.ts -t "spares chats whose tab outlived its claude process"`
 
 **C11** - Waiting and unread chats are spared (CLEAN-02, AC 4)
 Proof: `npx vitest run tests/cleanup.test.ts -t "spares waiting and unread chats"`

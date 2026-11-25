@@ -6,6 +6,7 @@ import {
   type CleanupSkip,
   chatTarget,
   cleanBlocked,
+  openTabSessions,
   parseCleanupDays,
   pendingSessions
 } from '@shared/cleanup'
@@ -21,6 +22,9 @@ const pending = (): Record<string, 'waiting' | 'unread'> => {
   const s = useStore.getState()
   return pendingSessions(s.live, s.seen)
 }
+
+/** Every chat tab on screen, its Claude process running or not. */
+const tabs = (): string[] => openTabSessions(useStore.getState().terminals)
 
 /** "Limpar conversas e worktrees antigas": the days field with a live preview, then what was cleaned and what stayed. */
 export function CleanupDialog({ onClose }: { onClose: () => void }): ReactNode {
@@ -43,7 +47,7 @@ export function CleanupDialog({ onClose }: { onClose: () => void }): ReactNode {
     const timer = setTimeout(() => {
       const prefs = useStore.getState().prefs
       if (prefs.cleanupDays !== days) void savePrefs({ ...prefs, cleanupDays: days })
-      call('cleanup:preview', days, pending())
+      call('cleanup:preview', days, pending(), tabs())
         .then((p) => {
           if (stale) return
           setPreview(p)
@@ -63,7 +67,7 @@ export function CleanupDialog({ onClose }: { onClose: () => void }): ReactNode {
     setBusy(true)
     setError(null)
     try {
-      const r = await call('cleanup:run', days, pending())
+      const r = await call('cleanup:run', days, pending(), tabs())
       setResult(r)
       notifySkipped(r)
     } catch (e) {

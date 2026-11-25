@@ -33,7 +33,7 @@ export interface CleanupDeps {
   /** Throws when the worktree cannot be removed. */
   removeWithBranch: (projectId: string, wtPath: string, branch: string) => Promise<{ branchDeleted: boolean }>
   sessionsUnder: (roots: string[]) => CleanupSession[]
-  /** Sessions with a tab open. */
+  /** Sessions bound to a live terminal; the renderer's `tabs` add the ones whose process exited. */
   openSessions: () => Set<string>
   /** An iaIDE terminal is open inside the worktree. */
   busy: (wtPath: string) => boolean
@@ -48,16 +48,17 @@ type Chat = CleanupSession & ChatFacts & { worktreePath: string }
 export class CleanupService {
   constructor(private d: CleanupDeps) {}
 
-  async preview(days: number, pending: Record<string, Pending>): Promise<CleanupPreview> {
-    return (await this.plan(days, pending)).preview
+  /** `tabs` = session ids of every chat tab the window still shows, exited or not; those chats stay. */
+  async preview(days: number, pending: Record<string, Pending>, tabs: string[] = []): Promise<CleanupPreview> {
+    return (await this.plan(days, pending, tabs)).preview
   }
 
   /**
    * Recomputes the preview, removes its worktrees (a failure keeps the worktree as "Alterações sem commit" and goes
    * on), then trashes the old chats outside every worktree that stayed. A failed trash goes on with the rest.
    */
-  async run(days: number, pending: Record<string, Pending>): Promise<CleanupResult> {
-    const plan = await this.plan(days, pending)
+  async run(days: number, pending: Record<string, Pending>, tabs: string[] = []): Promise<CleanupResult> {
+    const plan = await this.plan(days, pending, tabs)
     const removed: CleanupResult['removed'] = []
     const skipped = [...plan.preview.skipped]
     for (const w of plan.preview.remove) {
@@ -77,7 +78,7 @@ export class CleanupService {
     return { trashedChats: results.filter((r) => r.status === 'fulfilled').length, removed, skipped }
   }
 
-  private async plan(rawDays: number, pending: Record<string, Pending>) {
+  private async plan(rawDays: number, pending: Record<string, Pending>, tabs: string[]) {
     const days = clampCleanupDays(rawDays)
     const now = this.d.now()
     const trees: { project: { id: string; name: string; repoPath: string }; wt: Awaited<ReturnType<CleanupDeps['worktrees']>>[number] }[] = []
@@ -89,7 +90,7 @@ export class CleanupService {
     const roots = trees.map((t) => t.wt.path)
     // Every root git could delete with a folder: listed worktrees and each project's repo, even when its list failed.
     const known = [...roots, ...projects.map((p) => p.repoPath)]
-    const open = this.d.openSessions()
+    const open = new Set([...this.d.openSessions(), ...tabs])
     const chats: Chat[] = this.d.sessionsUnder(roots).map((s) => ({
       ...s,
       open: open.has(s.sessionId),

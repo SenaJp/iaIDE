@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CleanupService, type CleanupSession } from '../src/main/services/cleanup'
 import type { Pending } from '../src/shared/attention'
+import { openTabSessions } from '../src/shared/cleanup'
 
 const DAY = 86_400_000
 const NOW = 1_800_000_000_000
@@ -149,6 +150,21 @@ describe('CleanupService', () => {
     w.open.add('main-old')
     const p = await w.svc.preview(7, { 'a1-old': 'waiting', 'b-old': 'unread', 'b1-old': null })
     expect(p.chats.map((c) => c.sessionId)).toEqual(['b1-old'])
+  })
+
+  it('spares chats whose tab outlived its claude process', async () => {
+    const w = world()
+    // main-old's tab is still on screen, but its process exited: main lists no terminal for it.
+    const tabs = openTabSessions([
+      { sessionId: 'main-old' },
+      { sessionId: null }
+    ])
+    w.open.add('b-old')
+    const p = await w.svc.preview(7, none, tabs)
+    expect(p.chats.map((c) => c.sessionId)).toEqual(['a1-old', 'b1-old'])
+    await w.svc.run(7, none, tabs)
+    expect([...w.trashed].sort()).toEqual(['a1-old', 'b1-old'])
+    expect(w.sessions()).toEqual(expect.arrayContaining(['main-old', 'b-old']))
   })
 
   it('preview keeps busy, locked, detached and unmerged worktrees with their reason', async () => {

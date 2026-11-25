@@ -84,7 +84,7 @@ Implicit-requirement sweep:
 
 1. The system SHALL selecionar conversas de todos os projetos cadastrados com última atividade anterior a agora − X dias.
 2. The system SHALL poupar conversas fixadas.
-3. The system SHALL poupar conversas com aba aberta.
+3. The system SHALL poupar conversas com aba aberta na janela, mesmo com o processo do Claude encerrado.
 4. The system SHALL poupar conversas aguardando você e com nova resposta não lida.
 5. The system SHALL poupar conversas dentro de uma worktree que a limpeza pula.
 6. WHEN a limpeza roda THEN o sistema SHALL mover os transcripts das conversas selecionadas para a Lixeira e tirá-las da barra lateral.

@@ -11,6 +11,7 @@ import {
   containsOtherWorktree,
   isOld,
   isUnsavedWork,
+  openTabSessions,
   openTargetOf,
   parseCleanupDays,
   pendingSessions,
@@ -286,6 +287,13 @@ describe('cleanup dialog', () => {
     // b finished after it was last seen (unread); c was seen after it finished.
     expect(pendingSessions(live, { c: 200 })).toEqual({ a: 'waiting', b: 'unread' })
     expect(pendingSessions({}, {})).toEqual({})
+  })
+
+  it('open tab sessions sent to the cleanup', () => {
+    const tab = (ptyId: string, sessionId: string | null) => ({ ptyId, cwd: '/repo', mode: 'claude', sessionId, title: ptyId })
+    // An exited tab keeps its session id; a shell tab has none; two tabs of one chat count once.
+    expect(openTabSessions([tab('p1', 's1'), tab('p2', null), tab('p3', 's2'), tab('p4', 's1')])).toEqual(['s1', 's2'])
+    expect(openTabSessions([])).toEqual([])
   })
 })
 

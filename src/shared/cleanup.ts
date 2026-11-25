@@ -184,7 +184,14 @@ export function pendingSessions(live: Record<string, LiveStatus>, seen: Record<s
   return out
 }
 
-/** One center item and toast per worktree kept with unsaved work; "Abrir chat" goes to its latest chat, or to it. */
+/**
+ * Chats with a tab in the window, sent with the preview and the run. A tab stays after its Claude process exits, so
+ * main's live terminals alone would miss it.
+ */
+export function openTabSessions(terminals: { sessionId: string | null }[]): string[] {
+  return [...new Set(terminals.flatMap((t) => (t.sessionId ? [t.sessionId] : [])))]
+}
+
 /** Ids of the cleanup's notices; they tell about kept work, nobody is waiting. */
 export const CLEANUP_NOTICE_PREFIX = 'cleanup-'
 
@@ -193,6 +200,7 @@ export function noticeChip(item: Pick<AttentionItem, 'id'>): string | null {
   return item.id.startsWith(CLEANUP_NOTICE_PREFIX) ? null : 'Aguardando você'
 }
 
+/** One center item and toast per worktree kept with unsaved work; "Abrir chat" goes to its latest chat, or to it. */
 export function cleanupNotices(skipped: CleanupSkip[], at: number): AttentionItem[] {
   return skipped
     .filter((s) => isUnsavedWork(s.reason))

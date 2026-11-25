@@ -378,10 +378,13 @@ export interface IpcApi extends MarketIpcApi {
   'sessions:deleteAll': (worktreePath: string) => string[]
   'sessions:reveal': (sessionId: string) => void
 
-  /** What "Limpar conversas e worktrees antigas" would take over every project; `pending` = the renderer's waiting/unread chats, which stay. */
-  'cleanup:preview': (days: number, pending: Record<string, 'waiting' | 'unread'>) => CleanupPreview
+  /**
+   * What "Limpar conversas e worktrees antigas" would take over every project. `pending` = the renderer's waiting/unread
+   * chats and `tabs` = the session ids of its chat tabs, exited ones included; both stay.
+   */
+  'cleanup:preview': (days: number, pending: Record<string, 'waiting' | 'unread'>, tabs: string[]) => CleanupPreview
   /** Recomputes the preview and cleans it: removes worktrees with their branch, trashes chats. */
-  'cleanup:run': (days: number, pending: Record<string, 'waiting' | 'unread'>) => CleanupResult
+  'cleanup:run': (days: number, pending: Record<string, 'waiting' | 'unread'>, tabs: string[]) => CleanupResult
 
   'usage:query': (q: UsageQuery) => UsageRow[]
 

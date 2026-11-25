@@ -365,7 +365,7 @@ app.whenReady().then(async () => {
     removeWithBranch: (projectId, wtPath, branch) => worktrees.removeWithBranch(projectId, wtPath, branch),
     sessionsUnder: (roots) =>
       queries.listSessions(roots, 1_000_000).map((s) => ({ sessionId: s.id, cwd: s.cwd, title: s.title, lastAt: s.lastAt, pinned: s.pinnedAt !== null })),
-    // A chat tab is a terminal bound to its session.
+    // A live terminal bound to its session; the renderer sends the tabs whose process exited.
     openSessions: () => new Set(ptys.list().flatMap((t) => (t.sessionId ? [t.sessionId] : []))),
     busy: busyIn,
     // Same steps as `trashSessions`, awaited: drop from the index, end the terminal, trash the files.
@@ -471,10 +471,10 @@ app.whenReady().then(async () => {
       if (file && fs.existsSync(file)) shell.showItemInFolder(file)
     },
 
-    'cleanup:preview': (days, pending) => cleanup.preview(days, pending),
-    'cleanup:run': async (days, pending) => {
+    'cleanup:preview': (days, pending, tabs) => cleanup.preview(days, pending, tabs),
+    'cleanup:run': async (days, pending, tabs) => {
       // In the sweep's queue: both run `git worktree remove`.
-      const job = sweeping.then(() => cleanup.run(days, pending))
+      const job = sweeping.then(() => cleanup.run(days, pending, tabs))
       sweeping = job.then(
         () => undefined,
         () => undefined
