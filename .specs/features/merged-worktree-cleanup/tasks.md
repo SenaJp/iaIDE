@@ -81,8 +81,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/worktree-cleanup-service.test.ts` drives real temp repos with linked worktrees
-- [ ] Gate check passes: `npm test`
+- [x] `tests/worktree-cleanup-service.test.ts` drives real temp repos with linked worktrees
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

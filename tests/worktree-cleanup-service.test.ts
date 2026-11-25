@@ -1,0 +1,130 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { openDb, type Db } from '../src/main/db'
+import { ProjectService, WorktreeService } from '../src/main/services/git'
+import { IDLE_MS } from '../src/shared/worktreeCleanup'
+
+let tmp: string
+let repo: string
+let db: Db
+let wts: WorktreeService
+let projectId: string
+
+const sh = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', ['-C', cwd, '-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { encoding: 'utf8' })
+const hasBranch = (b: string): boolean => sh(repo, 'branch', '--list', b).trim() !== ''
+const later = (): number => Date.now() + 2 * IDLE_MS
+const idle = (): boolean => false
+
+/** A linked worktree on `branch` with `commits` own commits, optionally merged into main. */
+function linked(branch: string, commits: number, merge: boolean): string {
+  const dir = path.join(tmp, branch.replace(/\//g, '-'))
+  sh(repo, 'worktree', 'add', '-q', '-b', branch, dir, 'main')
+  for (let i = 0; i < commits; i++) sh(dir, 'commit', '-q', '--allow-empty', '-m', `${branch} ${i}`)
+  if (merge) sh(repo, 'merge', '-q', '--ff-only', branch)
+  return dir
+}
+
+beforeEach(async () => {
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'iaide-clean-')))
+  repo = path.join(tmp, 'demo')
+  fs.mkdirSync(repo)
+  sh(repo, 'init', '-q', '-b', 'main')
+  sh(repo, 'commit', '-q', '--allow-empty', '-m', 'init')
+  db = openDb(':memory:')
+  const projects = new ProjectService(db)
+  wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
+  projectId = (await projects.add(repo)).id
+})
+
+afterEach(() => {
+  db.close()
+  fs.rmSync(tmp, { recursive: true, force: true })
+})
+
+describe('sweepMerged', () => {
+  it('removes folder and branch', async () => {
+    const dir = linked('feat/done', 1, true)
+    const removed = await wts.sweepMerged(idle, later())
+    expect(removed).toEqual([{ projectId, path: dir, branch: 'feat/done', principal: 'main' }])
+    expect(fs.existsSync(dir)).toBe(false)
+    expect(hasBranch('feat/done')).toBe(false)
+    expect((await wts.list(projectId)).map((w) => w.path)).toEqual([repo])
+  })
+
+  it('keeps an unmerged branch', async () => {
+    const dir = linked('feat/open', 1, false)
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+    expect(hasBranch('feat/open')).toBe(true)
+  })
+
+  it('keeps a branch with no own commit', async () => {
+    // Fresh branch on main's commit: an ancestor of main, but nothing was ever committed on it.
+    const dir = linked('feat/fresh', 0, false)
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+  })
+
+  it('keeps dirty, busy and recently active worktrees', async () => {
+    const dirty = linked('feat/dirty', 1, true)
+    fs.writeFileSync(path.join(dirty, 'new.txt'), 'x')
+    const busy = linked('feat/busy', 1, true)
+    const recent = linked('feat/recent', 1, true)
+    const removed = await wts.sweepMerged((p) => p === busy, later())
+    expect(removed).toEqual([{ projectId, path: recent, branch: 'feat/recent', principal: 'main' }])
+    expect(await wts.sweepMerged(idle, Date.now())).toEqual([])
+    expect(fs.existsSync(dirty) && fs.existsSync(busy)).toBe(true)
+  })
+
+  it('keeps a branch git refuses to delete', async () => {
+    const dir = linked('feat/kept', 1, true)
+    const next = linked('feat/next', 1, true)
+    // The main checkout moves to a branch without those commits, so `branch -d` (checked against HEAD) refuses.
+    sh(repo, 'checkout', '-q', '-b', 'old', 'main~2')
+    const removed = await wts.sweepMerged(idle, later())
+    expect(removed.map((r) => r.branch)).toEqual(['feat/kept', 'feat/next'])
+    expect(fs.existsSync(dir) || fs.existsSync(next)).toBe(false)
+    expect(hasBranch('feat/kept') && hasBranch('feat/next')).toBe(true)
+  })
+
+  it('failed remove keeps the branch', async () => {
+    const parent = path.join(tmp, 'locked-parent')
+    fs.mkdirSync(parent)
+    const dir = path.join(parent, 'wt')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'feat/stuck', dir, 'main')
+    sh(dir, 'commit', '-q', '--allow-empty', '-m', 'stuck')
+    sh(repo, 'merge', '-q', '--ff-only', 'feat/stuck')
+    const ok = linked('feat/ok', 1, true)
+    fs.chmodSync(parent, 0o555)
+    try {
+      const removed = await wts.sweepMerged(idle, later())
+      expect(removed.map((r) => r.path)).toEqual([ok])
+      expect(fs.existsSync(dir)).toBe(true)
+      expect(hasBranch('feat/stuck')).toBe(true)
+    } finally {
+      fs.chmodSync(parent, 0o755)
+    }
+  })
+
+  it('prunes a missing folder', async () => {
+    const dir = linked('feat/gone', 1, true)
+    fs.rmSync(dir, { recursive: true, force: true })
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(sh(repo, 'worktree', 'list', '--porcelain')).not.toContain(dir)
+    expect(hasBranch('feat/gone')).toBe(true)
+  })
+
+  it('removes nothing in a repo without a principal branch', async () => {
+    sh(repo, 'branch', '-m', 'main', 'trunk')
+    const dir = path.join(tmp, 'x')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'feat/x', dir, 'trunk')
+    sh(dir, 'commit', '-q', '--allow-empty', '-m', 'x')
+    sh(repo, 'merge', '-q', '--ff-only', 'feat/x')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+  })
+})

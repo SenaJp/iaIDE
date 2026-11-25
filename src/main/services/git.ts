@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
 import { slugify } from '@shared/slug'
+import { type CleanupFacts, cleanupVerdict, defaultBranchFrom } from '@shared/worktreeCleanup'
 import type { Db } from '../db'
 
 export { slugify }
@@ -19,6 +20,26 @@ export async function git(cwd: string, args: string[]): Promise<string> {
     const err = e as { stderr?: string; message: string }
     throw new Error((err.stderr || err.message).trim())
   }
+}
+
+export interface MergedRemoval {
+  projectId: string
+  path: string
+  branch: string
+  principal: string
+}
+
+/** Latest of the tip commit time and the worktree's HEAD reflog mtime; `git status` (run all the time) touches neither. */
+async function lastActivity(wtPath: string): Promise<number> {
+  const commit = Number((await git(wtPath, ['log', '-1', '--format=%ct']).catch(() => '0')).trim()) * 1000
+  const log = (await git(wtPath, ['rev-parse', '--git-path', 'logs/HEAD']).catch(() => '')).trim()
+  let touched = 0
+  try {
+    if (log) touched = fs.statSync(path.resolve(wtPath, log)).mtimeMs
+  } catch {
+    /* no reflog yet */
+  }
+  return Math.max(commit || 0, touched)
 }
 
 export interface PorcelainWorktree {
@@ -220,6 +241,60 @@ export class WorktreeService {
         removed.set(p.id, [...(removed.get(p.id) ?? []), w.path])
       }
       if (removed.has(p.id)) await this.list(p.id).catch(() => undefined)
+    }
+    return removed
+  }
+
+  /**
+   * Remove worktrees whose branch already landed in the repo's principal branch (see `cleanupVerdict`), then
+   * delete that branch with `branch -d`. Never forced: git refuses anything with work that would be lost.
+   * Folders already gone from disk are only pruned from git's records; their branches stay.
+   */
+  async sweepMerged(busy: (wtPath: string) => boolean, now: number): Promise<MergedRemoval[]> {
+    const removed: MergedRemoval[] = []
+    for (const p of this.projects.list()) {
+      const repo = p.repoPath
+      const ok = (args: string[]): Promise<boolean> =>
+        git(repo, args)
+          .then(() => true)
+          .catch(() => false)
+      const items = await git(repo, ['worktree', 'list', '--porcelain'])
+        .then(parseWorktreePorcelain)
+        .catch(() => [] as PorcelainWorktree[])
+      if (items.some((w) => w.prunable)) await ok(['worktree', 'prune'])
+      const originHead = await git(repo, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+        .then((s) => s.trim() || null)
+        .catch(() => null)
+      const principal = defaultBranchFrom(
+        originHead,
+        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/main']),
+        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/master'])
+      )
+      let changed = false
+      for (const [i, w] of items.entries()) {
+        if (w.bare || w.prunable) continue
+        const quick = { isMain: i === 0, locked: w.locked, branch: w.branch, principal, busy: busy(w.path) }
+        // Structural reasons first, so no git call runs for worktrees that stay anyway.
+        if (cleanupVerdict({ ...quick, ownCommits: true, merged: true, dirty: false, lastActivityMs: 0 }, now) !== 'remove') continue
+        const branch = w.branch!
+        const facts: CleanupFacts = {
+          ...quick,
+          dirty: await this.status(w.path).then(
+            (s) => s.dirty > 0,
+            () => true
+          ),
+          ownCommits: (await git(repo, ['reflog', 'show', '--format=%H', `refs/heads/${branch}`]).catch(() => '')).trim().split('\n').length > 1,
+          merged: await ok(['merge-base', '--is-ancestor', `refs/heads/${branch}`, `refs/heads/${principal}`]),
+          lastActivityMs: await lastActivity(w.path)
+        }
+        if (cleanupVerdict(facts, now) !== 'remove') continue
+        if (!(await ok(['worktree', 'remove', w.path]))) continue
+        changed = true
+        this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(w.path)
+        await ok(['branch', '-d', branch])
+        removed.push({ projectId: p.id, path: w.path, branch, principal: principal! })
+      }
+      if (changed) await this.list(p.id).catch(() => undefined)
     }
     return removed
   }
