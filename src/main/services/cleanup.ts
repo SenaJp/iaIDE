@@ -120,14 +120,16 @@ export class CleanupService {
       if (wt.isMain) continue
       const git = await this.d.lastGitActivity(wt.path).catch(() => ({ commitAt: null, reflogAt: null }))
       if (!isOld(worktreeActivity({ ...git, lastChatAt: newest.get(wt.path)?.lastAt ?? null }), now, days)) continue
+      // An unreadable status or merge check (null) counts as uncommitted work: the worktree stays.
+      const dirty = await this.d.dirty(wt.path).catch(() => null)
+      const merged = wt.branch ? await this.d.isMerged(project.id, wt.branch).catch(() => null) : false
       const verdict = worktreeVerdict({
         isMain: false,
         branch: wt.branch,
         locked: wt.locked,
         busy: this.d.busy(wt.path),
-        // An unreadable status or merge check counts as work to keep.
-        dirty: await this.d.dirty(wt.path).catch(() => true),
-        merged: wt.branch ? await this.d.isMerged(project.id, wt.branch).catch(() => false) : false,
+        dirty: dirty !== false || merged === null,
+        merged: merged === true,
         isMainBranch: wt.branch !== null && wt.branch === (await mainOf(project.id)),
         nested: containsOtherWorktree(wt.path, known)
       })

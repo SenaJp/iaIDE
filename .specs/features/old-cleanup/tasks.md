@@ -331,6 +331,9 @@ Proof: `npx vitest run tests/cleanup-service.test.ts -t "a failed trash goes on"
 **C32** - A worktree whose folder is gone is removed through git (edge cases)
 Proof: `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose folder is gone"`
 
+**C37** - A worktree whose git status or merge check cannot be read is kept with "Alterações sem commit", and `removeWithBranch` is never called for it (edge cases)
+Proof: `npx vitest run tests/cleanup-service.test.ts -t "fail-safe"`
+
 ---
 
 ## Handoff

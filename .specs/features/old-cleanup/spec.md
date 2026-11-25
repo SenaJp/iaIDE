@@ -150,6 +150,7 @@ Implicit-requirement sweep:
 - IF um projeto não tem branch principal reconhecida THEN o sistema SHALL manter as worktrees dele com o motivo "Commits fora da main".
 - IF mover um transcript para a Lixeira falha THEN o sistema SHALL seguir com os demais.
 - IF a pasta de uma worktree já não existe THEN o sistema SHALL tratá-la como sem alterações e removê-la pelo git.
+- IF o git não consegue ler o estado ou a regra de merge de uma worktree THEN o sistema SHALL mantê-la com o motivo "Alterações sem commit".
 
 ---
 

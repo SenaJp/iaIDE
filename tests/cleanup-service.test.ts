@@ -62,6 +62,9 @@ function world() {
   const busy = new Set<string>()
   const open = new Set<string>()
   const failRemove = new Set<string>()
+  const failDirty = new Set<string>()
+  const failMerged = new Set<string>()
+  const removeCalls: string[] = []
   const failTrash = new Set<string>()
   const trashed: string[] = []
   const branchesDeleted: string[] = []
@@ -73,11 +76,18 @@ function world() {
       if (!trees[id]) throw new Error('fatal: not a git repository')
       return trees[id].map(({ path, title, branch, isMain, locked }) => ({ path, title, branch, isMain, locked }))
     },
-    dirty: async (p) => find(p)!.dirty,
+    dirty: async (p) => {
+      if (failDirty.has(p)) throw new Error('fatal: unable to read index')
+      return find(p)!.dirty
+    },
     mainBranch: async () => 'main',
-    isMerged: async (_id, branch) => Object.values(trees).flat().find((w) => w.branch === branch)!.merged,
+    isMerged: async (_id, branch) => {
+      if (failMerged.has(branch)) throw new Error('fatal: bad object')
+      return Object.values(trees).flat().find((w) => w.branch === branch)!.merged
+    },
     lastGitActivity: async (p) => ({ commitAt: find(p)!.commitAt, reflogAt: find(p)!.reflogAt }),
     removeWithBranch: async (id, p, branch) => {
+      removeCalls.push(p)
       if (failRemove.has(p)) throw new Error('fatal: cannot remove')
       trees[id] = trees[id].filter((w) => w.path !== p)
       branchesDeleted.push(branch)
@@ -100,6 +110,9 @@ function world() {
     busy,
     open,
     failRemove,
+    failDirty,
+    failMerged,
+    removeCalls,
     failTrash,
     trashed,
     branchesDeleted,
@@ -246,6 +259,38 @@ describe('CleanupService', () => {
     // The chat of the worktree that stayed stays with it.
     expect([...w.trashed].sort()).toEqual(['b-old', 'b1-old', 'main-old'])
     expect(w.trees.p1.map((t) => t.path)).toContain('/wt/a1')
+  })
+
+  it('fail-safe: an unreadable git status keeps the worktree', async () => {
+    const w = world()
+    w.failDirty.add('/wt/a1').add('/wt/b1')
+    const p = await w.svc.preview(7, none)
+    expect(p.remove).toEqual([])
+    const r = await w.svc.run(7, none)
+    expect(r.removed).toEqual([])
+    expect(r.skipped.map((s) => [s.path, s.reason])).toEqual([
+      ['/wt/a1', 'Alterações sem commit'],
+      ['/wt/a3', 'Alterações sem commit'],
+      ['/wt/b1', 'Alterações sem commit']
+    ])
+    expect(w.removeCalls).toEqual([])
+    expect(w.trashed).not.toContain('a1-old')
+  })
+
+  it('fail-safe: an unreadable merge check keeps the worktree', async () => {
+    const w = world()
+    w.failMerged.add('a1').add('b1')
+    const p = await w.svc.preview(7, none)
+    expect(p.remove).toEqual([])
+    const r = await w.svc.run(7, none)
+    expect(r.removed).toEqual([])
+    expect(r.skipped.map((s) => [s.path, s.reason])).toEqual([
+      ['/wt/a1', 'Alterações sem commit'],
+      ['/wt/a3', 'Alterações sem commit'],
+      ['/wt/b1', 'Alterações sem commit']
+    ])
+    expect(w.removeCalls).toEqual([])
+    expect(w.trashed).not.toContain('a1-old')
   })
 
   it('a failed trash goes on', async () => {
