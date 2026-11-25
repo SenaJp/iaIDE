@@ -57,7 +57,7 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
   }
   const s = status.data
   return (
-    <header className="drag flex h-[42px] shrink-0 items-center gap-3 border-b border-line px-4">
+    <header className="header-inset drag flex h-[42px] shrink-0 items-center gap-3 border-b border-line px-4">
       <div className="no-drag flex min-w-0 flex-1 items-baseline gap-3">
         <h1 className="max-w-[45%] shrink-0 truncate font-cond text-[15px] font-semibold">{wt.title}</h1>
         <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-ink-muted">

@@ -1,13 +1,15 @@
 import { type ReactNode, useEffect } from 'react'
+import { PanelLeftOpen } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
+import { isToggleSidebarKey } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
-import { Empty } from './components/ui'
+import { Empty, IconButton } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Toasts } from './features/notifications/Toasts'
 import { openAttentionChat, useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
-import { PreferencesView } from './features/settings/PreferencesView'
+import { PreferencesView, toggleSidebar } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects } from './features/sidebar/Sidebar'
 import { closeTerminals } from './features/terminal/actions'
@@ -21,6 +23,7 @@ import { findWorktree, useStore } from './store'
 export function App(): ReactNode {
   const view = useStore((s) => s.view)
   const worktrees = useStore((s) => s.worktrees)
+  const showSidebar = useStore((s) => s.prefs.showSidebar)
   useAttention()
 
   useEffect(() => {
@@ -56,12 +59,20 @@ export function App(): ReactNode {
     })
     const onFocus = (): void => void reloadProjects()
     window.addEventListener('focus', onFocus)
+    // Capture phase: the terminal must not swallow ⌘B before it reaches the window.
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isToggleSidebarKey(e, window.iaide.platform)) return
+      e.preventDefault()
+      void toggleSidebar()
+    }
+    window.addEventListener('keydown', onKey, true)
     return () => {
       offStream()
       offLive()
       offSession()
       offWorktrees()
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('keydown', onKey, true)
     }
   }, [])
 
@@ -78,14 +89,24 @@ export function App(): ReactNode {
   return (
     <>
       <div className="bg-layer" aria-hidden />
-      <Group orientation="horizontal" className="relative z-[1] h-full">
-        <Panel defaultSize={264} minSize={210} maxSize={420}>
-          <Sidebar />
-        </Panel>
-        <Separator className="w-px bg-line hover:bg-focus" />
-        <Panel minSize={600}>
+      <Group orientation="horizontal" className="relative z-[1] h-full" data-sidebar={showSidebar ? 'shown' : 'hidden'}>
+        {showSidebar && (
+          <>
+            <Panel id="sidebar" defaultSize={264} minSize={210} maxSize={420}>
+              <Sidebar />
+            </Panel>
+            <Separator className="w-px bg-line hover:bg-focus" />
+          </>
+        )}
+        <Panel id="main" minSize={600}>
           <main className="relative h-full min-w-0 bg-ground">
             {main}
+            {!showSidebar && (
+              // Just right of the macOS traffic lights; headers leave room for it (`.header-inset`).
+              <IconButton label="Mostrar barra lateral" className="no-drag absolute top-[9px] left-[78px] z-10" onClick={() => void toggleSidebar()}>
+                <PanelLeftOpen size={14} />
+              </IconButton>
+            )}
             <Toasts />
           </main>
         </Panel>

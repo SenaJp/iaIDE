@@ -188,7 +188,7 @@ export function ConfigView(): ReactNode {
 
 export function PageHeader({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }): ReactNode {
   return (
-    <header className="drag flex min-h-[42px] items-end justify-between gap-4 border-b border-line px-5 pt-3 pb-3">
+    <header className="header-inset drag flex min-h-[42px] items-end justify-between gap-4 border-b border-line px-5 pt-3 pb-3">
       <div className="no-drag min-w-0">
         <h1 className="text-[15px] font-semibold">{title}</h1>
         {sub && <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>}

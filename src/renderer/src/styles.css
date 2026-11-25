@@ -68,6 +68,10 @@ body {
 .no-drag {
   -webkit-app-region: no-drag;
 }
+/* Sidebar hidden: headers start after the traffic lights and the "Mostrar barra lateral" button. */
+[data-sidebar='hidden'] .header-inset {
+  padding-left: 112px;
+}
 
 :focus-visible {
   outline: 2px solid var(--color-focus);

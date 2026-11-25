@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, FolderPlus, GitBranchPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, CircleDollarSign, PanelLeftClose, FolderPlus, GitBranchPlus, LayoutDashboard, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
@@ -13,6 +13,7 @@ import { ChatList } from './ChatList'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
+import { toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
@@ -64,6 +65,9 @@ export function Sidebar(): ReactNode {
       <div className="drag flex h-[42px] shrink-0 items-center justify-end gap-1.5 pr-2 pl-20">
         <span className="font-cond text-[13px] font-semibold tracking-wide text-ink-muted">IAide</span>
         <NotificationCenter />
+        <IconButton label="Esconder barra lateral" className="no-drag" onClick={() => void toggleSidebar()}>
+          <PanelLeftClose size={14} />
+        </IconButton>
       </div>
 
       <nav className="px-2 pb-2">
