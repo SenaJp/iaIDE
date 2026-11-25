@@ -1,0 +1,15 @@
+# Links and Input verification
+
+**Verdict**: FAIL
+**Mutations**: 3 - probed C5, C9, C6 (2 killed, 1 not; run by `check_proofs.py --mutations` at 2f21f62)
+**Proofs**: `proofs.md` at 214cc01
+**Verifier**: independent sub-agent (author != verifier)
+
+## Findings
+
+| Finding | Evidence | Fix | Closed |
+| --- | --- | --- | --- |
+| Option+C can send "ç" and xterm's `ESC c` both, and no proof fails. The INP-01 wiring in `registry.ts` has no proof: C6 and C7 test only `optionChar`. No walk types "ação" with Option+C, and none runs the AC 6 Independent Test (`echo ação` / `locale` in a shell opened from Finder), although the Test Coverage Matrix promises "build gate + walk" for `registry.ts`. | mutation `registry.ts:61` `return false -> return true` after `pty:write` was not killed by `-t "option c"` | add a walk check: type "ação" with Option+C and "Ç" with Option+Shift+C in a Claude tab and in a shell, run `locale` there, confirm Option+P, Option+T and Option+← still act as Meta, and record it under `**Walked:**`. Or move the key decision (write and stop vs pass to xterm) into a pure function with a unit test. | 08a8bc3 - `handleOptionKey` in `optionKey.ts` decides write-and-stop; C6 asserts `false` and the typed chars (mutation moved there, killed); C11 walk added |
+| A URL that is empty after its scheme counts as external. LNK-01 edge case 2 ("URL vazia não abre nada") and T1 ("scheme-only rejected") are broken for `https:// `, `https:///` and `mailto: `: the regex `.` accepts a space or a lone `/`, so `shell.openExternal` gets an invalid URL | throwaway test at HEAD: `isExternalUrl('https:// ')`, `isExternalUrl('https:///')` and `isExternalUrl('mailto: ')` all return `true`. `"empty url"` covers only `''`, `https://` and `mailto:`. | parse with `new URL` and require a non-empty `host` for http(s) and a non-blank address for mailto. Add these three values to `"empty url"`. | 08a8bc3 - `isExternalUrl` parses with `URL`, needs a host for http(s) and an address for mailto; C2 has the three values |
+| C5 and AC 5 contradict their own test and code for mailto. AC 5 opens the URL "no navegador quando for http(s)" and C5 says "other schemes are blocked", but `navigationAction` returns `'open'` for mailto and the C5 test asserts `navigationAction('mailto:a@b.c', prod) === 'open'`. The behavior matches the Assumptions row (http, https, mailto open), so the C5 wording is what is wrong. | `tests/links-and-input.test.ts:36`; `src/shared/links.ts:11` | append a criterion or decision that makes mailto open on window navigation and reword C5. Or block mailto in `navigationAction`. Either way, make the spec and the test agree. | 08a8bc3 - LNK-05 appended for mailto navigation with check C10; C5 reworded; mailto assertion moved to `"mailto navigation"` |
+| C4 proves AC 3 only for the session detail. AC 3 also covers the decisions panel Markdown (`DecisionsPanel.tsx`), and no check or walk clicks a link there | C4 proof text: "session detail with a link in Claude's answer" | extend the C4 walk to click a link in a decision body, with the window staying on the panel | 08a8bc3 - C4 walk now clicks a link in a decision body too |

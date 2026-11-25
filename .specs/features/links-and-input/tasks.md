@@ -238,5 +238,5 @@ Proof: walk - dev window from the worktree, Claude tab and shell tab
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** Verifier at 214cc01 (diff cfb6e6b..214cc01) - pending; no screens sub-agent (no capture binds)
+**Dispatched:** Verifier at 214cc01 (diff cfb6e6b..214cc01) - returned FAIL, 4 findings closed in 08a8bc3; no screens sub-agent (no capture binds)
 **Walked:** none
