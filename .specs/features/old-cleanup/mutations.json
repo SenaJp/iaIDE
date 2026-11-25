@@ -3,15 +3,15 @@
     "file": "src/main/services/git.ts",
     "old": "['merge-base', '--is-ancestor', `refs/heads/${branch}`, target]",
     "new": "['merge-base', '--is-ancestor', target, `refs/heads/${branch}`]",
-    "proof": "npx vitest run tests/worktrees.test.ts -t \"no main branch means nothing is merged\"",
-    "label": "C30 isMerged asks whether main is in the branch (unmerged work counts as merged)"
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"tells merged from unmerged branches\"",
+    "label": "C30 isMerged asks whether main is in the branch (unmerged work counts as merged) (proof repointed to C18 real-git test)"
   },
   {
     "file": "src/main/services/cleanup.ts",
-    "old": "dirty: await this.d.dirty(wt.path).catch(() => true)",
-    "new": "dirty: await this.d.dirty(wt.path).catch(() => false)",
-    "proof": "npx vitest run tests/cleanup-service.test.ts",
-    "label": "C17 an unreadable git status counts as clean"
+    "old": "const dirty = await this.d.dirty(wt.path).catch(() => null)",
+    "new": "const dirty = await this.d.dirty(wt.path).catch(() => false)",
+    "proof": "npx vitest run tests/cleanup-service.test.ts -t \"fail-safe\"",
+    "label": "C17/C37 an unreadable git status counts as clean (code moved to the null fail-safe)"
   },
   {
     "file": "src/main/services/cleanup.ts",
