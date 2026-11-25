@@ -6,6 +6,16 @@ export const IDLE_MS = 60 * 60 * 1000
 /** Worktrees created outside iaIDE change without it knowing, so the sweep also runs on a timer. */
 export const SWEEP_EVERY_MS = 15 * 60 * 1000
 
+/** Shortest timer `IAIDE_SWEEP_MS` may ask for: each tick sweeps every project. */
+export const SWEEP_MIN_MS = 1000
+
+/** `IAIDE_SWEEP_MS` (walks shorten the wait): missing, not a number or not positive gives 15 min; below 1 s gives 1 s. */
+export function sweepEveryMs(raw: string | undefined): number {
+  const ms = Number(raw?.trim() || NaN)
+  if (!Number.isFinite(ms) || ms <= 0) return SWEEP_EVERY_MS
+  return Math.max(ms, SWEEP_MIN_MS)
+}
+
 export interface CleanupFacts {
   isMain: boolean
   locked: boolean

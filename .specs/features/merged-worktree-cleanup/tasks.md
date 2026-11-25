@@ -222,6 +222,9 @@ Proof: `npx vitest run tests/worktree-cleanup-held.test.ts -t "items made before
 **C26** - The click on a cleanup item, read or unread, only marks it read; an attention item opens its chat (MWC-02, AC 3)
 Proof: `npx vitest run tests/attention.test.ts -t "inboxClick reads a cleanup item and opens the chat of an attention item"`
 
+**C27** - `IAIDE_SWEEP_MS` missing or invalid gives 15 min; positive below 1000 gives 1000 ms (MWC-04, AC 6, AC 7)
+Proof: `npx vitest run tests/worktree-cleanup.test.ts -t "IAIDE_SWEEP_MS parsing"`
+
 ---
 
 ## Handoff

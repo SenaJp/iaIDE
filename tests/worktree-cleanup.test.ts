@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IDLE_MS, SWEEP_EVERY_MS, cleanupMessage, cleanupVerdict, defaultBranchFrom, type CleanupFacts } from '../src/shared/worktreeCleanup'
+import { IDLE_MS, SWEEP_EVERY_MS, cleanupMessage, cleanupVerdict, defaultBranchFrom, sweepEveryMs, type CleanupFacts } from '../src/shared/worktreeCleanup'
 
 const NOW = 10 * IDLE_MS
 const facts = (over: Partial<CleanupFacts> = {}): CleanupFacts => ({
@@ -73,5 +73,15 @@ describe('cleanup text and cadence', () => {
 
   it('sweeps every 15 minutes', () => {
     expect(SWEEP_EVERY_MS).toBe(15 * 60 * 1000)
+  })
+
+  it('IAIDE_SWEEP_MS parsing', () => {
+    // Missing or invalid: the 15 min default.
+    for (const raw of [undefined, '', '  ', 'abc', '0', '-5', '-6000', 'Infinity', 'NaN']) expect(sweepEveryMs(raw)).toBe(15 * 60 * 1000)
+    // Positive but below the floor: 1000 ms, never a 1 ms timer.
+    expect(sweepEveryMs('1')).toBe(1000)
+    expect(sweepEveryMs('999')).toBe(1000)
+    expect(sweepEveryMs('1000')).toBe(1000)
+    expect(sweepEveryMs('6000')).toBe(6000)
   })
 })

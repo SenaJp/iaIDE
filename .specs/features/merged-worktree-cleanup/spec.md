@@ -99,6 +99,8 @@ Requirement MWC-04, appended after verification; the criteria above stay as appr
 3. IF o reflog do HEAD da worktree não tem nenhuma entrada cujo assunto (`%gs`) começa com `commit` (`commit:`, `commit (amend):`, `commit (merge):`...) apontando para uma commit que o reflog da branch também tem THEN o sistema SHALL mantê-la. Regra escolhida: só conta commit feita na branch dentro desta worktree. Criação, fast-forward (`merge --ff-only main`), reset e uma branch antiga já mergeada aberta de novo numa worktree nova (`git worktree add <dir> <branch>`) sem commit nova não contam, e a worktree fica.
 4. The system SHALL contar a última atividade também a partir do momento em que a ponta da branch entrou na branch principal: percorrendo o reflog da principal da entrada mais nova para a mais antiga, a hora da entrada mais antiga da sequência que já contém a ponta (a última vez que ela entrou). Sem entrada que a contenha, valem só a commit da ponta e o reflog do HEAD da worktree.
 5. WHEN uma varredura remove uma worktree enquanto nenhuma janela escuta (antes de a janela abrir e carregar, ou com a janela do macOS fechada) THEN o sistema SHALL guardar o item no main e entregá-lo à central uma vez, quando a próxima janela carregar, guardando no máximo os 50 mais novos.
+6. IF `IAIDE_SWEEP_MS` está ausente, não é um número ou não é positivo THEN o sistema SHALL varrer a cada 15 minutos.
+7. IF `IAIDE_SWEEP_MS` é positivo e menor que 1000 THEN o sistema SHALL varrer a cada 1000 ms.
 
 ---
 

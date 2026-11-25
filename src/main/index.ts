@@ -6,7 +6,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
 import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
-import { SWEEP_EVERY_MS, cleanupMessage } from '@shared/worktreeCleanup'
+import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
@@ -339,7 +339,7 @@ app.whenReady().then(async () => {
       })
       .catch((e) => console.error('[worktrees] sweep failed', e)))
   // Worktrees made outside iaIDE land in main without it knowing; IAIDE_SWEEP_MS shortens the wait for walks.
-  const sweepTimer = setInterval(() => void sweepWorktrees(), Number(process.env.IAIDE_SWEEP_MS) || SWEEP_EVERY_MS)
+  const sweepTimer = setInterval(() => void sweepWorktrees(), sweepEveryMs(process.env.IAIDE_SWEEP_MS))
 
   const pomodoro = new PomodoroService({
     now: () => Date.now(),
