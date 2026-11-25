@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ChatEntry, NEW_CHAT_AT, chatCard, chatEntries } from '../src/shared/chats'
+import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, chatCard, chatEntries, inFlight, pathInFlight, runningFilterLabel } from '../src/shared/chats'
 import type { LiveState, LiveStatus } from '../src/shared/types'
 
 const live = (sessionId: string, state: LiveState, o: Partial<LiveStatus> = {}): LiveStatus => ({
@@ -89,5 +89,81 @@ describe('sidebar chat card', () => {
     expect(card(entry({ ptyId: 'p2' }), undefined, 'p1').active).toBe(false)
     // A chat without a tab is never the active one, even with no active tab.
     expect(card(entry(), undefined, null).active).toBe(false)
+  })
+})
+
+describe('sidebar running filter', () => {
+  const ids = (l: ChatEntry[]): string[] => l.map((c) => c.sessionId)
+  // run: running; wait: waiting; new: Stop after it was seen; done: Stop already seen; gone: exited.
+  const states = {
+    run: live('run', 'running', { at: 40 }),
+    wait: live('wait', 'waiting', { at: 30 }),
+    new: live('new', 'idle', { at: 50 }),
+    done: live('done', 'idle', { at: 20 }),
+    gone: live('gone', 'exited', { lastEvent: 'SessionEnd', at: 60 })
+  }
+  const seen = { new: 10, done: 25 }
+
+  it('running filter label', () => {
+    expect(runningFilterLabel(false)).toBe('Mostrar só chats em execução')
+    expect(runningFilterLabel(true)).toBe('Mostrar todos os chats')
+  })
+
+  it('in flight states', () => {
+    expect(inFlight(states.run, undefined)).toBe(true)
+    expect(inFlight(states.wait, undefined)).toBe(true)
+    expect(inFlight(states.new, seen.new)).toBe(true)
+    expect(inFlight(states.new, undefined)).toBe(true)
+    expect(inFlight(states.done, seen.done)).toBe(false)
+    expect(inFlight(states.gone, undefined)).toBe(false)
+    expect(inFlight(undefined, undefined)).toBe(false)
+    // Idle without a Stop (e.g. a fresh session) is not a reply to read.
+    expect(inFlight(live('fresh', 'idle', { lastEvent: 'SessionStart' }), undefined)).toBe(false)
+  })
+
+  it('running only keeps in flight chats', () => {
+    const sessions = [session('run', 40), session('wait', 30), session('new', 50), session('done', 20), session('gone', 60), session('pin', 5, 1), session('old', 1)]
+    const open = [{ sessionId: 'done', ptyId: 'p1' }, { sessionId: 'run', ptyId: 'p2' }]
+    for (const active of [true, false]) {
+      const list = chatEntries({ sessions, open, live: states, seen, active, runningOnly: true, path: '/r' })
+      // Waiting, unread, then by last interaction; pinned, open-but-idle, exited and old chats are dropped.
+      expect(ids(list)).toEqual(['wait', 'new', 'run'])
+      expect(list.find((c) => c.sessionId === 'run')?.ptyId).toBe('p2')
+    }
+  })
+
+  it('running only adds live chats missing from the query', () => {
+    const extra = { ...states, bg: live('bg', 'running', { cwd: '/r/src', at: 70 }), tab: live('tab', 'running', { at: 80 }), far: live('far', 'running', { cwd: '/r2', at: 90 }) }
+    const list = chatEntries({ sessions: [session('run', 40)], open: [{ sessionId: 'tab', ptyId: 'p1' }], live: extra, seen, active: false, runningOnly: true, path: '/r' })
+    expect(ids(list)).toEqual(['wait', 'new', 'tab', 'bg', 'run'])
+    expect(list.find((c) => c.sessionId === 'bg')).toMatchObject({ title: IN_FLIGHT_TITLE, indexed: false, ptyId: null, lastAt: 70 })
+    // Already an open tab: listed once, with its pty.
+    expect(list.filter((c) => c.sessionId === 'tab')).toHaveLength(1)
+    expect(list.find((c) => c.sessionId === 'tab')?.ptyId).toBe('p1')
+    // From the query: keeps its indexed title.
+    expect(list.find((c) => c.sessionId === 'run')?.title).toBe('t-run')
+  })
+
+  it('path in flight', () => {
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r' }) }, {}, ['/r'])).toBe(true)
+    expect(pathInFlight({ a: live('a', 'waiting', { cwd: '/r/src' }) }, {}, ['/r'])).toBe(true)
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r'])).toBe(false)
+    expect(pathInFlight({ a: live('a', 'running', { cwd: '/r2' }) }, {}, ['/r', '/r2'])).toBe(true)
+    expect(pathInFlight({ done: states.done, gone: states.gone }, seen, ['/r'])).toBe(false)
+    expect(pathInFlight({ new: states.new }, seen, ['/r'])).toBe(true)
+    expect(pathInFlight({}, {}, ['/r'])).toBe(false)
+  })
+
+
+  it('running filter off keeps the usual list', () => {
+    const sessions = [session('run', 40), session('done', 20), session('pin', 5, 1), session('old', 1)]
+    const open = [{ sessionId: 'done', ptyId: 'p1' }]
+    const extra = { ...states, bg: live('bg', 'running', { at: 70 }) }
+    for (const active of [true, false]) {
+      const base = chatEntries({ sessions, open, live: extra, seen, active })
+      expect(chatEntries({ sessions, open, live: extra, seen, active, runningOnly: false, path: '/r' })).toEqual(base)
+    }
+    expect(ids(chatEntries({ sessions, open, live: extra, seen, active: true }))).toEqual(['pin', 'run', 'done', 'old'])
+    expect(ids(chatEntries({ sessions, open, live: extra, seen, active: false }))).toEqual(['pin', 'done'])
   })
 })

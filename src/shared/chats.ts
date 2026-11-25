@@ -1,9 +1,27 @@
 // Sidebar chat list and card display rules, kept pure so they are unit-tested (the renderer has no DOM tests).
-import { type Pending, chatVisible, pendingOf, sortChats } from './attention'
+import { type Pending, chatVisible, inside, pendingOf, sortChats } from './attention'
 import type { LiveStatus, SessionSummary } from './types'
 
 /** `lastAt` of a chat that has not written its transcript yet (e.g. right after /clear): the newest one. */
 export const NEW_CHAT_AT = Number.MAX_SAFE_INTEGER
+
+/** Title of an in-flight chat the sidebar query did not return (running-only filter). */
+export const IN_FLIGHT_TITLE = 'Conversa em andamento'
+
+/** Chat the running-only filter keeps: Claude working, waiting for the user, or a reply not seen yet. */
+export function inFlight(live: LiveStatus | undefined, seenAt: number | undefined): boolean {
+  return live?.state === 'running' || pendingOf(live, seenAt) !== null
+}
+
+/** Some chat inside `paths` is in flight: with the running-only filter, worktrees and projects without one are hidden. */
+export function pathInFlight(live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): boolean {
+  return Object.values(live).some((s) => inside(s.cwd, paths) && inFlight(s, seen[s.sessionId]))
+}
+
+/** Label of the eye button that toggles the running-only filter. */
+export function runningFilterLabel(on: boolean): string {
+  return on ? 'Mostrar todos os chats' : 'Mostrar só chats em execução'
+}
 
 export interface ChatEntry {
   sessionId: string
@@ -19,6 +37,7 @@ export interface ChatEntry {
 /**
  * Chats of a worktree: waiting, unread, pinned, then by last interaction (transcript writes + live hook events), newest first.
  * Open tabs, pinned and pending chats are always listed; other past conversations only for the worktree being viewed.
+ * `runningOnly` lists only in-flight chats, adding live ones of `path` the query did not return.
  */
 export function chatEntries(o: {
   sessions: Pick<SessionSummary, 'id' | 'title' | 'lastAt' | 'pinnedAt'>[]
@@ -26,15 +45,26 @@ export function chatEntries(o: {
   live: Record<string, LiveStatus>
   seen: Record<string, number>
   active: boolean
+  runningOnly?: boolean
+  path?: string
 }): ChatEntry[] {
   const byId = new Map<string, ChatEntry>()
   const pendingFor = (id: string): Pending => pendingOf(o.live[id], o.seen[id])
+  const running = (id: string): boolean => inFlight(o.live[id], o.seen[id])
   for (const s of o.sessions) {
     const pinned = s.pinnedAt !== null
-    if (!chatVisible({ active: o.active, pinned, open: o.open.some((t) => t.sessionId === s.id), pending: pendingFor(s.id) })) continue
+    const visible = o.runningOnly ? running(s.id) : chatVisible({ active: o.active, pinned, open: o.open.some((t) => t.sessionId === s.id), pending: pendingFor(s.id) })
+    if (!visible) continue
     byId.set(s.id, { sessionId: s.id, title: s.title, lastAt: s.lastAt, ptyId: null, pinned, indexed: true, pending: pendingFor(s.id) })
   }
+  if (o.runningOnly && o.path) {
+    for (const st of Object.values(o.live)) {
+      if (byId.has(st.sessionId) || !inside(st.cwd, [o.path]) || !running(st.sessionId)) continue
+      byId.set(st.sessionId, { sessionId: st.sessionId, title: IN_FLIGHT_TITLE, lastAt: st.at, ptyId: null, pinned: false, indexed: false, pending: pendingFor(st.sessionId) })
+    }
+  }
   for (const t of o.open) {
+    if (o.runningOnly && !running(t.sessionId)) continue
     const base = byId.get(t.sessionId) ?? { sessionId: t.sessionId, title: 'Nova conversa', lastAt: NEW_CHAT_AT, pinned: false, indexed: false, pending: pendingFor(t.sessionId) }
     byId.set(t.sessionId, { ...base, ptyId: t.ptyId })
   }

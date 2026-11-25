@@ -56,7 +56,8 @@ export function pendingOf(status: LiveStatus | undefined, seenAt: number | undef
   return null
 }
 
-const inside = (cwd: string, paths: string[]): boolean => paths.some((p) => cwd === p || cwd.startsWith(p + '/'))
+/** `cwd` is one of `paths` or inside one of them. */
+export const inside = (cwd: string, paths: string[]): boolean => paths.some((p) => cwd === p || cwd.startsWith(p + '/'))
 
 /**
  * Session of the chat on screen: the active tab (or, with none picked, the last one, as the tab bar shows)
