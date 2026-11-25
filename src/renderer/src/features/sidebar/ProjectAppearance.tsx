@@ -8,6 +8,8 @@ import { inputClass } from '../../components/ui'
 import { call } from '../../lib/api'
 import { useStore } from '../../store'
 
+const WIDTH = 256
+
 function patchProject(id: string, patch: Partial<Project>): void {
   const s = useStore.getState()
   s.setProjects(s.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)))
@@ -33,17 +35,19 @@ function setProjectEmoji(project: Project, emoji: string | null, reload: () => P
 
 /** Emoji slot left of the project name; click opens "Aparência" with the plate color and the emoji. */
 export function ProjectAppearance({ project, reload }: { project: Project; reload: () => Promise<void> }): ReactNode {
-  const [open, setOpen] = useState(false)
+  // Fixed position from the button, so the popover is not clipped by the narrow sidebar panel.
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const open = pos !== null
   const [other, setOther] = useState('')
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+      if (!ref.current?.contains(e.target as Node)) close()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') close()
     }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
@@ -53,10 +57,15 @@ export function ProjectAppearance({ project, reload }: { project: Project; reloa
     }
   }, [open])
 
-  const close = (): void => {
-    setOpen(false)
+  function close(): void {
+    setPos(null)
     setOther('')
     setError(null)
+  }
+  function toggle(el: HTMLElement): void {
+    if (open) return close()
+    const r = el.getBoundingClientRect()
+    setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left - 4, window.innerWidth - WIDTH - 8)) })
   }
   const color = (c: string | null): void => setProjectColor(project, c, reload)
   const emoji = (e: string | null): void => {
@@ -74,7 +83,7 @@ export function ProjectAppearance({ project, reload }: { project: Project; reloa
       <button
         aria-label="Aparência do projeto"
         title="Aparência do projeto"
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={(e) => toggle(e.currentTarget)}
         className="flex size-[22px] items-center justify-center rounded-[5px] transition-colors hover:bg-black/15"
       >
         {project.emoji ? (
@@ -82,14 +91,15 @@ export function ProjectAppearance({ project, reload }: { project: Project; reloa
             {project.emoji}
           </span>
         ) : (
-          <SmilePlus size={13} className={clsx('opacity-60', !open && 'opacity-0 group-hover:opacity-60')} />
+          <SmilePlus size={13} className={open ? 'opacity-60' : 'opacity-0 group-hover:opacity-60'} />
         )}
       </button>
-      {open && (
+      {pos && (
         <div
           role="dialog"
           aria-label="Aparência do projeto"
-          className="absolute top-7 left-0 z-40 w-[244px] rounded-[7px] border border-line bg-popover p-2.5 text-ink shadow-lg shadow-black/30"
+          className="fixed z-50 rounded-[7px] border border-line bg-popover p-2.5 text-ink shadow-lg shadow-black/30"
+          style={{ top: pos.top, left: pos.left, width: WIDTH }}
         >
           <p className="mb-1.5 text-2xs font-medium text-ink-faint">Cor da placa</p>
           <div className="grid grid-cols-8 gap-1">

@@ -1,12 +1,14 @@
 import clsx from 'clsx'
 import { ChevronRight, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
 import { filterHides, runningFilterLabel } from '@shared/chats'
 import { toggleRunningOnly } from '@shared/preferences'
-import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
+import { projectMenu, worktreeMenu } from '@shared/menus'
+import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
+import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
@@ -19,6 +21,7 @@ import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
+import { ProjectAppearance, setProjectColor } from './ProjectAppearance'
 import { pinProject, pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
@@ -152,6 +155,9 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
   )
 }
 
+/** Buttons sitting on a project plate: the plate's muted text color, a translucent hover instead of the panel surface. */
+const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
+
 function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand: () => void }): ReactNode {
   const open = useStore((s) => s.expanded[project.id] ?? true)
   const toggle = useStore((s) => s.toggleProject)
@@ -161,6 +167,8 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
+  const theme = themeById(useStore((s) => s.prefs.theme))
+  const plate = plateColors(project.color, theme.ui, theme.kind)
 
   // No dialog, branch or worktree: Claude in the repository as it is; the chat takes its title from the first message.
   function newChat(): void {
@@ -174,7 +182,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     else if (choice === 'newDemand') onNewDemand()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
-    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
+    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
     else if (choice === 'pin') setProjectPinned(project, pinTarget(project))
     else if (choice === 'toggle') toggle(project.id, !open)
     else if (choice === 'remove') {
@@ -187,20 +195,30 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   return (
     <div className="mb-1.5">
       <div
-        className="group flex h-7 items-center gap-1 rounded-[5px] pr-1 hover:bg-raised/50"
+        // A raised plate in the project's color (neutral without one); colors and contrast come from plateColors.
+        className="group relative flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 transition-[filter] hover:brightness-110"
+        style={
+          {
+            background: `linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
+            borderColor: plate.edge,
+            boxShadow: `inset 0 1px 0 ${plate.highlight}, 0 1px 0 ${plate.shadow}, 0 4px 10px -6px ${plate.shadow}`,
+            color: plate.text,
+            '--plate-muted': plate.textMuted
+          } as CSSProperties
+        }
         onContextMenu={(e) => {
           e.preventDefault()
           void menu()
         }}
       >
-        <button className="flex h-full shrink-0 items-center pl-1" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
-          <ChevronRight size={13} className={clsx('text-ink-faint transition-transform', open && 'rotate-90')} />
+        <button className="flex h-full shrink-0 items-center pl-1.5" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
+          <ChevronRight size={13} className={clsx('text-[var(--plate-muted)] transition-transform', open && 'rotate-90')} />
         </button>
-        <ProjectColor project={project} />
+        <ProjectAppearance project={project} reload={reloadProjects} />
         <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
-          <span className="truncate text-[13px] font-medium">{project.name}</span>
-          {pinned && <Pin size={10} className="shrink-0 text-ink-faint" aria-label="Fixado" />}
-          <span className="num ml-1 text-2xs text-ink-faint">{list.length}</span>
+          <span className="truncate text-[13px] font-semibold tracking-[0.01em]">{project.name}</span>
+          {pinned && <Pin size={10} className="shrink-0 text-[var(--plate-muted)]" aria-label="Fixado" />}
+          <span className="num ml-1 text-2xs text-[var(--plate-muted)]">{list.length}</span>
           {pendingTotal > 0 && (
             <span
               className={clsx(
@@ -213,21 +231,21 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
             </span>
           )}
         </button>
-        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className="opacity-0 group-hover:opacity-100" onClick={() => setProjectPinned(project, pinTarget(project))}>
+        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')} onClick={() => setProjectPinned(project, pinTarget(project))}>
           {pinned ? <PinOff size={12} /> : <Pin size={12} />}
         </IconButton>
         <IconButton
           label="Remover projeto do IAide"
-          className="opacity-0 group-hover:opacity-100"
+          className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')}
           onClick={() => (confirm ? call('projects:remove', project.id).then(reloadProjects) : setConfirm(true))}
           onMouseLeave={() => setConfirm(false)}
         >
           <Trash2 size={12} className={confirm ? 'text-err' : ''} />
         </IconButton>
-        <IconButton label="Nova demanda" onClick={onNewDemand}>
+        <IconButton label="Nova demanda" className={PLATE_BUTTON} onClick={onNewDemand}>
           <GitBranchPlus size={13} />
         </IconButton>
-        <IconButton label="Novo chat" onClick={newChat}>
+        <IconButton label="Novo chat" className={PLATE_BUTTON} onClick={newChat}>
           <Plus size={14} />
         </IconButton>
       </div>
@@ -242,17 +260,6 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   )
 }
 
-// Optimistic: a single UPDATE in main, no project/worktree reload (the custom picker fires on every drag).
-function setProjectColor(project: Project, color: string | null): void {
-  const s = useStore.getState()
-  s.setProjects(s.projects.map((p) => (p.id === project.id ? { ...p, color } : p)))
-  call('projects:setColor', project.id, color).catch((e) => {
-    // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
-    console.error('[projects] cor não salva', e)
-    void reloadProjects()
-  })
-}
-
 function setProjectPinned(project: Project, pinned: boolean): void {
   void pinProject(project.id, pinned, {
     getProjects: () => useStore.getState().projects,
@@ -261,85 +268,6 @@ function setProjectPinned(project: Project, pinned: boolean): void {
     reload: reloadProjects,
     now: Date.now
   })
-}
-
-/** Color swatch before the project name; click to pick a preset, a custom color or none. */
-function ProjectColor({ project }: { project: Project }): ReactNode {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-  const pick = (color: string | null): void => setProjectColor(project, color)
-
-  return (
-    <div ref={ref} className="relative flex shrink-0 items-center">
-      <button
-        aria-label="Cor do projeto"
-        title="Cor do projeto"
-        onClick={() => setOpen(!open)}
-        className="flex size-5 items-center justify-center rounded-[4px] hover:bg-raised"
-      >
-        {project.color ? (
-          <span className="size-2.5 rounded-[3px]" style={{ background: project.color }} />
-        ) : (
-          <span className={clsx('size-2.5 rounded-[3px] border border-dashed border-ink-faint', !open && 'opacity-0 group-hover:opacity-100')} />
-        )}
-      </button>
-      {open && (
-        <div className="absolute top-6 left-0 z-40 w-[172px] rounded-[6px] border border-line bg-panel p-2 shadow-lg shadow-black/30">
-          <div className="grid grid-cols-4 gap-1.5">
-            {PROJECT_COLORS.map(({ hex: c }) => (
-              <button
-                key={c}
-                aria-label={`Usar ${c}`}
-                onClick={() => {
-                  pick(c)
-                  setOpen(false)
-                }}
-                className={clsx('h-6 rounded-[4px] transition-transform hover:scale-110', project.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-panel')}
-                style={{ background: c }}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-2xs">
-            <label className="flex cursor-pointer items-center gap-1.5 text-ink-muted hover:text-ink">
-              <input
-                type="color"
-                className="size-4 cursor-pointer rounded-[3px] border-0 bg-transparent p-0"
-                value={project.color ?? '#8593a3'}
-                onChange={(e) => pick(e.target.value)}
-              />
-              Personalizada
-            </label>
-            {project.color && (
-              <button
-                className="text-ink-faint hover:text-ink"
-                onClick={() => {
-                  pick(null)
-                  setOpen(false)
-                }}
-              >
-                Sem cor
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  )
 }
 
 /** A worktree "flight strip": colored state bar, demand title, branch, live activity. */
