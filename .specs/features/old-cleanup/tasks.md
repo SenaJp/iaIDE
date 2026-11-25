@@ -155,7 +155,7 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Walk: preview, change days, clean, result modal
+- [x] Walk: preview, change days, clean, result modal
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -173,7 +173,7 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Walk: button visible on main and non-main worktrees, opens the dialog
+- [x] Walk: button visible on main and non-main worktrees, opens the dialog
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -191,7 +191,7 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Walk: notification "Abrir chat" opens the chat; without chat opens the worktree
+- [x] Walk: notification "Abrir chat" opens the chat; without chat opens the worktree
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -209,7 +209,7 @@ T6 → T7 → T8 → T9
 
 **Done when**:
 
-- [ ] Walk: set 30, the dialog opens with 30
+- [x] Walk: set 30, the dialog opens with 30
 - [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
@@ -321,4 +321,7 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose fold
 
 **Settled mid-build:** none
 **Dispatched:** batch worker 1 (Phase 1, T1-T5) from `219e8de` - returned at `59e775c`; batch worker 2 (Phase 2, T6-T9) from `59e775c`
-**Walked:** pending
+**Walked:** 2026-11-25, built app (`npm run build`), scratch profile (`IAIDE_USER_DATA`), scratch `CLAUDE_CONFIG_DIR` (so no real transcript is indexed or trashed), driver `scratchpad/cleanup-walk/driver.js`, setup `scratchpad/cleanup-walk/setup.sh`. Data: repo `repo` (main) with worktrees wt-a (merged, clean), wt-b (dirty, one chat), wt-c (one unmerged commit), all dated 2000-01-01; wt-d merged with HEAD reflog 20 days old. Reach: add the repo as a project, open any of its worktrees, click the trash at the far right of the header.
+- P1 Botão e confirmação: the trash sits right of the panel toggle on main and on wt-a (C1). It opens with "Mais de 7 dias" (C2), "0 conversa(s) vão para a Lixeira", wt-a and wt-d to go, wt-b "Alterações sem commit" and wt-c "Commits fora da main" kept (C3). "0" shows the days error and disables "Limpar". At 30 the wt-d row leaves and Preferências shows 30 (C4).
+- P1 Aviso do que ficou: run at 3650 days (guard: UI and main preview show 0 chats, every path under the scratch dir). The result shows "0 conversa(s) na Lixeira" and "1 worktree(s) removida(s)" (C23). wt-d is not old at 3650 because of its 20-day reflog. The kept list shows wt-b and wt-c with project "repo", branch and reason (C22). wt-a's folder and branch are gone, and wt-b's chat stays. Two toasts and two center items "wt-b/wt-c: trabalho não salvo". The wt-b toast's "Abrir chat" resumes its chat in wt-b. The wt-c "Abrir chat", from the modal and from the center, opens the wt-c worktree. The Preferências "Testar" toast has no button.
+- P1 Preferência: section "Limpeza", typed 3650; the dialog then opens with 3650.
