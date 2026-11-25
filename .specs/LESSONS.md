@@ -222,6 +222,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: mutations.json C3/C4 (tests)
 - last seen: 2026-11-25T14:11:04Z
 
+### L-036 - Prove dev-server behaviour with a real Vite server, not by asserting config values; Vite reads index.html from disk on every request regardless of watch settings.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `build` · harmful: 0
+- features: no-hot-reload
+- evidence: electron.vite.config.ts index.html (Vite reads it per request) (build)
+- last seen: 2026-11-25T18:08:47Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

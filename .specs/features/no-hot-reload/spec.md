@@ -58,7 +58,7 @@
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NOHMR-01 | P1: Dev sem recarga automática | Execute | Pending |
+| NOHMR-01 | P1: Dev sem recarga automática | Execute | Verified |
 
 **Coverage:** 1 total, 1 mapped to tasks, 0 unmapped
 

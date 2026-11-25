@@ -1,6 +1,6 @@
 # no-hot-reload proofs
 
-**HEAD**: 1e22069
+**HEAD**: 0e31110
 **Tree**: clean
 **Result**: 7 pass, 0 fail; mutations 4 killed, 0 not
 

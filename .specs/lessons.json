@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 36,
+  "next_id": 37,
   "lessons": [
     {
       "id": "L-001",
@@ -642,6 +642,24 @@
       ],
       "created": "2026-11-25T14:11:04Z",
       "last_seen": "2026-11-25T14:11:04Z"
+    },
+    {
+      "id": "L-036",
+      "key": "ac_gap::prove dev server behaviour with a real vite server not by asserting config values vite reads index html from disk on every request regardless of watch settings",
+      "text": "Prove dev-server behaviour with a real Vite server, not by asserting config values; Vite reads index.html from disk on every request regardless of watch settings.",
+      "signal": "ac_gap",
+      "scope": "build",
+      "status": "candidate",
+      "features": [
+        "no-hot-reload"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "electron.vite.config.ts index.html (Vite reads it per request) (build)"
+      ],
+      "created": "2026-11-25T18:08:47Z",
+      "last_seen": "2026-11-25T18:08:47Z"
     }
   ]
 }
