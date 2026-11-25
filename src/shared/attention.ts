@@ -180,6 +180,11 @@ export function readInboxItem(list: AttentionItem[], id: string): AttentionItem[
   return list.map((x) => (x.id === id && !x.read ? { ...x, read: true } : x))
 }
 
+/** What clicking a center item does: a removed worktree (`cleanup`) has no chat to open, so it is only marked read. */
+export function inboxClick(item: AttentionItem): 'read' | 'open-chat' {
+  return item.kind === 'cleanup' ? 'read' : 'open-chat'
+}
+
 export function markAllRead(list: AttentionItem[]): AttentionItem[] {
   return list.map((x) => (x.read ? x : { ...x, read: true }))
 }

@@ -219,6 +219,9 @@ Proof: `npx vitest run tests/worktree-cleanup-service.test.ts -t "idle time coun
 **C25** - Cleanup items made before the window loads (start sweep, closed window) reach the center once it loads (MWC-04, AC 5)
 Proof: `npx vitest run tests/worktree-cleanup-held.test.ts -t "items made before the window loads reach it once it does"`
 
+**C26** - The click on a cleanup item, read or unread, only marks it read; an attention item opens its chat (MWC-02, AC 3)
+Proof: `npx vitest run tests/attention.test.ts -t "inboxClick reads a cleanup item and opens the chat of an attention item"`
+
 ---
 
 ## Handoff

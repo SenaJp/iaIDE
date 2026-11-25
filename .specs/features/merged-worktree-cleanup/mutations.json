@@ -14,10 +14,10 @@
     "label": "C5 the ancestor check is reversed, so a branch ahead of main counts as merged"
   },
   {
-    "file": "src/renderer/src/features/notifications/NotificationCenter.tsx",
-    "old": "if (item.kind === 'cleanup') return",
-    "new": "if (item.kind === 'cleanup' && item.read) return",
-    "proof": "npx vitest run tests/attention.test.ts -t \"readInboxItem marks one item\"",
+    "file": "src/shared/attention.ts",
+    "old": "return item.kind === 'cleanup' ? 'read' : 'open-chat'",
+    "new": "return item.kind === 'cleanup' && item.read ? 'read' : 'open-chat'",
+    "proof": "npx vitest run tests/attention.test.ts -t \"inboxClick reads a cleanup item and opens the chat of an attention item\"",
     "label": "C15 clicking an unread cleanup item opens a chat for the removed worktree instead of only marking it read"
   }
 ]

@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Bell, BellRing, FolderMinus, MessageSquareText } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type AttentionItem, unreadCount } from '@shared/attention'
+import { type AttentionItem, inboxClick, unreadCount } from '@shared/attention'
 import { Button, IconButton } from '../../components/ui'
 import { ago } from '../../lib/format'
 import { useStore } from '../../store'
@@ -40,8 +40,7 @@ export function NotificationCenter(): ReactNode {
   }
 
   function open(item: AttentionItem): void {
-    // A removed worktree has no chat to open: the click only acknowledges it.
-    if (item.kind === 'cleanup') return useStore.getState().readInboxItem(item.id)
+    if (inboxClick(item) === 'read') return useStore.getState().readInboxItem(item.id)
     openAttentionChat(item.sessionId, item.cwd)
     useStore.getState().readInbox(item.sessionId)
     setPos(null)

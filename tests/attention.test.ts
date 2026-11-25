@@ -5,6 +5,7 @@ import {
   badgeCount,
   chatBadge,
   chatVisible,
+  inboxClick,
   markAllRead,
   pendingOf,
   pendingSummary,
@@ -367,6 +368,14 @@ describe('cleanup items', () => {
 
   it('cleanup respects the center preference', () => {
     expect(routeAttention('cleanup', prefs({ center: false }), away)).toMatchObject({ ...none, center: false })
+  })
+
+  it('inboxClick reads a cleanup item and opens the chat of an attention item', () => {
+    // A removed worktree has no chat: read or unread, the click only marks the item read.
+    expect(inboxClick(item({ kind: 'cleanup', sessionId: '', read: false }))).toBe('read')
+    expect(inboxClick(item({ kind: 'cleanup', sessionId: '', read: true }))).toBe('read')
+    expect(inboxClick(item({ kind: 'attention', read: false }))).toBe('open-chat')
+    expect(inboxClick(item({ kind: 'attention', read: true }))).toBe('open-chat')
   })
 
   it('readInboxItem marks one item', () => {
