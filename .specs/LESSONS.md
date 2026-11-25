@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 4 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin
-- evidence: mutations.json C18 (renderer) (+3 more)
-- last seen: 2026-11-05T17:19:27Z
+- signal: `surviving_mutant` · recurrence: 5 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle
+- evidence: mutations.json C18 (renderer) (+4 more)
+- last seen: 2026-11-25T14:11:04Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -215,6 +215,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: project-pin
 - evidence: sortProjects vs COLLATE NOCASE (shared) (shared)
 - last seen: 2026-11-05T17:19:27Z
+
+### L-035 - Prove a shortcut's effect on state, not only that the key combination is recognised.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: left-sidebar-toggle
+- evidence: mutations.json C3/C4 (tests)
+- last seen: 2026-11-25T14:11:04Z
 
 ## Quarantined (failed when applied - ignore)
 

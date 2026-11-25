@@ -68,7 +68,7 @@ O painel direito (inspetor) tem um botão para esconder e mostrar. A barra later
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| SIDE-01 | P1: Recolher a barra lateral esquerda | Execute | Pending |
+| SIDE-01 | P1: Recolher a barra lateral esquerda | Execute | Verified |
 
 **Coverage:** 1 total, 1 mapped to tasks, 0 unmapped
 

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 35,
+  "next_id": 36,
   "lessons": [
     {
       "id": "L-001",
@@ -16,18 +16,20 @@
         "pomodoro",
         "background",
         "context-menus",
-        "project-pin"
+        "project-pin",
+        "left-sidebar-toggle"
       ],
-      "recurrence": 4,
+      "recurrence": 5,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
         "mutations.json C20 (renderer)",
-        "mutations.json C6 Sidebar.tsx menu dispatch (renderer)"
+        "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
+        "mutations.json C2 (renderer) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-05T17:19:27Z"
+      "last_seen": "2026-11-25T14:11:04Z"
     },
     {
       "id": "L-002",
@@ -622,6 +624,24 @@
       ],
       "created": "2026-11-05T17:19:27Z",
       "last_seen": "2026-11-05T17:19:27Z"
+    },
+    {
+      "id": "L-035",
+      "key": "spec_precision_gap::prove a shortcut s effect on state not only that the key combination is recognised",
+      "text": "Prove a shortcut's effect on state, not only that the key combination is recognised.",
+      "signal": "spec_precision_gap",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "left-sidebar-toggle"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutations.json C3/C4 (tests)"
+      ],
+      "created": "2026-11-25T14:11:04Z",
+      "last_seen": "2026-11-25T14:11:04Z"
     }
   ]
 }
