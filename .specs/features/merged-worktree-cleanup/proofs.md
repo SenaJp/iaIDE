@@ -1,8 +1,8 @@
 # merged-worktree-cleanup proofs
 
-**HEAD**: 6d225a6
+**HEAD**: 2d3a862
 **Tree**: clean
-**Result**: 21 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 30 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -25,5 +25,22 @@
 | C17 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "failed remove keeps the branch"` | 1 | 1 | pass |
 | C18 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "prunes a missing folder"` | 1 | 1 | pass |
 | C19 | `npx vitest run tests/worktree-cleanup.test.ts -t "default branch order"` | 1 | 1 | pass |
+| C20 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an untracked file hidden by showUntrackedFiles` | 1 | 1 | pass |
+| C21 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "reset to main after own commits keeps it"` | 1 | 1 | pass |
+| C22 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "a fast-forward of main is not an own commit"` | 1 | 1 | pass |
+| C23 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "a merged branch checked out again in a new worktree ` | 1 | 1 | pass |
+| C24 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "idle time counts from the merge into main"` | 1 | 1 | pass |
+| C25 | `npx vitest run tests/worktree-cleanup-held.test.ts -t "items made before the window loads reach it once it doe` | 1 | 1 | pass |
+| C26 | `npx vitest run tests/attention.test.ts -t "inboxClick reads a cleanup item and opens the chat of an attention ` | 1 | 1 | pass |
+| C27 | `npx vitest run tests/worktree-cleanup.test.ts -t "IAIDE_SWEEP_MS parsing"` | 1 | 1 | pass |
+| C28 | `npx vitest run tests/worktree-cleanup-service.test.ts -t "keeps an unmerged tip the reflogs no longer hold"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C6 a branch whose reflog holds only its creation counts as having its own commit | `src/shared/worktreeCleanup.ts:106` | yes |
+| C5 the ancestor check is reversed, so a branch ahead of main counts as merged | `src/main/services/git.ts:315` | yes |
+| C15 clicking an unread cleanup item opens a chat for the removed worktree instead of only marking it read | `src/shared/attention.ts:185` | yes |
