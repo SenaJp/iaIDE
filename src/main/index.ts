@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
 import { attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
+import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
 import { withDefaults } from '@shared/preferences'
 import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
@@ -78,11 +79,20 @@ function createWindow(themeId: string): void {
   })
   win.once('ready-to-show', () => win?.show())
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url)
+    if (isExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
+  const indexHtml = path.join(__dirname, '../renderer/index.html')
+  const appUrl = process.env.ELECTRON_RENDERER_URL ?? pathToFileURL(indexHtml).href
+  // A link without its own handler would navigate the window away from the app.
+  win.webContents.on('will-navigate', (e, url) => {
+    const action = navigationAction(url, appUrl)
+    if (action === 'allow') return
+    e.preventDefault()
+    if (action === 'open') shell.openExternal(url)
+  })
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else win.loadFile(path.join(__dirname, '../renderer/index.html'))
+  else win.loadFile(indexHtml)
 }
 
 // Shown notifications stay referenced until clicked or closed: macOS drops the click handler of a collected one.
@@ -374,7 +384,7 @@ app.whenReady().then(async () => {
       return response === 0
     },
     'shell:openUrl': (url) => {
-      if (/^https?:\/\//.test(url)) shell.openExternal(url)
+      if (isExternalUrl(url)) shell.openExternal(url)
     },
 
     'pty:spawn': (req) => ptys.spawn(req),
