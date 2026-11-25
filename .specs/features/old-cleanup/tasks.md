@@ -210,7 +210,7 @@ T6 → T7 → T8 → T9
 **Done when**:
 
 - [ ] Walk: set 30, the dialog opens with 30
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

@@ -2,6 +2,7 @@ import { Play, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import type { AttentionKind } from '@shared/attention'
 import { BACKGROUND_PRESETS, clampBackground, presetUrl, userImageUrl } from '@shared/backgrounds'
+import { clampCleanupDays } from '@shared/cleanup'
 import { clampSettings } from '@shared/pomodoro'
 import { DEFAULT_PREFERENCES, prefsEffects, withSidebarToggled } from '@shared/preferences'
 import { dropSoundFile, shownChoice, soundOptions } from '@shared/sounds'
@@ -105,6 +106,16 @@ export function PreferencesView(): ReactNode {
               onChange={(v) => void savePrefs({ ...prefs, openClaudeOnCreate: v })}
               label="Abrir o Claude na worktree ao criar (padrão do checkbox)"
             />
+          </Section>
+
+          <Section title="Limpeza">
+            <NumberField
+              label="Limpar conversas e worktrees paradas há mais de"
+              unit="dias"
+              value={prefs.cleanupDays}
+              onCommit={(v) => void savePrefs({ ...prefs, cleanupDays: clampCleanupDays(v) })}
+            />
+            <p className="text-2xs text-ink-faint">Usado pela lixeira do cabeçalho da worktree, que mostra o que sai antes de limpar.</p>
           </Section>
         </div>
       </div>
