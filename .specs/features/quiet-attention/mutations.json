@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/attention.ts",
+    "old": "export const QUESTION_TOOLS = ['AskUserQuestion', 'ExitPlanMode'] as const",
+    "new": "export const QUESTION_TOOLS = ['AskUserQuestion'] as const",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"question tools wait for the user\"",
+    "label": "C4 - ExitPlanMode dropped from the question tools"
+  },
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "return ev.event === 'PostToolUse' && isQuestionTool(ev.toolName) ? null : prev",
+    "new": "return ev.event === 'PostToolUse' ? null : prev",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"answered question leaves no tool name\"",
+    "label": "C12 - every PostToolUse clears the tool name, not only an answered question"
+  },
+  {
+    "file": "src/shared/attention.ts",
+    "old": "return event === 'PreToolUse' && isQuestionTool(toolName) ? 'attention' : null",
+    "new": "return isQuestionTool(toolName) ? 'attention' : null",
+    "proof": "npx vitest run tests/attention.test.ts -t \"question tools announce attention\"",
+    "label": "C9 - the answer (PostToolUse) of a question announces attention again"
+  }
+]
