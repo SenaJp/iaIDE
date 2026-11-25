@@ -14,13 +14,24 @@ export interface PlateColors {
   shadow: string
   /** Project name; a shade of the plate's own color, never a plain grey. */
   text: string
-  /** Chevron and counters. */
+  /** Chevron and worktree count. */
   textMuted: string
+  /** Pending counter chip, in the waiting or the new-reply state color. */
+  pendingWait: Chip
+  pendingRun: Chip
+}
+
+/** An opaque chip on the plate and its ink. */
+export interface Chip {
+  fg: string
+  bg: string
 }
 
 const MIN_CONTRAST = 4.5
 /** Least contrast between the gradient's stops, and between the edge and the plate, so a plate always shows. */
 const MIN_STEP = 1.06
+/** Least contrast between a counter chip and the plate under it. */
+const MIN_CHIP = 1.3
 
 type Rgb = [number, number, number]
 
@@ -82,6 +93,13 @@ function apart(c: string, from: string, lean: string): string {
   return c
 }
 
+/** A wash of the state color over the plate, strengthened until it shows; its ink is that color made readable. */
+function chip(state: string, mid: string, kind: Theme['kind']): Chip {
+  let bg = mix(state, mid, 0.25)
+  for (let t = 0.25; t <= 1.001 && contrast(bg, mid) < MIN_CHIP; t += 0.05) bg = mix(state, mid, t)
+  return { bg, fg: readable(state, bg, kind) }
+}
+
 const byLight = (a: string, b: string): number => luminance(b) - luminance(a)
 
 /**
@@ -103,7 +121,7 @@ export function plateColors(color: string | null, ui: Theme['ui'], kind: Theme['
   const lift = '#ffffff'
   const tint = color ?? ui.ink
   // On a colored plate both start from the color and only walk toward white or black, so they keep its hue.
-  const text = readable(color ? mix(tint, dark ? '#ffffff' : '#000000', 0.55) : tint, mid, kind)
+  const text = readable(color ? mix(tint, dark ? '#ffffff' : '#000000', 0.4) : tint, mid, kind)
   const textMuted = readable(color ? tint : mix(tint, ui.inkMuted, 0.35), mid, kind)
   return {
     top,
@@ -113,7 +131,9 @@ export function plateColors(color: string | null, ui: Theme['ui'], kind: Theme['
     highlight: rgba(mix(base, lift, 0.35), dark ? 0.22 : 0.7),
     shadow: rgba('#000000', dark ? 0.45 : 0.14),
     text,
-    textMuted
+    textMuted,
+    pendingWait: chip(ui.wait, mid, kind),
+    pendingRun: chip(ui.run, mid, kind)
   }
 }
 

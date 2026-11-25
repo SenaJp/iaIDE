@@ -20,6 +20,14 @@ function hueGap(a: string, b: string): number {
   const d = Math.abs(hue(a) - hue(b)) % 360
   return Number.isNaN(d) ? 180 : Math.min(d, 360 - d)
 }
+/** PB-04 AC 2: the pending counter's ink reads on its chip, and the chip shows on the plate. */
+function expectPendingChips(c: string | null, t: (typeof THEMES)[number]): void {
+  const p = plateColors(c, t.ui, t.kind)
+  for (const k of ['pendingWait', 'pendingRun'] as const) {
+    expect(contrast(p[k].fg, p[k].bg), `${t.id} ${c} ${k} ink`).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(p[k].bg, p.mid), `${t.id} ${c} ${k} chip`).toBeGreaterThanOrEqual(1.3)
+  }
+}
 /** PB-04 AC 4: the plate's name and muted text carry the project's hue. */
 function expectProjectHue(c: string, t: (typeof THEMES)[number]): void {
   const p = plateColors(c, t.ui, t.kind)
@@ -75,9 +83,16 @@ describe('plateColors', () => {
         const p = plateColors(c, t.ui, t.kind)
         expect(contrast(p.text, p.mid), `${t.id} ${c} text`).toBeGreaterThanOrEqual(4.5)
         expect(contrast(p.textMuted, p.mid), `${t.id} ${c} muted`).toBeGreaterThanOrEqual(4.5)
+        expectPendingChips(c, t)
       }
       // A shade of the project's color, not the theme's grey ink.
       for (const { hex } of PROJECT_COLORS) expectProjectHue(hex, t)
+    }
+  })
+
+  it('pending counter contrast on every preset and theme', () => {
+    for (const t of THEMES) {
+      for (const c of [...PROJECT_COLORS.map((x) => x.hex), null, t.ui.panel, t.ui.wait, t.ui.run, '#ffffff', '#000000', '#808080']) expectPendingChips(c, t)
     }
   })
 

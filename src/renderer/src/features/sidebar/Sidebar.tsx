@@ -169,6 +169,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const pinned = project.pinnedAt !== null
   const theme = themeById(useStore((s) => s.prefs.theme))
   const plate = plateColors(project.color, theme.ui, theme.kind)
+  const pendingChip = pending.waiting ? plate.pendingWait : plate.pendingRun
 
   // No dialog, branch or worktree: Claude in the repository as it is; the chat takes its title from the first message.
   function newChat(): void {
@@ -221,10 +222,9 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
           <span className="num ml-1 text-2xs text-[var(--plate-muted)]">{list.length}</span>
           {pendingTotal > 0 && (
             <span
-              className={clsx(
-                'num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold',
-                pending.waiting ? 'bg-wait/20 text-wait' : 'bg-run/15 text-run'
-              )}
+              // Plate colors, not the theme's: a wash of the state color over this plate, with ink checked against it.
+              className="num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold"
+              style={{ background: pendingChip.bg, color: pendingChip.fg }}
               title={[pending.waiting && `${pending.waiting} aguardando você`, pending.unread && `${pending.unread} com nova resposta`].filter(Boolean).join(', ')}
             >
               {pendingTotal}

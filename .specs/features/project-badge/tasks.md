@@ -194,6 +194,9 @@ Proof: `npx vitest run tests/project-badge.test.ts -t "plate keeps a visible ste
 **C17** - On a colored plate the name and muted text sit within 15° of the project color's hue, for every preset and theme (PB-04, AC 4)
 Proof: `npx vitest run tests/project-badge.test.ts -t "plate text keeps the project hue"`
 
+**C18** - The pending counter on the plate uses plate colors: ink ≥ 4.5:1 on its chip, chip ≥ 1.3:1 on the plate, for every preset and theme (PB-04, AC 2)
+Proof: `npx vitest run tests/project-badge.test.ts -t "pending counter contrast on every preset and theme"`
+
 ---
 
 ## Handoff
