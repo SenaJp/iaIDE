@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
-import { type KeyLike, isToggleSidebarKey } from '../src/shared/shortcuts'
+import { DEFAULT_PREFERENCES, withDefaults, withSidebarToggled } from '../src/shared/preferences'
+import { type KeyLike, isToggleSidebarKey, sidebarLayout } from '../src/shared/shortcuts'
 import type { Preferences } from '../src/shared/types'
 
 const key = (k: Partial<KeyLike> = {}): KeyLike => ({ key: 'b', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...k })
@@ -22,6 +22,8 @@ describe('isToggleSidebarKey', () => {
     expect(isToggleSidebarKey(key({ ctrlKey: true }), 'darwin')).toBe(false)
     expect(isToggleSidebarKey(key({ metaKey: true }), 'linux')).toBe(false)
     expect(isToggleSidebarKey(key({ metaKey: true, ctrlKey: true }), 'darwin')).toBe(false)
+    // Holding ⌘B toggles once, not on every auto-repeat.
+    expect(isToggleSidebarKey(key({ metaKey: true, repeat: true }), 'darwin')).toBe(false)
   })
 })
 
@@ -31,5 +33,19 @@ describe('showSidebar preference', () => {
     const { showSidebar: _, ...older } = DEFAULT_PREFERENCES
     expect(withDefaults(older as Partial<Preferences>).showSidebar).toBe(true)
     expect(withDefaults({ ...DEFAULT_PREFERENCES, showSidebar: false }).showSidebar).toBe(false)
+  })
+})
+
+describe('sidebar toggle and layout', () => {
+  it('toggle flips the sidebar both ways and keeps the rest', () => {
+    const hidden = withSidebarToggled(DEFAULT_PREFERENCES)
+    expect(hidden.showSidebar).toBe(false)
+    expect(withSidebarToggled(hidden).showSidebar).toBe(true)
+    expect({ ...hidden, showSidebar: true }).toEqual(DEFAULT_PREFERENCES)
+  })
+
+  it('hidden layout shows the button and insets headers', () => {
+    expect(sidebarLayout(false)).toEqual({ sidebar: false, showButton: true, dataSidebar: 'hidden' })
+    expect(sidebarLayout(true)).toEqual({ sidebar: true, showButton: false, dataSidebar: 'shown' })
   })
 })

@@ -5,10 +5,17 @@ export interface KeyLike {
   ctrlKey: boolean
   shiftKey: boolean
   altKey: boolean
+  /** Held key auto-repeat. */
+  repeat?: boolean
 }
 
-/** ⌘B on macOS, Ctrl+B elsewhere; Shift or Option/Alt held means another shortcut. */
+/** ⌘B on macOS, Ctrl+B elsewhere; Shift or Option/Alt held means another shortcut; a held key toggles once. */
 export function isToggleSidebarKey(e: KeyLike, platform: string): boolean {
   const mod = platform === 'darwin' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
-  return mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b'
+  return mod && !e.shiftKey && !e.altKey && !e.repeat && e.key.toLowerCase() === 'b'
+}
+
+/** What the window shows for `showSidebar`: the sidebar panel, or the "Mostrar barra lateral" button with headers inset past it. */
+export function sidebarLayout(showSidebar: boolean): { sidebar: boolean; showButton: boolean; dataSidebar: 'shown' | 'hidden' } {
+  return showSidebar ? { sidebar: true, showButton: false, dataSidebar: 'shown' } : { sidebar: false, showButton: true, dataSidebar: 'hidden' }
 }

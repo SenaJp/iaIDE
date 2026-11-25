@@ -60,6 +60,7 @@ O painel direito (inspetor) tem um botão para esconder e mostrar. A barra later
 
 - IF as preferências salvas não têm `showSidebar` THEN o sistema SHALL mostrar a barra lateral.
 - WHEN o foco está no terminal e o usuário pressiona ⌘B THEN o sistema SHALL alternar a barra lateral.
+- WHILE o usuário segura ⌘B o sistema SHALL alternar a barra lateral uma vez só, ignorando a repetição automática da tecla.
 
 ---
 
@@ -97,6 +98,15 @@ Proof: walk - click "Esconder barra lateral": sidebar gone, main view starts at 
 
 **C2** - While hidden, "Mostrar barra lateral" shows next to the traffic lights on every view (SIDE-01, AC 2)
 Proof: walk - sidebar hidden on Visão geral, Preferências and a worktree: the button sits right of the traffic lights on each
+
+**C10** - Hidden: no sidebar panel, the show button renders and headers are inset; shown: the reverse (SIDE-01, AC 2)
+Proof: `npx vitest run tests/shortcuts.test.ts -t "hidden layout shows the button and insets headers"`
+
+**C11** - The toggle flips `showSidebar` both ways and keeps every other preference (SIDE-01, AC 3)
+Proof: `npx vitest run tests/shortcuts.test.ts -t "toggle flips the sidebar both ways and keeps the rest"`
+
+**C12** - Holding ⌘B toggles once (edge cases)
+Proof: `npx vitest run tests/shortcuts.test.ts -t "other combinations do not toggle"`
 
 **C3** - "Mostrar barra lateral" brings the sidebar back (SIDE-01, AC 3)
 Proof: walk - click "Mostrar barra lateral": sidebar visible again

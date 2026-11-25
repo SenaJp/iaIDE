@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { PanelLeftOpen } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
-import { isToggleSidebarKey } from '@shared/shortcuts'
+import { isToggleSidebarKey, sidebarLayout } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import { Empty, IconButton } from './components/ui'
 import { ConfigView } from './features/config/ConfigPanel'
@@ -23,7 +23,7 @@ import { findWorktree, useStore } from './store'
 export function App(): ReactNode {
   const view = useStore((s) => s.view)
   const worktrees = useStore((s) => s.worktrees)
-  const showSidebar = useStore((s) => s.prefs.showSidebar)
+  const layout = sidebarLayout(useStore((s) => s.prefs.showSidebar))
   useAttention()
 
   useEffect(() => {
@@ -89,8 +89,8 @@ export function App(): ReactNode {
   return (
     <>
       <div className="bg-layer" aria-hidden />
-      <Group orientation="horizontal" className="relative z-[1] h-full" data-sidebar={showSidebar ? 'shown' : 'hidden'}>
-        {showSidebar && (
+      <Group orientation="horizontal" className="relative z-[1] h-full" data-sidebar={layout.dataSidebar}>
+        {layout.sidebar && (
           <>
             <Panel id="sidebar" defaultSize={264} minSize={210} maxSize={420}>
               <Sidebar />
@@ -101,7 +101,7 @@ export function App(): ReactNode {
         <Panel id="main" minSize={600}>
           <main className="relative h-full min-w-0 bg-ground">
             {main}
-            {!showSidebar && (
+            {layout.showButton && (
               // Just right of the macOS traffic lights; headers leave room for it (`.header-inset`).
               <IconButton label="Mostrar barra lateral" className="no-drag absolute top-[9px] left-[78px] z-10" onClick={() => void toggleSidebar()}>
                 <PanelLeftOpen size={14} />
