@@ -6,6 +6,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
 import { attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { SWEEP_EVERY_MS, cleanupMessage } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
@@ -303,15 +304,35 @@ app.whenReady().then(async () => {
 
   // Serialized: two terminals closing together must not race on the same `git worktree remove`.
   let sweeping: Promise<void> = Promise.resolve()
+  const busyWorktree = (wtPath: string): boolean => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/'))
   const sweepWorktrees = (only?: string): Promise<void> =>
-    (sweeping = sweeping.then(() =>
-      worktrees
-        .sweep((wtPath) => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/')), only)
-        .then((removed) => {
+    (sweeping = sweeping
+      .then(() =>
+        worktrees.sweep(busyWorktree, only).then((removed) => {
           for (const [projectId, paths] of removed) send('worktrees:changed', { projectId, removed: paths })
         })
-        .catch((e) => console.error('[worktrees] sweep failed', e))
-    ))
+      )
+      .then(() => worktrees.sweepMerged(busyWorktree, Date.now()))
+      .then((merged) => {
+        for (const r of merged) {
+          console.log('[worktrees] mergeada removida', r.path)
+          send('worktrees:changed', { projectId: r.projectId, removed: [r.path] })
+          const item: AttentionItem = {
+            id: randomUUID(),
+            sessionId: '',
+            cwd: r.path,
+            kind: 'cleanup',
+            title: projects.get(r.projectId).name,
+            body: cleanupMessage(r.branch, r.principal),
+            at: Date.now(),
+            read: false
+          }
+          send('attention:event', item)
+        }
+      })
+      .catch((e) => console.error('[worktrees] sweep failed', e)))
+  // Worktrees made outside iaIDE land in main without it knowing; IAIDE_SWEEP_MS shortens the wait for walks.
+  const sweepTimer = setInterval(() => void sweepWorktrees(), Number(process.env.IAIDE_SWEEP_MS) || SWEEP_EVERY_MS)
 
   const pomodoro = new PomodoroService({
     now: () => Date.now(),
@@ -612,6 +633,7 @@ app.whenReady().then(async () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(prefs().theme)
   })
   app.on('before-quit', () => {
+    clearInterval(sweepTimer)
     ptys.killAll()
     pomodoro.dispose()
     watcher.stop()
