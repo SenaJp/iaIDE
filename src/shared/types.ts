@@ -337,6 +337,8 @@ export interface IpcApi extends MarketIpcApi {
   'projects:remove': (id: string) => void
   'projects:setColor': (id: string, color: string | null) => void
   'projects:setPinned': (id: string, pinned: boolean) => void
+  /** First emoji grapheme of the text, or null to clear; throws 'Emoji inválido' otherwise. */
+  'projects:setEmoji': (id: string, emoji: string | null) => void
   'dialog:pickFolder': () => string | null
 
   'worktrees:list': (projectId: string) => Worktree[]
