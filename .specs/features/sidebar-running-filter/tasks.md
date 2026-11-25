@@ -121,7 +121,7 @@ Proof: `npx vitest run tests/chat-cards.test.ts -t "path in flight"`
 **C6** - With the filter on and nothing in flight the sidebar shows "Nenhum chat em execução" (RF-06, AC 6)
 Proof: `walk - filter on with no chat in flight shows "Nenhum chat em execução"`
 
-**C7** - Default and old stored preferences give `sidebarRunningOnly: false`; a stored `true` is kept (RF-07, AC 7)
+**C7** - Default and old stored preferences give `sidebarRunningOnly: false`; a stored `true` is kept; a click flips the flag both ways and keeps the rest (RF-07, AC 7)
 Proof: `npx vitest run tests/chat-cards.test.ts -t "running filter preference"`
 
 **C8** - Filter off or omitted lists the same chats as before (RF-08, AC 8)
@@ -129,6 +129,9 @@ Proof: `npx vitest run tests/chat-cards.test.ts -t "running filter off keeps the
 
 **C9** - Clicking the eye hides projects and worktrees without chats in flight, the eye shows pressed, and the state survives a restart (RF-01, RF-05, RF-07)
 Proof: `walk - toggle the eye with one running chat, restart, toggle back`
+
+**C10** - Filter off hides nothing; filter on hides a project or worktree with no chat in flight in its paths, and everything when there are no paths (RF-05, RF-06, AC 5-6)
+Proof: `npx vitest run tests/chat-cards.test.ts -t "filter hides groups without chats in flight"`
 
 ---
 

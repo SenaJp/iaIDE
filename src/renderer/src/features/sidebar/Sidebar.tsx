@@ -3,7 +3,8 @@ import { ChevronRight, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutD
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
-import { pathInFlight, runningFilterLabel } from '@shared/chats'
+import { filterHides, runningFilterLabel } from '@shared/chats'
+import { toggleRunningOnly } from '@shared/preferences'
 import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
 import { quickChatPath, sortProjects } from '@shared/projects'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
@@ -42,11 +43,7 @@ export function Sidebar(): ReactNode {
   const [newFor, setNewFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
-  const noneInFlight = useStore((s) => runningOnly && !pathInFlight(s.live, s.seen, Object.values(s.worktrees).flat().map((w) => w.path)))
-  const toggleRunningOnly = (): void => {
-    const prefs = useStore.getState().prefs
-    void savePrefs({ ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly })
-  }
+  const noneInFlight = useStore((s) => filterHides(runningOnly, s.live, s.seen, Object.values(s.worktrees).flat().map((w) => w.path)))
   // With a worktree open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
@@ -86,7 +83,7 @@ export function Sidebar(): ReactNode {
       <div className="flex items-center justify-between px-3 pt-2 pb-1">
         <span className="text-2xs font-medium text-ink-faint">Projetos</span>
         <div className="flex items-center gap-0.5">
-          <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={toggleRunningOnly}>
+          <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
           </IconButton>
           <IconButton label="Adicionar projeto" onClick={addProject}>
@@ -152,7 +149,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
-  const hidden = useStore((s) => s.prefs.sidebarRunningOnly && !pathInFlight(s.live, s.seen, list.map((w) => w.path)))
+  const hidden = useStore((s) => filterHides(s.prefs.sidebarRunningOnly, s.live, s.seen, list.map((w) => w.path)))
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
 
@@ -343,7 +340,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
-  const hidden = useStore((s) => s.prefs.sidebarRunningOnly && !pathInFlight(s.live, s.seen, [wt.path]))
+  const hidden = useStore((s) => filterHides(s.prefs.sidebarRunningOnly, s.live, s.seen, [wt.path]))
   const [removing, setRemoving] = useState<number | null>(null)
 
   async function deleteChats(): Promise<void> {

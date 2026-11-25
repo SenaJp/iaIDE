@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, chatCard, chatEntries, inFlight, pathInFlight, runningFilterLabel } from '../src/shared/chats'
-import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, chatCard, chatEntries, filterHides, inFlight, pathInFlight, runningFilterLabel } from '../src/shared/chats'
+import { DEFAULT_PREFERENCES, toggleRunningOnly, withDefaults } from '../src/shared/preferences'
 import type { LiveState, LiveStatus } from '../src/shared/types'
 
 const live = (sessionId: string, state: LiveState, o: Partial<LiveStatus> = {}): LiveStatus => ({
@@ -123,19 +123,20 @@ describe('sidebar running filter', () => {
   })
 
   it('running only keeps in flight chats', () => {
-    const sessions = [session('run', 40), session('wait', 30), session('new', 50), session('done', 20), session('gone', 60), session('pin', 5, 1), session('old', 1)]
+    const sessions = [session('run', 40), session('wait', 30), session('new', 50), session('done', 20), session('gone', 60), session('pin', 5, 1), session('prun', 3, 2), session('old', 1)]
     const open = [{ sessionId: 'done', ptyId: 'p1' }, { sessionId: 'run', ptyId: 'p2' }]
+    const withPinned = { ...states, prun: live('prun', 'running', { at: 35 }) }
     for (const active of [true, false]) {
-      const list = chatEntries({ sessions, open, live: states, seen, active, runningOnly: true, path: '/r' })
-      // Waiting, unread, then by last interaction; pinned, open-but-idle, exited and old chats are dropped.
-      expect(ids(list)).toEqual(['wait', 'new', 'run'])
+      const list = chatEntries({ sessions, open, live: withPinned, seen, active, runningOnly: { path: '/r' } })
+      // Waiting, unread, pinned, then by last interaction; a pinned chat in flight stays, idle pinned, open-but-idle, exited and old chats are dropped.
+      expect(ids(list)).toEqual(['wait', 'new', 'prun', 'run'])
       expect(list.find((c) => c.sessionId === 'run')?.ptyId).toBe('p2')
     }
   })
 
   it('running only adds live chats missing from the query', () => {
     const extra = { ...states, bg: live('bg', 'running', { cwd: '/r/src', at: 70 }), tab: live('tab', 'running', { at: 80 }), far: live('far', 'running', { cwd: '/r2', at: 90 }) }
-    const list = chatEntries({ sessions: [session('run', 40)], open: [{ sessionId: 'tab', ptyId: 'p1' }], live: extra, seen, active: false, runningOnly: true, path: '/r' })
+    const list = chatEntries({ sessions: [session('run', 40)], open: [{ sessionId: 'tab', ptyId: 'p1' }], live: extra, seen, active: false, runningOnly: { path: '/r' } })
     expect(ids(list)).toEqual(['wait', 'new', 'tab', 'bg', 'run'])
     expect(list.find((c) => c.sessionId === 'bg')).toMatchObject({ title: IN_FLIGHT_TITLE, indexed: false, ptyId: null, lastAt: 70 })
     // Already an open tab: listed once, with its pty.
@@ -155,12 +156,30 @@ describe('sidebar running filter', () => {
     expect(pathInFlight({}, {}, ['/r'])).toBe(false)
   })
 
+  it('filter hides groups without chats in flight', () => {
+    const lv = { run: live('run', 'running', { cwd: '/r/src' }), done: states.done }
+    // Filter off: nothing hidden, whatever the state.
+    expect(filterHides(false, {}, {}, ['/r'])).toBe(false)
+    expect(filterHides(false, {}, {}, [])).toBe(false)
+    // Filter on: a project or worktree is hidden unless one of its paths has a chat in flight.
+    expect(filterHides(true, lv, seen, ['/r'])).toBe(false)
+    expect(filterHides(true, lv, seen, ['/r2', '/r'])).toBe(false)
+    expect(filterHides(true, lv, seen, ['/r2'])).toBe(true)
+    expect(filterHides(true, { done: states.done }, seen, ['/r'])).toBe(true)
+    // No worktrees at all: everything is hidden, so the sidebar shows the empty message.
+    expect(filterHides(true, lv, seen, [])).toBe(true)
+  })
+
   it('running filter preference', () => {
     expect(DEFAULT_PREFERENCES.sidebarRunningOnly).toBe(false)
     const { sidebarRunningOnly: _, ...old } = DEFAULT_PREFERENCES
     expect(withDefaults(old).sidebarRunningOnly).toBe(false)
     expect(withDefaults(null).sidebarRunningOnly).toBe(false)
     expect(withDefaults({ sidebarRunningOnly: true }).sidebarRunningOnly).toBe(true)
+    // A click on the eye flips the flag both ways and keeps the other preferences.
+    const on = toggleRunningOnly(DEFAULT_PREFERENCES)
+    expect(on).toEqual({ ...DEFAULT_PREFERENCES, sidebarRunningOnly: true })
+    expect(toggleRunningOnly(on)).toEqual(DEFAULT_PREFERENCES)
   })
 
   it('running filter off keeps the usual list', () => {
@@ -169,7 +188,7 @@ describe('sidebar running filter', () => {
     const extra = { ...states, bg: live('bg', 'running', { at: 70 }) }
     for (const active of [true, false]) {
       const base = chatEntries({ sessions, open, live: extra, seen, active })
-      expect(chatEntries({ sessions, open, live: extra, seen, active, runningOnly: false, path: '/r' })).toEqual(base)
+      expect(chatEntries({ sessions, open, live: extra, seen, active, runningOnly: undefined })).toEqual(base)
     }
     expect(ids(chatEntries({ sessions, open, live: extra, seen, active: true }))).toEqual(['pin', 'run', 'done', 'old'])
     expect(ids(chatEntries({ sessions, open, live: extra, seen, active: false }))).toEqual(['pin', 'done'])

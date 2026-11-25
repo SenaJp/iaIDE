@@ -36,6 +36,11 @@ export function prefsEffects(prev: Preferences, next: Preferences): { repaint: b
   return { repaint: next.theme !== prev.theme || next.background !== prev.background, fontSize: next.terminalFontSize !== prev.terminalFontSize }
 }
 
+/** Preferences after a click on the sidebar's eye button: the running-only filter flipped, the rest kept. */
+export function toggleRunningOnly(prefs: Preferences): Preferences {
+  return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
+}
+
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   return {

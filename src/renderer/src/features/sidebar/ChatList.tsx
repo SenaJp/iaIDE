@@ -24,7 +24,7 @@ export function ChatList({ path, active }: { path: string; active: boolean }): R
   const [editing, setEditing] = useState<string | null>(null)
   const q = useQuery(() => call('sessions:list', { worktreePath: path, limit: LIMIT, pinnedFirst: true, sidebar: true }), [path], { refreshOn: 'index' })
 
-  const chats = chatEntries({ sessions: q.data ?? [], open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })), live, seen, active, runningOnly, path })
+  const chats = chatEntries({ sessions: q.data ?? [], open: open.map((t) => ({ sessionId: t.sessionId!, ptyId: t.ptyId })), live, seen, active, runningOnly: runningOnly ? { path } : undefined })
   if (!chats.length) return null
 
   const ref = (c: ChatEntry): ChatRef => ({ sessionId: c.sessionId, cwd: path, ptyId: c.ptyId, indexed: c.indexed, pinned: c.pinned })

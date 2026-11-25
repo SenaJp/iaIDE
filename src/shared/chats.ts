@@ -18,6 +18,11 @@ export function pathInFlight(live: Record<string, LiveStatus>, seen: Record<stri
   return Object.values(live).some((s) => inside(s.cwd, paths) && inFlight(s, seen[s.sessionId]))
 }
 
+/** With the running-only filter on, whether a sidebar group (a project's worktrees, or one worktree) is hidden: none of `paths` has a chat in flight. */
+export function filterHides(runningOnly: boolean, live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): boolean {
+  return runningOnly && !pathInFlight(live, seen, paths)
+}
+
 /** Label of the eye button that toggles the running-only filter. */
 export function runningFilterLabel(on: boolean): string {
   return on ? 'Mostrar todos os chats' : 'Mostrar só chats em execução'
@@ -37,7 +42,7 @@ export interface ChatEntry {
 /**
  * Chats of a worktree: waiting, unread, pinned, then by last interaction (transcript writes + live hook events), newest first.
  * Open tabs, pinned and pending chats are always listed; other past conversations only for the worktree being viewed.
- * `runningOnly` lists only in-flight chats, adding live ones of `path` the query did not return.
+ * `runningOnly` lists only in-flight chats, adding live ones of its `path` (the worktree) the query did not return.
  */
 export function chatEntries(o: {
   sessions: Pick<SessionSummary, 'id' | 'title' | 'lastAt' | 'pinnedAt'>[]
@@ -45,8 +50,7 @@ export function chatEntries(o: {
   live: Record<string, LiveStatus>
   seen: Record<string, number>
   active: boolean
-  runningOnly?: boolean
-  path?: string
+  runningOnly?: { path: string }
 }): ChatEntry[] {
   const byId = new Map<string, ChatEntry>()
   const pendingFor = (id: string): Pending => pendingOf(o.live[id], o.seen[id])
@@ -57,9 +61,9 @@ export function chatEntries(o: {
     if (!visible) continue
     byId.set(s.id, { sessionId: s.id, title: s.title, lastAt: s.lastAt, ptyId: null, pinned, indexed: true, pending: pendingFor(s.id) })
   }
-  if (o.runningOnly && o.path) {
+  if (o.runningOnly) {
     for (const st of Object.values(o.live)) {
-      if (byId.has(st.sessionId) || !inside(st.cwd, [o.path]) || !running(st.sessionId)) continue
+      if (byId.has(st.sessionId) || !inside(st.cwd, [o.runningOnly.path]) || !running(st.sessionId)) continue
       byId.set(st.sessionId, { sessionId: st.sessionId, title: IN_FLIGHT_TITLE, lastAt: st.at, ptyId: null, pinned: false, indexed: false, pending: pendingFor(st.sessionId) })
     }
   }
