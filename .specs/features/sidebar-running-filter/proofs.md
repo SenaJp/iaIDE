@@ -1,8 +1,8 @@
 # sidebar-running-filter proofs
 
-**HEAD**: 3932ac4
+**HEAD**: 1f7b5d1
 **Tree**: clean
-**Result**: 11 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 15 pass, 0 fail; mutations 0 killed, 1 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -15,5 +15,15 @@
 | C7 | `npx vitest run tests/chat-cards.test.ts -t "running filter preference"` | 1 | 1 | pass |
 | C8 | `npx vitest run tests/chat-cards.test.ts -t "running filter off keeps the usual list"` | 1 | 1 | pass |
 | C9 | `walk - toggle the eye with one running chat, restart, toggle back` | - | - | pass (Walked) |
+| C10 | `npx vitest run tests/chat-cards.test.ts -t "filter hides groups without chats in flight"` | 1 | 1 | pass |
+| C11 | `npx vitest run tests/chat-cards.test.ts -t "tab on screen stays listed"` | 1 | 1 | pass |
+| C12 | `npx vitest run tests/chat-cards.test.ts -t "worktree on screen stays listed"` | 1 | 1 | pass |
+| C13 | `npx vitest run tests/chat-cards.test.ts -t "nested worktree owns its chats"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| spec refused | `  mutation 2: runningOnly: runningOnly ? { path } : u… occurs 0 times in src/r` | no |

@@ -8,8 +8,8 @@
   },
   {
     "file": "src/renderer/src/features/sidebar/ChatList.tsx",
-    "old": "runningOnly: runningOnly ? { path } : undefined",
-    "new": "runningOnly: runningOnly ? {} : undefined",
+    "old": "runningOnly: runningOnly ? { path, worktrees, keep } : undefined",
+    "new": "runningOnly: runningOnly ? { worktrees, keep } : undefined",
     "proof": "npm run typecheck",
     "label": "C4 (re-pointed) ChatList does not pass the worktree path - the path is now required inside `runningOnly`, so the type check holds it"
   },
