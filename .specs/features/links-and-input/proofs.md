@@ -1,6 +1,6 @@
 # links-and-input proofs
 
-**HEAD**: 08a8bc3
+**HEAD**: 52c8cf5
 **Tree**: clean
 **Result**: 13 pass, 0 fail; mutations 3 killed, 0 not
 
