@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 51,
+  "next_id": 54,
   "lessons": [
     {
       "id": "L-001",
@@ -914,6 +914,60 @@
       ],
       "created": "2026-11-25T22:27:13Z",
       "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-051",
+      "key": "ac_gap::check that a git branch exists with show ref verify refs heads name not rev parse verify which also accepts revisions like master 0 or main 0",
+      "text": "Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts setPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-052",
+      "key": "surviving_mutant::test a count threshold at its boundary value of 1 not only at a larger example",
+      "text": "Test a count threshold at its boundary value of 1, not only at a larger example",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C18, C20 (tests)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-053",
+      "key": "surviving_mutant::give each guard in a service method a test that reaches it so removing the guard fails a test",
+      "text": "Give each guard in a service method a test that reaches it, so removing the guard fails a test",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts checkoutPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
     }
   ]
 }

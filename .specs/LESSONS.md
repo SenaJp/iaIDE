@@ -312,6 +312,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
 - last seen: 2026-11-25T22:27:13Z
 
+### L-051 - Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts setPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-052 - Test a count threshold at its boundary value of 1, not only at a larger example
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: principal-branch
+- evidence: C18, C20 (tests)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-053 - Give each guard in a service method a test that reaches it, so removing the guard fails a test
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts checkoutPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
