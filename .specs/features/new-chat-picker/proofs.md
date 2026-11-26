@@ -1,8 +1,8 @@
 # new-chat-picker proofs
 
-**HEAD**: c595e11
+**HEAD**: 9b770ef
 **Tree**: clean
-**Result**: 20 pass, 0 fail; mutations 3 killed, 0 not
+**Result**: 21 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -24,6 +24,7 @@
 | C16 | `npx vitest run tests/worktrees.test.ts -t "main branch chat uses master when there is no main"` | 1 | 1 | pass |
 | C17 | `npx vitest run tests/worktrees.test.ts -t "main branch chat replaces slashes in the folder name"` | 1 | 1 | pass |
 | C18 | `npx vitest run tests/worktrees.test.ts -t "main branch chat recreates a worktree whose folder is gone"` | 1 | 1 | pass |
+| C19 | `npx vitest run tests/worktrees.test.ts -t "main branch chat follows the chosen principal"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
 
@@ -31,6 +32,6 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| NC-10: drop the folder-exists guard (git alone decides) | `src/main/services/git.ts:270` | yes |
-| NC-08: master beats main when both exist locally | `src/main/services/git.ts:265` | yes |
-| NC-06: keep / in the folder name (nested dirs) | `src/main/services/git.ts:270` | yes |
+| NC-10: drop the folder-exists guard (git alone decides) | `src/main/services/git.ts:305` | yes |
+| NC-08: master beats main when both exist locally (moved into principal() by the merge of principal-branch) | `src/main/services/git.ts:440` | yes |
+| NC-06: keep / in the folder name (nested dirs) | `src/main/services/git.ts:305` | yes |
