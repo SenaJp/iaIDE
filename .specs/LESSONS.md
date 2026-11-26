@@ -312,6 +312,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
 - last seen: 2026-11-25T22:27:13Z
 
+### L-051 - When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F1 (git.ts:265) (main-git)
+- last seen: 2026-11-26T14:14:56Z
+
+### L-052 - Test an app-side guard with input the underlying tool would accept, and assert the app's own message
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F2 (git.ts:268) (main-git)
+- last seen: 2026-11-26T14:14:56Z
+
+### L-053 - Cover each name transformation the spec states with an input that triggers it
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F3 (git.ts:269) (main-git)
+- last seen: 2026-11-26T14:14:56Z
+
+### L-054 - Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F4 (NC-13) (main-git)
+- last seen: 2026-11-26T14:14:56Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

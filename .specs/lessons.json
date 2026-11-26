@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 51,
+  "next_id": 55,
   "lessons": [
     {
       "id": "L-001",
@@ -914,6 +914,78 @@
       ],
       "created": "2026-11-25T22:27:13Z",
       "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-051",
+      "key": "surviving_mutant::when a rule picks between fallbacks test a fixture where several candidates exist at once not only one",
+      "text": "When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F1 (git.ts:265) (main-git)"
+      ],
+      "created": "2026-11-26T14:14:56Z",
+      "last_seen": "2026-11-26T14:14:56Z"
+    },
+    {
+      "id": "L-052",
+      "key": "surviving_mutant::test an app side guard with input the underlying tool would accept and assert the app s own message",
+      "text": "Test an app-side guard with input the underlying tool would accept, and assert the app's own message",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F2 (git.ts:268) (main-git)"
+      ],
+      "created": "2026-11-26T14:14:56Z",
+      "last_seen": "2026-11-26T14:14:56Z"
+    },
+    {
+      "id": "L-053",
+      "key": "surviving_mutant::cover each name transformation the spec states with an input that triggers it",
+      "text": "Cover each name transformation the spec states with an input that triggers it",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F3 (git.ts:269) (main-git)"
+      ],
+      "created": "2026-11-26T14:14:56Z",
+      "last_seen": "2026-11-26T14:14:56Z"
+    },
+    {
+      "id": "L-054",
+      "key": "ac_gap::treat git worktrees whose folder is gone prunable as absent before choosing a worktree path",
+      "text": "Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path",
+      "signal": "ac_gap",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F4 (NC-13) (main-git)"
+      ],
+      "created": "2026-11-26T14:14:56Z",
+      "last_seen": "2026-11-26T14:14:56Z"
     }
   ]
 }
