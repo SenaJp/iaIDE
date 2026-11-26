@@ -330,6 +330,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/main/services/git.ts checkoutPrincipal (main)
 - last seen: 2026-11-26T14:05:42Z
 
+### L-054 - Compare folders by identity (stat dev and inode) rather than by path text, so symlinks and letter case cannot slip past a guard
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: git-init-on-add
+- evidence: src/main/services/git.ts initRefusal (main)
+- last seen: 2026-11-26T14:17:26Z
+
+### L-055 - Assert the exact error message a failure path promises, not only that it rejects
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: git-init-on-add
+- evidence: C4 (tests)
+- last seen: 2026-11-26T14:17:26Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
