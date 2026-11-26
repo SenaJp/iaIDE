@@ -4,6 +4,7 @@ import {
   chatMenu,
   chatMenuFor,
   decisionMenu,
+  newChatMenu,
   projectMenu,
   restartPlan,
   terminalMenu,
@@ -12,7 +13,7 @@ import {
   worktreeContaining,
   worktreeMenu
 } from '../src/shared/menus'
-import type { MenuItem } from '../src/shared/types'
+import type { MenuItem, Project } from '../src/shared/types'
 
 /** Labels in order, separators as '—', submenu parents as 'Label ▸'. */
 const labels = (items: MenuItem[]): string[] => items.map((i) => ('separator' in i ? '—' : i.submenu ? `${i.label} ▸` : i.label))
@@ -70,6 +71,21 @@ describe('sidebar menus', () => {
     expect(checked(azul)).toEqual(['Azul'])
     expect(checked(projectMenu({ expanded: true, color: null, pinned: false }))).toEqual(['Sem cor'])
     expect(checked(projectMenu({ expanded: true, color: '#123456', pinned: false }))).toEqual([])
+  })
+
+  it('new chat menu lists every project in sidebar order', () => {
+    const proj = (id: string, name: string, pinnedAt: number | null = null): Project => ({ id, name, repoPath: `/r/${id}`, createdAt: 0, color: null, pinnedAt, emoji: null })
+    const m = newChatMenu([proj('c', 'zeta'), proj('a', 'Alfa'), proj('p', 'Pinned', 5), proj('b', 'beta')])
+    expect(m).toEqual([
+      { id: 'project:p', label: 'Pinned' },
+      { id: 'project:a', label: 'Alfa' },
+      { id: 'project:b', label: 'beta' },
+      { id: 'project:c', label: 'zeta' }
+    ])
+  })
+
+  it('new chat menu without projects', () => {
+    expect(newChatMenu([])).toEqual([{ id: 'none', label: 'Nenhum projeto', enabled: false }])
   })
 
   it('worktree menu items in order', () => {

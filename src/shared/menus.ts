@@ -1,6 +1,7 @@
 // Context-menu contents, kept pure so what each menu offers (and when) is unit-tested.
 // Components show these with `menu:popup` and dispatch on the returned id.
-import type { DecisionKind, MenuItem, PtyMode, TimelineKind } from './types'
+import { sortProjects } from './projects'
+import type { DecisionKind, MenuItem, Project, PtyMode, TimelineKind } from './types'
 
 const SEP: MenuItem = { separator: true }
 
@@ -41,6 +42,12 @@ export function terminalMenu(o: { hasSelection: boolean; exited: boolean }): Men
     SEP,
     { id: 'close', label: 'Fechar terminal' }
   ]
+}
+
+/** "Novo chat em um projeto": one item per project in sidebar order; ids are `project:<id>`. */
+export function newChatMenu(projects: Project[]): MenuItem[] {
+  if (projects.length === 0) return [{ id: 'none', label: 'Nenhum projeto', enabled: false }]
+  return sortProjects(projects).map((p) => ({ id: `project:${p.id}`, label: p.name }))
 }
 
 /** Color ids are `color:<hex>` and `color:none`. */
