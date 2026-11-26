@@ -286,7 +286,7 @@ export class WorktreeService {
       .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
       .run(dir, projectId, title, Date.now())
     const all = await this.list(projectId)
-    const wt = all.find((w) => w.path === dir || fs.realpathSync(w.path) === fs.realpathSync(dir))
+    const wt = all.find((w) => sameFolder(w.path, dir))
     if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
     return wt
   }
@@ -311,7 +311,7 @@ export class WorktreeService {
     this.db
       .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
       .run(dir, projectId, branch, Date.now())
-    const wt = (await this.list(projectId)).find((w) => w.path === dir || fs.realpathSync(w.path) === fs.realpathSync(dir))
+    const wt = (await this.list(projectId)).find((w) => sameFolder(w.path, dir))
     if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
     return wt.path
   }

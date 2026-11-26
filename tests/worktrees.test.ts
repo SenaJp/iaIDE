@@ -58,6 +58,18 @@ describe('worktrees', () => {
     expect(await wts.list(p.id)).toHaveLength(1)
   })
 
+  it('creates a worktree while another one has its folder deleted outside git', async () => {
+    const projects = new ProjectService(db)
+    const wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
+    const p = await projects.add(repo)
+    const gone = path.join(tmp, 'gone')
+    sh(repo, 'worktree', 'add', '-q', '-b', 'gone', gone)
+    fs.rmSync(gone, { recursive: true, force: true })
+
+    const wt = await wts.create(p.id, 'Nova', undefined, true)
+    expect(wt.branch).toBe('nova')
+  })
+
   it('registers the main repo when a linked worktree is picked', async () => {
     const projects = new ProjectService(db)
     const wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
