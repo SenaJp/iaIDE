@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - the menu contents are a pure function in `src/shared/menus.ts` (L-001); picking or creating the main-branch folder is `WorktreeService.mainBranchPath` in `src/main/services/git.ts`, reusing `defaultBranchFrom`, behind a new `worktrees:mainBranch` channel; `Sidebar.tsx` only shows the menu, calls the channel, reloads the project's worktrees and opens the terminal
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-26 - user: "sim"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -114,8 +114,8 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] Header matches `.specs/features/new-chat-picker/captures/sidebar-projetos.png` with the `+` after the eye
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Header matches `.specs/features/new-chat-picker/captures/sidebar-projetos.png` with the `+` after the eye
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

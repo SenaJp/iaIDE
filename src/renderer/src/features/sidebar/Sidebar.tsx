@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
 import { filterHides, runningFilterLabel } from '@shared/chats'
 import { toggleRunningOnly } from '@shared/preferences'
-import { projectMenu, worktreeMenu } from '@shared/menus'
+import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
 import { themeById } from '@shared/themes'
@@ -73,6 +73,21 @@ export function Sidebar(): ReactNode {
     }
   }
 
+  // Any project, also one the running-only filter hides; the chat runs on its principal branch.
+  async function newChatInProject(): Promise<void> {
+    const choice = await call('menu:popup', newChatMenu(useStore.getState().projects))
+    if (!choice?.startsWith('project:')) return
+    const projectId = choice.slice('project:'.length)
+    setError(null)
+    try {
+      const dir = await call('worktrees:mainBranch', projectId)
+      useStore.getState().setWorktrees(projectId, await call('worktrees:list', projectId))
+      await openTerminal(dir, 'new')
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
   return (
     <aside className="flex h-full flex-col border-r border-line bg-panel">
       <div className="drag flex h-[42px] shrink-0 items-center justify-end gap-1.5 pr-2 pl-20">
@@ -97,6 +112,9 @@ export function Sidebar(): ReactNode {
         <div className="flex items-center gap-0.5">
           <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
+          </IconButton>
+          <IconButton label="Novo chat em um projeto" onClick={() => void newChatInProject()}>
+            <Plus size={14} />
           </IconButton>
           <IconButton label="Adicionar projeto" onClick={addProject}>
             <FolderPlus size={14} />
