@@ -153,3 +153,32 @@ describe('cleanup against the principal', () => {
     expect(fs.existsSync(dir)).toBe(true)
   })
 })
+
+describe('checkout of the principal in the root folder', () => {
+  const current = (): string => sh(repo, 'branch', '--show-current').trim()
+
+  beforeEach(async () => {
+    sh(repo, 'checkout', '-q', '-b', 'feat/x')
+    await projects.setPrincipal(id, 'master')
+  })
+
+  it('checks out the principal in the root', async () => {
+    const list = await wts.checkoutPrincipal(id)
+    expect(current()).toBe('master')
+    expect(list[0]).toMatchObject({ path: repo, branch: 'master', isMain: true })
+  })
+
+  it('refuses a dirty root', async () => {
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'a')
+    fs.writeFileSync(path.join(repo, 'b.txt'), 'b')
+    await expect(wts.checkoutPrincipal(id)).rejects.toThrow('A pasta raiz tem 2 arquivo(s) alterados sem commit. Faça commit/stash antes.')
+    expect(current()).toBe('feat/x')
+  })
+
+  it("surfaces git's error", async () => {
+    // git refuses a branch already checked out in another worktree.
+    sh(repo, 'worktree', 'add', '-q', path.join(tmp, 'master-wt'), 'master')
+    await expect(wts.checkoutPrincipal(id)).rejects.toThrow(/'master' is already (used by worktree|checked out) at/)
+    expect(current()).toBe('feat/x')
+  })
+})

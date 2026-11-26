@@ -388,6 +388,17 @@ export class WorktreeService {
     return { branch, chosen: p.principalBranch, detected, exists: branch !== null && (await local(branch)) }
   }
 
+  /** Checks out the principal branch in the root folder; refuses when the root has uncommitted changes. */
+  async checkoutPrincipal(projectId: string): Promise<Worktree[]> {
+    const info = await this.principal(projectId)
+    if (!info.branch || !info.exists) throw new Error(`Branch local não encontrada: ${info.branch ?? ''}`)
+    const root = (await this.list(projectId)).find((w) => w.isMain)!.path
+    const s = await this.status(root)
+    if (s.dirty > 0) throw new Error(`A pasta raiz tem ${s.dirty} arquivo(s) alterados sem commit. Faça commit/stash antes.`)
+    await git(root, ['checkout', info.branch])
+    return this.list(projectId)
+  }
+
   /** Local branch names, most recent commit first. */
   async branches(projectId: string): Promise<string[]> {
     const p = this.projects.get(projectId)

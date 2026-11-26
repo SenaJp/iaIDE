@@ -124,8 +124,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] `tests/principal-branch-service.test.ts` covers C19, C20, C20b
-- [ ] Gate check passes: `npm test`
+- [x] `tests/principal-branch-service.test.ts` covers C19, C20, C20b
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
