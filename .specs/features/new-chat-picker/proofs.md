@@ -1,12 +1,12 @@
 # new-chat-picker proofs
 
-**HEAD**: 5a79391
+**HEAD**: 5ef9500
 **Tree**: clean
-**Result**: 19 pass, 1 fail; mutations 3 killed, 0 not
+**Result**: 20 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
-| C1 | `browser captures/sidebar-projetos.running.png` | - | - | **diverges** (screens.md) |
+| C1 | `browser captures/sidebar-projetos.running.png` | - | - | pass |
 | C2 | `npx vitest run tests/menus.test.ts -t "new chat menu lists every project in sidebar order"` | 1 | 1 | pass |
 | C3 | `npx vitest run tests/menus.test.ts -t "new chat menu without projects"` | 1 | 1 | pass |
 | C4 | `walk - olho ligado, + → projeto escondido: aparece a worktree na barra e um terminal claude novo nela, na view` | - | - | pass (Walked) |
