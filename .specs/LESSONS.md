@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 5 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle
-- evidence: mutations.json C18 (renderer) (+4 more)
-- last seen: 2026-11-25T14:11:04Z
+- signal: `surviving_mutant` · recurrence: 6 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup
+- evidence: mutations.json C18 (renderer) (+5 more)
+- last seen: 2026-11-25T19:46:09Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -234,29 +234,161 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/shared/attention.ts badgeCount (shared)
 - last seen: 2026-11-25T18:53:58Z
 
-### L-038 - Before removing a worktree folder, check that no other worktree root lives inside it; git deletes nested worktrees with it.
+### L-038 - Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:282 (status without -u) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-039 - Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reset --hard lost commits) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-040 - Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/services/git.ts:286 (reflog count >1) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-041 - Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:347 (send before window) (main)
+- last seen: 2026-11-25T19:46:09Z
+
+### L-042 - Measure an idle window from every event that matters, including the merge, not only the last commit.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)
+- last seen: 2026-11-25T19:46:10Z
+
+### L-043 - Clamp numeric env overrides with a floor and a default in a tested parser.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: merged-worktree-cleanup
+- evidence: src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)
+- last seen: 2026-11-25T19:46:10Z
+
+### L-044 - Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-badge
+- evidence: Sidebar.tsx:199 (hover filter + fixed popover) (renderer)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-045 - When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: Sidebar.tsx:226 (pending chip theme colors) (shared)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-046 - A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-badge
+- evidence: ProjectAppearance.tsx:29 (error only logged) (renderer)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-047 - Every approved look decision gets an assertion that a plausible default would fail.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:89 (grey ink mutation) (shared)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-048 - Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:112 (© ™ accepted) (shared)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-049 - Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: project-badge
+- evidence: tasks.md:194 (context menu not walked) (main)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-050 - Color derivations get a case where the input equals the background they mix with.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-badge
+- evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
+- last seen: 2026-11-25T22:27:13Z
+
+### L-051 - Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts setPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-052 - Test a count threshold at its boundary value of 1, not only at a larger example
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: principal-branch
+- evidence: C18, C20 (tests)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-053 - Give each guard in a service method a test that reaches it, so removing the guard fails a test
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts checkoutPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-054 - Compare folders by identity (stat dev and inode) rather than by path text, so symlinks and letter case cannot slip past a guard
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: git-init-on-add
+- evidence: src/main/services/git.ts initRefusal (main)
+- last seen: 2026-11-26T14:17:26Z
+
+### L-055 - Assert the exact error message a failure path promises, not only that it rejects
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: git-init-on-add
+- evidence: C4 (tests)
+- last seen: 2026-11-26T14:17:26Z
+
+### L-056 - When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F1 (git.ts:265) (main-git)
+- last seen: 2026-11-26T14:18:15Z
+
+### L-057 - Test an app-side guard with input the underlying tool would accept, and assert the app's own message
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F2 (git.ts:268) (main-git)
+- last seen: 2026-11-26T14:18:15Z
+
+### L-058 - Cover each name transformation the spec states with an input that triggers it
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F3 (git.ts:269) (main-git)
+- last seen: 2026-11-26T14:18:15Z
+
+### L-059 - Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
+- features: new-chat-picker
+- evidence: verification.md F4 (NC-13) (main-git)
+- last seen: 2026-11-26T14:18:15Z
+
+### L-060 - Before removing a worktree folder, check that no other worktree root lives inside it; git deletes nested worktrees with it.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `git` · harmful: 0
 - features: old-cleanup
 - evidence: verification.md finding 1 (nested worktree) (git)
-- last seen: 2026-11-25T20:15:09Z
+- last seen: 2026-11-26T20:36:28Z
 
-### L-039 - Never delete the repository's main branch in any cleanup, even when git branch -d would accept it.
+### L-061 - Never delete the repository's main branch in any cleanup, even when git branch -d would accept it.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `git` · harmful: 0
 - features: old-cleanup
 - evidence: verification.md finding 2 (main branch deleted) (git)
-- last seen: 2026-11-25T20:15:09Z
+- last seen: 2026-11-26T20:36:28Z
 
-### L-040 - Main's live terminal list is not the renderer's tab list; take what the user sees from the renderer.
+### L-062 - Main's live terminal list is not the renderer's tab list; take what the user sees from the renderer.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: old-cleanup
 - evidence: verification.md finding 3 (open tab) (main)
-- last seen: 2026-11-25T20:15:09Z
+- last seen: 2026-11-26T20:36:28Z
 
-### L-041 - Prove fail-safe defaults and git facts with tests that make the dependency fail or use real git, not only the pure verdict.
+### L-063 - Prove fail-safe defaults and git facts with tests that make the dependency fail or use real git, not only the pure verdict.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
 - features: old-cleanup
 - evidence: mutations.json C17/C30 (tests)
-- last seen: 2026-11-25T20:15:09Z
+- last seen: 2026-11-26T20:36:28Z
 
 ## Quarantined (failed when applied - ignore)
 

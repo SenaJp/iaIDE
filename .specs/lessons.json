@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 42,
+  "next_id": 64,
   "lessons": [
     {
       "id": "L-001",
@@ -17,19 +17,21 @@
         "background",
         "context-menus",
         "project-pin",
-        "left-sidebar-toggle"
+        "left-sidebar-toggle",
+        "merged-worktree-cleanup"
       ],
-      "recurrence": 5,
+      "recurrence": 6,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
         "mutations.json C2 (renderer)",
         "mutations.json C20 (renderer)",
         "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
-        "mutations.json C2 (renderer) (renderer)"
+        "mutations.json C2 (renderer) (renderer)",
+        "NotificationCenter.tsx:44 (C15 survived) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-25T14:11:04Z"
+      "last_seen": "2026-11-25T19:46:09Z"
     },
     {
       "id": "L-002",
@@ -681,6 +683,402 @@
     },
     {
       "id": "L-038",
+      "key": "ac_gap::force untracked files on when reading dirtiness before deleting anything user git config can hide them",
+      "text": "Force untracked files on when reading dirtiness before deleting anything; user git config can hide them.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:282 (status without -u) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-039",
+      "key": "ac_gap::before deleting a branch or worktree check every commit its reflogs hold is reachable from what stays",
+      "text": "Before deleting a branch or worktree, check every commit its reflogs hold is reachable from what stays.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reset --hard lost commits) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::judge reflog entries by their subject not their count fast forwards and checkouts also add entries",
+      "text": "Judge reflog entries by their subject, not their count; fast-forwards and checkouts also add entries.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts:286 (reflog count >1) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-041",
+      "key": "ac_gap::events produced before the window loads or while it is closed must be held and delivered once the renderer asks",
+      "text": "Events produced before the window loads or while it is closed must be held and delivered once the renderer asks.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:347 (send before window) (main)"
+      ],
+      "created": "2026-11-25T19:46:09Z",
+      "last_seen": "2026-11-25T19:46:09Z"
+    },
+    {
+      "id": "L-042",
+      "key": "ac_gap::measure an idle window from every event that matters including the merge not only the last commit",
+      "text": "Measure an idle window from every event that matters, including the merge, not only the last commit.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/worktreeCleanup.ts:3 (idle not from merge) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
+    },
+    {
+      "id": "L-043",
+      "key": "ac_gap::clamp numeric env overrides with a floor and a default in a tested parser",
+      "text": "Clamp numeric env overrides with a floor and a default in a tested parser.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "merged-worktree-cleanup"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:335 (IAIDE_SWEEP_MS) (main)"
+      ],
+      "created": "2026-11-25T19:46:10Z",
+      "last_seen": "2026-11-25T19:46:10Z"
+    },
+    {
+      "id": "L-044",
+      "key": "ac_gap::walk popovers with real mouse input css filter or transform on a hovered ancestor turns position fixed into a clipped child so portal them",
+      "text": "Walk popovers with real mouse input; CSS filter or transform on a hovered ancestor turns position fixed into a clipped child, so portal them.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Sidebar.tsx:199 (hover filter + fixed popover) (renderer)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-045",
+      "key": "spec_precision_gap::when a surface gets a new background re check the contrast of every element drawn on it not only the main text",
+      "text": "When a surface gets a new background, re-check the contrast of every element drawn on it, not only the main text.",
+      "signal": "spec_precision_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Sidebar.tsx:226 (pending chip theme colors) (shared)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-046",
+      "key": "ac_gap::a refusal from main must reach the user on screen logging it and reverting silently fails the criterion",
+      "text": "A refusal from main must reach the user on screen; logging it and reverting silently fails the criterion.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ProjectAppearance.tsx:29 (error only logged) (renderer)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-047",
+      "key": "surviving_mutant::every approved look decision gets an assertion that a plausible default would fail",
+      "text": "Every approved look decision gets an assertion that a plausible default would fail.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:89 (grey ink mutation) (shared)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-048",
+      "key": "ac_gap::emoji checks must require emoji presentation or u fe0f extended pictographic includes text symbols",
+      "text": "Emoji checks must require emoji presentation or U+FE0F; Extended_Pictographic includes text symbols.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:112 (© ™ accepted) (shared)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-049",
+      "key": "ac_gap::native menus in walks are driven by stubbing menu popup in main never mark a half walked check as passed",
+      "text": "Native menus in walks are driven by stubbing Menu.popup in main; never mark a half-walked check as passed.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "tasks.md:194 (context menu not walked) (main)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-050",
+      "key": "ac_gap::color derivations get a case where the input equals the background they mix with",
+      "text": "Color derivations get a case where the input equals the background they mix with.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-badge"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "projectBadge.ts:85 (panel-colored plate invisible) (shared)"
+      ],
+      "created": "2026-11-25T22:27:13Z",
+      "last_seen": "2026-11-25T22:27:13Z"
+    },
+    {
+      "id": "L-051",
+      "key": "ac_gap::check that a git branch exists with show ref verify refs heads name not rev parse verify which also accepts revisions like master 0 or main 0",
+      "text": "Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts setPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-052",
+      "key": "surviving_mutant::test a count threshold at its boundary value of 1 not only at a larger example",
+      "text": "Test a count threshold at its boundary value of 1, not only at a larger example",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C18, C20 (tests)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-053",
+      "key": "surviving_mutant::give each guard in a service method a test that reaches it so removing the guard fails a test",
+      "text": "Give each guard in a service method a test that reaches it, so removing the guard fails a test",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts checkoutPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-054",
+      "key": "ac_gap::compare folders by identity stat dev and inode rather than by path text so symlinks and letter case cannot slip past a guard",
+      "text": "Compare folders by identity (stat dev and inode) rather than by path text, so symlinks and letter case cannot slip past a guard",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "git-init-on-add"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts initRefusal (main)"
+      ],
+      "created": "2026-11-26T14:17:26Z",
+      "last_seen": "2026-11-26T14:17:26Z"
+    },
+    {
+      "id": "L-055",
+      "key": "surviving_mutant::assert the exact error message a failure path promises not only that it rejects",
+      "text": "Assert the exact error message a failure path promises, not only that it rejects",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "git-init-on-add"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C4 (tests)"
+      ],
+      "created": "2026-11-26T14:17:26Z",
+      "last_seen": "2026-11-26T14:17:26Z"
+    },
+    {
+      "id": "L-056",
+      "key": "surviving_mutant::when a rule picks between fallbacks test a fixture where several candidates exist at once not only one",
+      "text": "When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F1 (git.ts:265) (main-git)"
+      ],
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
+    },
+    {
+      "id": "L-057",
+      "key": "surviving_mutant::test an app side guard with input the underlying tool would accept and assert the app s own message",
+      "text": "Test an app-side guard with input the underlying tool would accept, and assert the app's own message",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F2 (git.ts:268) (main-git)"
+      ],
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
+    },
+    {
+      "id": "L-058",
+      "key": "surviving_mutant::cover each name transformation the spec states with an input that triggers it",
+      "text": "Cover each name transformation the spec states with an input that triggers it",
+      "signal": "surviving_mutant",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F3 (git.ts:269) (main-git)"
+      ],
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
+    },
+    {
+      "id": "L-059",
+      "key": "ac_gap::treat git worktrees whose folder is gone prunable as absent before choosing a worktree path",
+      "text": "Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path",
+      "signal": "ac_gap",
+      "scope": "main-git",
+      "status": "candidate",
+      "features": [
+        "new-chat-picker"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md F4 (NC-13) (main-git)"
+      ],
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
+    },
+    {
+      "id": "L-060",
       "key": "ac_gap::before removing a worktree folder check that no other worktree root lives inside it git deletes nested worktrees with it",
       "text": "Before removing a worktree folder, check that no other worktree root lives inside it; git deletes nested worktrees with it.",
       "signal": "ac_gap",
@@ -694,11 +1092,11 @@
       "evidence": [
         "verification.md finding 1 (nested worktree) (git)"
       ],
-      "created": "2026-11-25T20:15:09Z",
-      "last_seen": "2026-11-25T20:15:09Z"
+      "created": "2026-11-26T20:36:28Z",
+      "last_seen": "2026-11-26T20:36:28Z"
     },
     {
-      "id": "L-039",
+      "id": "L-061",
       "key": "ac_gap::never delete the repository s main branch in any cleanup even when git branch d would accept it",
       "text": "Never delete the repository's main branch in any cleanup, even when git branch -d would accept it.",
       "signal": "ac_gap",
@@ -712,11 +1110,11 @@
       "evidence": [
         "verification.md finding 2 (main branch deleted) (git)"
       ],
-      "created": "2026-11-25T20:15:09Z",
-      "last_seen": "2026-11-25T20:15:09Z"
+      "created": "2026-11-26T20:36:28Z",
+      "last_seen": "2026-11-26T20:36:28Z"
     },
     {
-      "id": "L-040",
+      "id": "L-062",
       "key": "ac_gap::main s live terminal list is not the renderer s tab list take what the user sees from the renderer",
       "text": "Main's live terminal list is not the renderer's tab list; take what the user sees from the renderer.",
       "signal": "ac_gap",
@@ -730,11 +1128,11 @@
       "evidence": [
         "verification.md finding 3 (open tab) (main)"
       ],
-      "created": "2026-11-25T20:15:09Z",
-      "last_seen": "2026-11-25T20:15:09Z"
+      "created": "2026-11-26T20:36:28Z",
+      "last_seen": "2026-11-26T20:36:28Z"
     },
     {
-      "id": "L-041",
+      "id": "L-063",
       "key": "surviving_mutant::prove fail safe defaults and git facts with tests that make the dependency fail or use real git not only the pure verdict",
       "text": "Prove fail-safe defaults and git facts with tests that make the dependency fail or use real git, not only the pure verdict.",
       "signal": "surviving_mutant",
@@ -748,8 +1146,8 @@
       "evidence": [
         "mutations.json C17/C30 (tests)"
       ],
-      "created": "2026-11-25T20:15:09Z",
-      "last_seen": "2026-11-25T20:15:09Z"
+      "created": "2026-11-26T20:36:28Z",
+      "last_seen": "2026-11-26T20:36:28Z"
     }
   ]
 }

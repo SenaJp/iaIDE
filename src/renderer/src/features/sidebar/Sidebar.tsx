@@ -1,12 +1,15 @@
 import clsx from 'clsx'
 import { ChevronRight, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
 import { filterHides, runningFilterLabel } from '@shared/chats'
 import { toggleRunningOnly } from '@shared/preferences'
-import { PROJECT_COLORS, projectMenu, worktreeMenu } from '@shared/menus'
+import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
+import { checkoutConfirm, principalRows } from '@shared/principalBranch'
+import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
+import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
@@ -19,6 +22,8 @@ import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
+import { PrincipalBranchDialog } from './PrincipalBranchDialog'
+import { ProjectAppearance, setProjectColor } from './ProjectAppearance'
 import { pinProject, pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
@@ -34,11 +39,14 @@ export async function reloadProjects(): Promise<void> {
   const projects = await call('projects:list')
   s.setProjects(projects)
   await Promise.all(
-    projects.map((p) =>
+    projects.flatMap((p) => [
       call('worktrees:list', p.id)
         .then((l) => useStore.getState().setWorktrees(p.id, l))
-        .catch(() => useStore.getState().setWorktrees(p.id, []))
-    )
+        .catch(() => useStore.getState().setWorktrees(p.id, [])),
+      call('worktrees:principal', p.id)
+        .then((info) => useStore.getState().setPrincipal(p.id, info))
+        .catch((e) => console.error('[projects] branch principal', e))
+    ])
   )
 }
 
@@ -47,6 +55,7 @@ export function Sidebar(): ReactNode {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
+  const [principalFor, setPrincipalFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
@@ -65,6 +74,21 @@ export function Sidebar(): ReactNode {
       const p = await call('projects:add', dir)
       await reloadProjects()
       useStore.getState().toggleProject(p.id, true)
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
+  // Any project, also one the running-only filter hides; the chat runs on its principal branch.
+  async function newChatInProject(): Promise<void> {
+    const choice = await call('menu:popup', newChatMenu(useStore.getState().projects))
+    if (!choice?.startsWith('project:')) return
+    const projectId = choice.slice('project:'.length)
+    setError(null)
+    try {
+      const dir = await call('worktrees:mainBranch', projectId)
+      useStore.getState().setWorktrees(projectId, await call('worktrees:list', projectId))
+      await openTerminal(dir, 'new')
     } catch (e) {
       setError(errorText(e))
     }
@@ -95,6 +119,9 @@ export function Sidebar(): ReactNode {
           <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
           </IconButton>
+          <IconButton label="Novo chat em um projeto" onClick={() => void newChatInProject()}>
+            <Plus size={14} />
+          </IconButton>
           <IconButton label="Adicionar projeto" onClick={addProject}>
             <FolderPlus size={14} />
           </IconButton>
@@ -113,7 +140,7 @@ export function Sidebar(): ReactNode {
         )}
         {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
         {sortProjects(projects).map((p) => (
-          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} />
+          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
         ))}
       </div>
 
@@ -133,6 +160,7 @@ export function Sidebar(): ReactNode {
       </div>
 
       {newFor && <NewDemandDialog project={newFor} onClose={() => setNewFor(null)} />}
+      {principalFor && <PrincipalBranchDialog project={principalFor} onClose={() => setPrincipalFor(null)} />}
     </aside>
   )
 }
@@ -152,15 +180,22 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
   )
 }
 
-function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand: () => void }): ReactNode {
+/** Buttons sitting on a project plate: the plate's muted text color, a translucent hover instead of the panel surface. */
+const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
+
+function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
   const open = useStore((s) => s.expanded[project.id] ?? true)
   const toggle = useStore((s) => s.toggleProject)
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
+  const principal = useStore((s) => s.principals[project.id] ?? null)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
   const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
   const [confirm, setConfirm] = useState(false)
   const pinned = project.pinnedAt !== null
+  const theme = themeById(useStore((s) => s.prefs.theme))
+  const plate = plateColors(project.color, theme.ui, theme.kind)
+  const pendingChip = pending.waiting ? plate.pendingWait : plate.pendingRun
 
   // No dialog, branch or worktree: Claude in the repository as it is; the chat takes its title from the first message.
   function newChat(): void {
@@ -172,9 +207,10 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     if (!choice) return
     if (choice === 'newChat') newChat()
     else if (choice === 'newDemand') onNewDemand()
+    else if (choice === 'principal') onPrincipal()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
-    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6))
+    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
     else if (choice === 'pin') setProjectPinned(project, pinTarget(project))
     else if (choice === 'toggle') toggle(project.id, !open)
     else if (choice === 'remove') {
@@ -187,70 +223,74 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
   return (
     <div className="mb-1.5">
       <div
-        className="group flex h-7 items-center gap-1 rounded-[5px] pr-1 hover:bg-raised/50"
+        // A raised plate in the project's color (neutral without one); colors and contrast come from plateColors.
+        // Hover lightens through a background layer: a `filter` would make the row the containing block of the
+        // fixed "Aparência" popover.
+        className="group relative flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 [--plate-hover:0] hover:[--plate-hover:0.06]"
+        style={
+          {
+            background: `linear-gradient(rgba(255, 255, 255, var(--plate-hover)), rgba(255, 255, 255, var(--plate-hover))), linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
+            borderColor: plate.edge,
+            boxShadow: `inset 0 1px 0 ${plate.highlight}, 0 1px 0 ${plate.shadow}, 0 4px 10px -6px ${plate.shadow}`,
+            color: plate.text,
+            '--plate-muted': plate.textMuted
+          } as CSSProperties
+        }
         onContextMenu={(e) => {
           e.preventDefault()
           void menu()
         }}
       >
-        <button className="flex h-full shrink-0 items-center pl-1" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
-          <ChevronRight size={13} className={clsx('text-ink-faint transition-transform', open && 'rotate-90')} />
+        <button className="flex h-full shrink-0 items-center pl-1.5" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
+          <ChevronRight size={13} className={clsx('text-[var(--plate-muted)] transition-transform', open && 'rotate-90')} />
         </button>
-        <ProjectColor project={project} />
+        <ProjectAppearance project={project} reload={reloadProjects} />
         <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
-          <span className="truncate text-[13px] font-medium">{project.name}</span>
-          {pinned && <Pin size={10} className="shrink-0 text-ink-faint" aria-label="Fixado" />}
-          <span className="num ml-1 text-2xs text-ink-faint">{list.length}</span>
+          <span className="truncate text-[13px] font-semibold tracking-[0.01em]">{project.name}</span>
+          {pinned && <Pin size={10} className="shrink-0 text-[var(--plate-muted)]" aria-label="Fixado" />}
+          <span className="num ml-1 text-2xs text-[var(--plate-muted)]">{list.length}</span>
           {pendingTotal > 0 && (
             <span
-              className={clsx(
-                'num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold',
-                pending.waiting ? 'bg-wait/20 text-wait' : 'bg-run/15 text-run'
-              )}
+              // Plate colors, not the theme's: a wash of the state color over this plate, with ink checked against it.
+              className="num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold"
+              style={{ background: pendingChip.bg, color: pendingChip.fg }}
               title={[pending.waiting && `${pending.waiting} aguardando você`, pending.unread && `${pending.unread} com nova resposta`].filter(Boolean).join(', ')}
             >
               {pendingTotal}
             </span>
           )}
         </button>
-        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className="opacity-0 group-hover:opacity-100" onClick={() => setProjectPinned(project, pinTarget(project))}>
+        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')} onClick={() => setProjectPinned(project, pinTarget(project))}>
           {pinned ? <PinOff size={12} /> : <Pin size={12} />}
         </IconButton>
         <IconButton
           label="Remover projeto do IAide"
-          className="opacity-0 group-hover:opacity-100"
+          className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')}
           onClick={() => (confirm ? call('projects:remove', project.id).then(reloadProjects) : setConfirm(true))}
           onMouseLeave={() => setConfirm(false)}
         >
           <Trash2 size={12} className={confirm ? 'text-err' : ''} />
         </IconButton>
-        <IconButton label="Nova demanda" onClick={onNewDemand}>
+        <IconButton label="Nova demanda" className={PLATE_BUTTON} onClick={onNewDemand}>
           <GitBranchPlus size={13} />
         </IconButton>
-        <IconButton label="Novo chat" onClick={newChat}>
+        <IconButton label="Novo chat" className={PLATE_BUTTON} onClick={newChat}>
           <Plus size={14} />
         </IconButton>
       </div>
       {open && (
         <div className="mt-0.5 space-y-px pl-2">
-          {list.map((w) => (
-            <Strip key={w.path} wt={w} />
-          ))}
+          {principalRows(list, principal).map((r) =>
+            r.kind === 'worktree' ? (
+              <Strip key={r.wt.path} wt={r.wt} principal={r.principal} />
+            ) : (
+              <MissingPrincipalStrip key={`principal:${r.branch}`} project={project} branch={r.branch} exists={r.exists} />
+            )
+          )}
         </div>
       )}
     </div>
   )
-}
-
-// Optimistic: a single UPDATE in main, no project/worktree reload (the custom picker fires on every drag).
-function setProjectColor(project: Project, color: string | null): void {
-  const s = useStore.getState()
-  s.setProjects(s.projects.map((p) => (p.id === project.id ? { ...p, color } : p)))
-  call('projects:setColor', project.id, color).catch((e) => {
-    // Not saved (e.g. a stale main process): show the persisted state instead of a color that would vanish.
-    console.error('[projects] cor não salva', e)
-    void reloadProjects()
-  })
 }
 
 function setProjectPinned(project: Project, pinned: boolean): void {
@@ -263,87 +303,51 @@ function setProjectPinned(project: Project, pinned: boolean): void {
   })
 }
 
-/** Color swatch before the project name; click to pick a preset, a custom color or none. */
-function ProjectColor({ project }: { project: Project }): ReactNode {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+/** The principal branch when no folder has it checked out: offers to check it out in the root folder. */
+function MissingPrincipalStrip({ project, branch, exists }: { project: Project; branch: string; exists: boolean }): ReactNode {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function checkout(): Promise<void> {
+    const s = useStore.getState()
+    const root = (s.worktrees[project.id] ?? []).find((w) => w.isMain)
+    if (!root) return
+    const c = checkoutConfirm(root.branch, branch, s.terminals.filter((t) => t.cwd === root.path).length)
+    if (!(await call('dialog:confirm', c.message, c.detail, 'Trocar'))) return
+    setBusy(true)
+    setError(null)
+    try {
+      await call('worktrees:checkoutPrincipal', project.id)
+      await reloadProjects()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
     }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-  const pick = (color: string | null): void => setProjectColor(project, color)
+  }
 
   return (
-    <div ref={ref} className="relative flex shrink-0 items-center">
-      <button
-        aria-label="Cor do projeto"
-        title="Cor do projeto"
-        onClick={() => setOpen(!open)}
-        className="flex size-5 items-center justify-center rounded-[4px] hover:bg-raised"
-      >
-        {project.color ? (
-          <span className="size-2.5 rounded-[3px]" style={{ background: project.color }} />
-        ) : (
-          <span className={clsx('size-2.5 rounded-[3px] border border-dashed border-ink-faint', !open && 'opacity-0 group-hover:opacity-100')} />
+    <div className="flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 opacity-60">
+      <span className="w-[3px] shrink-0 rounded-full bg-line" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate font-cond text-[13px] font-medium text-ink/90">{branch}</span>
+          <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>
+        </span>
+        <span className="flex items-center gap-1.5 text-2xs text-ink-faint">{exists ? 'Sem pasta aberta' : 'Branch não encontrada'}</span>
+        {exists && (
+          <Button size="sm" className="mt-1" disabled={busy} onClick={() => void checkout()}>
+            {busy ? 'Trocando…' : 'Fazer checkout na pasta raiz'}
+          </Button>
         )}
-      </button>
-      {open && (
-        <div className="absolute top-6 left-0 z-40 w-[172px] rounded-[6px] border border-line bg-panel p-2 shadow-lg shadow-black/30">
-          <div className="grid grid-cols-4 gap-1.5">
-            {PROJECT_COLORS.map(({ hex: c }) => (
-              <button
-                key={c}
-                aria-label={`Usar ${c}`}
-                onClick={() => {
-                  pick(c)
-                  setOpen(false)
-                }}
-                className={clsx('h-6 rounded-[4px] transition-transform hover:scale-110', project.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-panel')}
-                style={{ background: c }}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-soft pt-2 text-2xs">
-            <label className="flex cursor-pointer items-center gap-1.5 text-ink-muted hover:text-ink">
-              <input
-                type="color"
-                className="size-4 cursor-pointer rounded-[3px] border-0 bg-transparent p-0"
-                value={project.color ?? '#8593a3'}
-                onChange={(e) => pick(e.target.value)}
-              />
-              Personalizada
-            </label>
-            {project.color && (
-              <button
-                className="text-ink-faint hover:text-ink"
-                onClick={() => {
-                  pick(null)
-                  setOpen(false)
-                }}
-              >
-                Sem cor
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+        {error && <span className="mt-1 block text-2xs break-words text-err">{error}</span>}
+      </span>
     </div>
   )
 }
 
 /** A worktree "flight strip": colored state bar, demand title, branch, live activity. */
-function Strip({ wt }: { wt: Worktree }): ReactNode {
+function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNode {
   const active = useStore((s) => s.view.kind === 'worktree' && s.view.path === wt.path)
   const live = useStore((s) => liveForPath(s.live, wt.path))
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
@@ -401,7 +405,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
-            {wt.isMain && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
+            {principal && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
             {wt.ephemeral && (
               <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint" title="Pasta apagada ao finalizar (tudo commitado e terminais fechados)">
                 temporária

@@ -5,12 +5,14 @@ import {
   badgeCount,
   chatBadge,
   chatVisible,
+  inboxClick,
   markAllRead,
   pendingOf,
   pendingSummary,
   pushInbox,
   pushToast,
   readInbox,
+  readInboxItem,
   routeAttention,
   seenOnLive,
   sortChats,
@@ -351,5 +353,39 @@ describe('quiet attention', () => {
     expect(attentionBody('PreToolUse', 'ExitPlanMode', null)).toBe('Claude quer aprovar um plano')
     expect(attentionBody('Notification', null, 'Claude needs your permission to use Bash')).toBe('Claude needs your permission to use Bash')
     expect(attentionBody('Notification', null, null)).toBe('Claude aguarda você')
+  })
+})
+
+describe('cleanup items', () => {
+  const none = { desktop: false, bounce: false, toast: false, appSound: false }
+
+  it('cleanup goes only to the center', () => {
+    for (const ctx of [away, here, viewing]) expect(routeAttention('cleanup', prefs(), ctx)).toMatchObject({ ...none, center: true })
+    // Nothing that reaches the user about Claude applies: not even with every channel on and the window unfocused.
+    expect(routeAttention('cleanup', prefs({ whenFocused: true }), away)).toMatchObject({ ...none, center: true })
+    expect(routeAttention('cleanup', prefs({ onAttention: false }), away)).toMatchObject({ ...none, center: true })
+  })
+
+  it('cleanup respects the center preference', () => {
+    expect(routeAttention('cleanup', prefs({ center: false }), away)).toMatchObject({ ...none, center: false })
+  })
+
+  it('inboxClick reads a cleanup item and opens the chat of an attention item', () => {
+    // A removed worktree has no chat: read or unread, the click only marks the item read.
+    expect(inboxClick(item({ kind: 'cleanup', sessionId: '', read: false }))).toBe('read')
+    expect(inboxClick(item({ kind: 'cleanup', sessionId: '', read: true }))).toBe('read')
+    expect(inboxClick(item({ kind: 'attention', read: false }))).toBe('open-chat')
+    expect(inboxClick(item({ kind: 'attention', read: true }))).toBe('open-chat')
+  })
+
+  it('readInboxItem marks one item', () => {
+    const a = item({ id: 'a', kind: 'cleanup', sessionId: '' })
+    const b = item({ id: 'b', kind: 'cleanup', sessionId: '' })
+    const c = item({ id: 'c' })
+    expect(readInboxItem([a, b, c], 'b').map((x) => [x.id, x.read])).toEqual([
+      ['a', false],
+      ['b', true],
+      ['c', false]
+    ])
   })
 })

@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
@@ -16,6 +17,7 @@ import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
 import { type ChatTarget, openFromNotification } from './services/notifyClick'
+import { HeldItems } from './services/heldItems'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { CleanupService } from './services/cleanup'
 import { readClaudeConfig } from './services/claudeConfig'
@@ -54,6 +56,9 @@ function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (win && !win.isDestroyed()) win.webContents.send(event, payload)
 }
 
+// The start sweep runs before the window exists, and the timer keeps running with the macOS window closed.
+const cleanupItems = new HeldItems<AttentionItem>((item) => send('attention:event', item), INBOX_MAX)
+
 function applyNativeTheme(themeId: string): void {
   const t = themeById(themeId)
   nativeTheme.themeSource = t.kind
@@ -79,6 +84,9 @@ function createWindow(themeId: string): void {
     }
   })
   win.once('ready-to-show', () => win?.show())
+  // Until this renderer takes the held cleanup items it is not listening.
+  win.webContents.on('did-start-loading', () => cleanupItems.hold())
+  win.on('closed', () => cleanupItems.hold())
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
@@ -302,19 +310,37 @@ app.whenReady().then(async () => {
     }
   })
 
-  const busyIn = (wtPath: string): boolean => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/'))
-
   // Serialized: two terminals closing together must not race on the same `git worktree remove`.
   let sweeping: Promise<void> = Promise.resolve()
+  const busyWorktree = (wtPath: string): boolean => ptys.list().some((t) => t.cwd === wtPath || t.cwd.startsWith(wtPath + '/'))
   const sweepWorktrees = (only?: string): Promise<void> =>
-    (sweeping = sweeping.then(() =>
-      worktrees
-        .sweep(busyIn, only)
-        .then((removed) => {
+    (sweeping = sweeping
+      .then(() =>
+        worktrees.sweep(busyWorktree, only).then((removed) => {
           for (const [projectId, paths] of removed) send('worktrees:changed', { projectId, removed: paths })
         })
-        .catch((e) => console.error('[worktrees] sweep failed', e))
-    ))
+      )
+      .then(() => worktrees.sweepMerged(busyWorktree, Date.now()))
+      .then((merged) => {
+        for (const r of merged) {
+          console.log('[worktrees] mergeada removida', r.path)
+          send('worktrees:changed', { projectId: r.projectId, removed: [r.path] })
+          const item: AttentionItem = {
+            id: randomUUID(),
+            sessionId: '',
+            cwd: r.path,
+            kind: 'cleanup',
+            title: projects.get(r.projectId).name,
+            body: cleanupMessage(r.branch, r.principal),
+            at: Date.now(),
+            read: false
+          }
+          cleanupItems.push(item)
+        }
+      })
+      .catch((e) => console.error('[worktrees] sweep failed', e)))
+  // Worktrees made outside iaIDE land in main without it knowing; IAIDE_SWEEP_MS shortens the wait for walks.
+  const sweepTimer = setInterval(() => void sweepWorktrees(), sweepEveryMs(process.env.IAIDE_SWEEP_MS))
 
   const pomodoro = new PomodoroService({
     now: () => Date.now(),
@@ -367,7 +393,7 @@ app.whenReady().then(async () => {
       queries.listSessions(roots, 1_000_000).map((s) => ({ sessionId: s.id, cwd: s.cwd, title: s.title, lastAt: s.lastAt, pinned: s.pinnedAt !== null })),
     // A live terminal bound to its session; the renderer sends the tabs whose process exited.
     openSessions: () => new Set(ptys.list().flatMap((t) => (t.sessionId ? [t.sessionId] : []))),
-    busy: busyIn,
+    busy: busyWorktree,
     // Same steps as `trashSessions`, awaited: drop from the index, end the terminal, trash the files.
     trash: async (id) => {
       const file = queries.sessionFile(id)
@@ -390,6 +416,8 @@ app.whenReady().then(async () => {
     'projects:remove': (id) => projects.remove(id),
     'projects:setColor': (id, color) => projects.setColor(id, color),
     'projects:setPinned': (id, pinned) => projects.setPinned(id, pinned),
+    'projects:setEmoji': (id, emoji) => projects.setEmoji(id, emoji),
+    'projects:setPrincipal': (id, branch) => projects.setPrincipal(id, branch),
     'dialog:pickFolder': async () => {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]
@@ -400,7 +428,11 @@ app.whenReady().then(async () => {
     'worktrees:remove': (p, force) => worktrees.remove(p, force),
     'worktrees:status': (p) => worktrees.status(p),
     'worktrees:refs': (projectId) => worktrees.refs(projectId),
+    'worktrees:principal': (projectId) => worktrees.principal(projectId),
+    'worktrees:branches': (projectId) => worktrees.branches(projectId),
+    'worktrees:checkoutPrincipal': (projectId) => worktrees.checkoutPrincipal(projectId),
     'worktrees:root': (projectId) => worktrees.worktreesRoot(projects.get(projectId)),
+    'worktrees:mainBranch': (projectId) => worktrees.mainBranchPath(projectId),
 
     'shell:open': async (p, appName) => {
       if (appName === 'finder') await shell.openPath(p)
@@ -553,6 +585,7 @@ app.whenReady().then(async () => {
       pendingOpen = null
       return t
     },
+    'attention:takeHeld': () => cleanupItems.take(),
 
     'sounds:list': () => userSounds.list(),
     'sounds:import': async () => {
@@ -659,6 +692,7 @@ app.whenReady().then(async () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(prefs().theme)
   })
   app.on('before-quit', () => {
+    clearInterval(sweepTimer)
     ptys.killAll()
     pomodoro.dispose()
     watcher.stop()

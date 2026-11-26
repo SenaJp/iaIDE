@@ -1,10 +1,14 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
+import { effectivePrincipal, type PrincipalInfo } from '@shared/principalBranch'
+import { normalizeEmoji } from '@shared/projectBadge'
 import { slugify } from '@shared/slug'
+import { type CleanupFacts, cleanupVerdict, defaultBranchFrom, hasOwnCommit, parseReflog } from '@shared/worktreeCleanup'
 import type { Db } from '../db'
 
 export { slugify }
@@ -26,6 +30,65 @@ const succeeds = (cwd: string, args: string[]): Promise<boolean> =>
     () => true,
     () => false
   )
+
+/** Same folder on disk, whatever the spelling (symlink, letter case); paths that do not exist compare as text. */
+function sameFolder(a: string, b: string): boolean {
+  try {
+    const x = fs.statSync(a)
+    const y = fs.statSync(b)
+    return x.dev === y.dev && x.ino === y.ino
+  } catch {
+    return path.resolve(a) === path.resolve(b)
+  }
+}
+
+/** Why `git init` must not run in `dir`, or null when it may: a repository there would swallow every folder below it. */
+export function initRefusal(dir: string, home: string): string | null {
+  const d = path.resolve(dir)
+  return sameFolder(d, home) || sameFolder(d, path.parse(d).root) ? `Não vou criar um repositório git em ${d}: escolha uma pasta de projeto.` : null
+}
+
+export interface MergedRemoval {
+  projectId: string
+  path: string
+  branch: string
+  principal: string
+}
+
+/** Latest of the tip commit time and the worktree's HEAD reflog mtime; `git status` (run all the time) touches neither. */
+async function lastActivity(wtPath: string): Promise<number> {
+  const commit = Number((await git(wtPath, ['log', '-1', '--format=%ct']).catch(() => '0')).trim()) * 1000
+  const log = (await git(wtPath, ['rev-parse', '--git-path', 'logs/HEAD']).catch(() => '')).trim()
+  let touched = 0
+  try {
+    if (log) touched = fs.statSync(path.resolve(wtPath, log)).mtimeMs
+  } catch {
+    /* no reflog yet */
+  }
+  return Math.max(commit || 0, touched)
+}
+
+/**
+ * When the branch tip last landed in the principal branch: walking the principal's reflog from the newest entry,
+ * the time of the oldest entry in the run that already contains the tip. A merge touches neither the tip commit nor
+ * the worktree reflog, so without this the hour would count from the last commit. 0 when no entry contains it.
+ */
+async function landedAt(repo: string, branch: string, principal: string): Promise<number> {
+  const out = await git(repo, ['reflog', 'show', '--date=unix', '--format=%H %gd', `refs/heads/${principal}`]).catch(() => '')
+  let at = 0
+  for (const line of out.split('\n')) {
+    const [sha, selector] = line.split(' ')
+    const t = Number(selector?.match(/@\{(\d+)\}$/)?.[1])
+    if (!sha || !t) break
+    const contains = await git(repo, ['merge-base', '--is-ancestor', `refs/heads/${branch}`, sha]).then(
+      () => true,
+      () => false
+    )
+    if (!contains) break
+    at = t * 1000
+  }
+  return at
+}
 
 export interface PorcelainWorktree {
   path: string
@@ -84,7 +147,9 @@ export class ProjectService {
         repoPath: r.repo_path as string,
         createdAt: r.created_at as number,
         color: (r.color as string | null) ?? null,
-        pinnedAt: (r.pinned_at as number | null) ?? null
+        pinnedAt: (r.pinned_at as number | null) ?? null,
+        emoji: (r.emoji as string | null) ?? null,
+        principalBranch: (r.principal_branch as string | null) ?? null
       })
     )
   }
@@ -95,14 +160,24 @@ export class ProjectService {
     return p
   }
 
-  async add(dir: string): Promise<Project> {
-    const top = (await git(dir, ['rev-parse', '--show-toplevel'])).trim()
+  async add(dir: string, home = os.homedir()): Promise<Project> {
+    const top = (
+      await git(dir, ['rev-parse', '--show-toplevel']).catch(async (e: Error) => {
+        // A plain folder becomes a repository right away; the home folder or `/` never does.
+        if (!/not a git repository/.test(e.message)) throw e
+        const refusal = initRefusal(dir, home)
+        if (refusal) throw new Error(refusal)
+        // Run from the parent: `git init <dir>` would create a missing folder, so only a real "not a repository" gets here.
+        await git(path.dirname(path.resolve(dir)), ['init', path.resolve(dir)])
+        return dir
+      })
+    ).trim()
     // If the user picked a linked worktree, register its main repo instead.
     const common = path.resolve(top, (await git(top, ['rev-parse', '--git-common-dir'])).trim())
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null, principalBranch: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
   }
@@ -110,6 +185,27 @@ export class ProjectService {
   setColor(id: string, color: string | null): void {
     if (color !== null && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Cor inválida: ${color}`)
     this.db.prepare('UPDATE projects SET color = ? WHERE id = ?').run(color, id)
+  }
+
+  /** Stores the first emoji grapheme of `emoji`; null clears it. */
+  setEmoji(id: string, emoji: string | null): void {
+    const value = emoji === null ? null : normalizeEmoji(emoji)
+    if (emoji !== null && !value) throw new Error('Emoji inválido')
+    this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(value, id)
+  }
+
+  /** Stores `branch` as the principal after checking it is a local branch; null goes back to automatic. */
+  async setPrincipal(id: string, branch: string | null): Promise<void> {
+    if (branch !== null) {
+      const local =
+        !!branch &&
+        !branch.startsWith('-') &&
+        (await git(this.get(id).repoPath, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])
+          .then(() => true)
+          .catch(() => false))
+      if (!local) throw new Error(`Branch local não encontrada: ${branch}`)
+    }
+    this.db.prepare('UPDATE projects SET principal_branch = ? WHERE id = ?').run(branch, id)
   }
 
   setPinned(id: string, pinned: boolean): void {
@@ -196,9 +292,34 @@ export class WorktreeService {
       .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
       .run(dir, projectId, title, Date.now())
     const all = await this.list(projectId)
-    const wt = all.find((w) => w.path === dir || fs.realpathSync(w.path) === fs.realpathSync(dir))
+    const wt = all.find((w) => sameFolder(w.path, dir))
     if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
     return wt
+  }
+
+  /**
+   * Folder for a chat on the project's principal branch (see `principal`): the worktree already on it,
+   * else a new ephemeral worktree of that branch. Never checks out a branch in an existing worktree.
+   */
+  async mainBranchPath(projectId: string): Promise<string> {
+    const p = this.projects.get(projectId)
+    const { branch } = await this.principal(projectId)
+    if (!branch) throw new Error(`${p.name} não tem branch main/master`)
+    // A worktree whose folder was deleted outside git still holds the branch; prune drops only those records.
+    await git(p.repoPath, ['worktree', 'prune'])
+    const on =(await this.list(projectId)).find((w) => w.branch === branch)
+    if (on) return on.path
+    const dir = path.join(this.worktreesRoot(p), branch.replace(/\//g, '-'))
+    if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)
+    fs.mkdirSync(path.dirname(dir), { recursive: true })
+    // A branch only on the remote becomes a local one tracking it (git's own guess for `worktree add`).
+    await git(p.repoPath, ['worktree', 'add', dir, branch])
+    this.db
+      .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
+      .run(dir, projectId, branch, Date.now())
+    const wt = (await this.list(projectId)).find((w) => sameFolder(w.path, dir))
+    if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
+    return wt.path
   }
 
   /**
@@ -226,6 +347,69 @@ export class WorktreeService {
         removed.set(p.id, [...(removed.get(p.id) ?? []), w.path])
       }
       if (removed.has(p.id)) await this.list(p.id).catch(() => undefined)
+    }
+    return removed
+  }
+
+  /**
+   * Remove worktrees whose branch already landed in the repo's principal branch (see `cleanupVerdict`), then
+   * delete that branch with `branch -d`. Never forced: git refuses anything with work that would be lost.
+   * Folders already gone from disk are only pruned from git's records; their branches stay.
+   */
+  async sweepMerged(busy: (wtPath: string) => boolean, now: number): Promise<MergedRemoval[]> {
+    const removed: MergedRemoval[] = []
+    for (const p of this.projects.list()) {
+      const repo = p.repoPath
+      const ok = (args: string[]): Promise<boolean> =>
+        git(repo, args)
+          .then(() => true)
+          .catch(() => false)
+      const items = await git(repo, ['worktree', 'list', '--porcelain'])
+        .then(parseWorktreePorcelain)
+        .catch(() => [] as PorcelainWorktree[])
+      if (items.some((w) => w.prunable)) await ok(['worktree', 'prune'])
+      // A principal that is not a local branch counts as none: nothing to compare against, so nothing goes.
+      const info = await this.principal(p.id)
+      const principal = info.exists ? info.branch : null
+      let changed = false
+      for (const [i, w] of items.entries()) {
+        if (w.bare || w.prunable) continue
+        const quick = { isMain: i === 0, locked: w.locked, branch: w.branch, principal, busy: busy(w.path) }
+        // Structural reasons first, so no git call runs for worktrees that stay anyway.
+        if (cleanupVerdict({ ...quick, ownCommits: true, merged: true, discarded: false, dirty: false, lastActivityMs: 0 }, now) !== 'remove') continue
+        const branch = w.branch!
+        const reflog = (cwd: string, ref: string): Promise<ReturnType<typeof parseReflog>> =>
+          git(cwd, ['reflog', 'show', '--format=%H%x09%gs', ref]).then(parseReflog, () => [])
+        const branchLog = await reflog(repo, `refs/heads/${branch}`)
+        const headLog = await reflog(w.path, 'HEAD')
+        const logged = [...new Set([...branchLog, ...headLog].map((e) => e.sha))]
+        const facts: CleanupFacts = {
+          ...quick,
+          // Untracked files forced on: `status.showUntrackedFiles=no` would hide them, and `worktree remove` follows the same config.
+          dirty: await git(w.path, ['status', '--porcelain=v2', '--untracked-files=normal']).then(
+            (out) => parseStatusV2(out).dirty > 0,
+            () => true
+          ),
+          ownCommits: hasOwnCommit(headLog, branchLog),
+          merged: await ok(['merge-base', '--is-ancestor', `refs/heads/${branch}`, `refs/heads/${principal}`]),
+          // Any logged commit outside the principal branch; an error (a missing object) counts as outside.
+          discarded: await git(repo, ['rev-list', '--max-count=1', ...logged, '--not', `refs/heads/${principal}`]).then(
+            (out) => out.trim() !== '',
+            () => true
+          ),
+          lastActivityMs: 0
+        }
+        if (cleanupVerdict(facts, now) !== 'remove') continue
+        // Only a worktree that would go otherwise pays for the reflog walk.
+        facts.lastActivityMs = Math.max(await lastActivity(w.path), await landedAt(repo, branch, principal!))
+        if (cleanupVerdict(facts, now) !== 'remove') continue
+        if (!(await ok(['worktree', 'remove', w.path]))) continue
+        changed = true
+        this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(w.path)
+        await ok(['branch', '-d', branch])
+        removed.push({ projectId: p.id, path: w.path, branch, principal: principal! })
+      }
+      if (changed) await this.list(p.id).catch(() => undefined)
     }
     return removed
   }
@@ -312,6 +496,41 @@ export class WorktreeService {
 
   async status(wtPath: string): Promise<WorktreeStatus> {
     return parseStatusV2(await git(wtPath, ['status', '--porcelain=v2', '--branch']))
+  }
+
+  /** The project's principal branch: the user's choice, else `origin/HEAD` → `main` → `master`. */
+  async principal(projectId: string): Promise<PrincipalInfo> {
+    const p = this.projects.get(projectId)
+    const ok = (args: string[]): Promise<boolean> =>
+      git(p.repoPath, args)
+        .then(() => true)
+        .catch(() => false)
+    // `show-ref` matches the exact ref: `rev-parse` would also accept `master~0` or `main@{0}`.
+    const local = (b: string): Promise<boolean> => ok(['show-ref', '--verify', '--quiet', `refs/heads/${b}`])
+    const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+      .then((s) => s.trim() || null)
+      .catch(() => null)
+    const detected = defaultBranchFrom(originHead, await local('main'), await local('master'))
+    const branch = effectivePrincipal(p.principalBranch, detected)
+    return { branch, chosen: p.principalBranch, detected, exists: branch !== null && (await local(branch)) }
+  }
+
+  /** Checks out the principal branch in the root folder; refuses when the root has uncommitted changes. */
+  async checkoutPrincipal(projectId: string): Promise<Worktree[]> {
+    const info = await this.principal(projectId)
+    if (!info.branch || !info.exists) throw new Error(`Branch local não encontrada: ${info.branch ?? ''}`)
+    const root = (await this.list(projectId)).find((w) => w.isMain)!.path
+    const s = await this.status(root)
+    if (s.dirty > 0) throw new Error(`A pasta raiz tem ${s.dirty} arquivo(s) alterados sem commit. Faça commit/stash antes.`)
+    await git(root, ['checkout', info.branch])
+    return this.list(projectId)
+  }
+
+  /** Local branch names, most recent commit first. */
+  async branches(projectId: string): Promise<string[]> {
+    const p = this.projects.get(projectId)
+    const out = await git(p.repoPath, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads'])
+    return out.split('\n').filter(Boolean)
   }
 
   async refs(projectId: string): Promise<string[]> {

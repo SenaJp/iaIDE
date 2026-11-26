@@ -66,7 +66,4 @@ export function useQuery<T>(
   return { data, error, loading, reload }
 }
 
-export function errorText(e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e)
-  return msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-}
+export { errorText } from '@shared/errors'

@@ -98,7 +98,11 @@ const MIGRATIONS: string[] = [
   // Epoch ms the project was pinned to the top of the sidebar; null = not pinned.
   `ALTER TABLE projects ADD COLUMN pinned_at INTEGER;`,
   // 1 = a background session Claude Code started by itself (`sessionKind: "bg"`); kept out of the sidebar.
-  `ALTER TABLE sessions ADD COLUMN background INTEGER NOT NULL DEFAULT 0;`
+  `ALTER TABLE sessions ADD COLUMN background INTEGER NOT NULL DEFAULT 0;`,
+  // Emoji shown left of the project name in the sidebar; null = none.
+  `ALTER TABLE projects ADD COLUMN emoji TEXT;`,
+  // Branch the user picked as the project's principal; null = detected automatically.
+  `ALTER TABLE projects ADD COLUMN principal_branch TEXT;`
 ]
 
 export type Db = DatabaseSync

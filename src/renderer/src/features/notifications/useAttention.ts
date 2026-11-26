@@ -24,6 +24,15 @@ export function notifySkipped(result: CleanupResult): void {
   for (const item of cleanupNotices(result.skipped, Date.now())) s.pushAttention(item, { toast: true, center: true })
 }
 
+/** Route one attention event from main to the toast, the center and the app sound. */
+export function receiveAttention(item: AttentionItem): void {
+  const s = useStore.getState()
+  const n = s.prefs.notifications
+  const r = routeAttention(item.kind, n, { focused: document.hasFocus(), viewing: viewedSession(s.view, s.activePty, s.terminals, document.hasFocus()) === item.sessionId })
+  s.pushAttention(item, r)
+  if (r.appSound && item.kind === 'attention') playSound(n.sounds[item.kind], item.kind, n.sounds.volume, s.soundFiles)
+}
+
 export function refreshSoundFiles(): Promise<void> {
   return call('sounds:list').then((f) => useStore.getState().setSoundFiles(f))
 }
@@ -42,13 +51,7 @@ export function useAttention(): void {
     const onBlur = (): void => setFocused(false)
     window.addEventListener('focus', onFocus)
     window.addEventListener('blur', onBlur)
-    const offEvent = api.on('attention:event', (item: AttentionItem) => {
-      const s = useStore.getState()
-      const n = s.prefs.notifications
-      const r = routeAttention(item.kind, n, { focused: document.hasFocus(), viewing: viewedSession(s.view, s.activePty, s.terminals, document.hasFocus()) === item.sessionId })
-      s.pushAttention(item, r)
-      if (r.appSound) playSound(n.sounds[item.kind], item.kind, n.sounds.volume, s.soundFiles)
-    })
+    const offEvent = api.on('attention:event', receiveAttention)
     const offOpen = api.on('attention:open', ({ sessionId, cwd }) => openAttentionChat(sessionId, cwd))
     return () => {
       window.removeEventListener('focus', onFocus)

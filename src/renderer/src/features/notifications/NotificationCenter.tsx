@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { Bell, BellRing, MessageSquareText } from 'lucide-react'
+import { Bell, BellRing, FolderMinus, MessageSquareText } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type AttentionItem, unreadCount } from '@shared/attention'
+import { type AttentionItem, inboxClick, unreadCount } from '@shared/attention'
 import { Button, IconButton } from '../../components/ui'
 import { ago } from '../../lib/format'
 import { useStore } from '../../store'
@@ -40,9 +40,10 @@ export function NotificationCenter(): ReactNode {
   }
 
   function open(item: AttentionItem): void {
+    if (inboxClick(item) === 'read') return useStore.getState().readInboxItem(item.id)
     openAttentionChat(item.sessionId, item.cwd)
     if (item.sessionId) useStore.getState().readInbox(item.sessionId)
-    else useStore.getState().readItem(item.id)
+    else useStore.getState().readInboxItem(item.id)
     setPos(null)
   }
 
@@ -94,10 +95,10 @@ export function NotificationCenter(): ReactNode {
 
 function InboxItem({ item, onOpen }: { item: AttentionItem; onOpen: () => void }): ReactNode {
   const wait = item.kind === 'attention'
-  const Icon = wait ? BellRing : MessageSquareText
+  const Icon = wait ? BellRing : item.kind === 'cleanup' ? FolderMinus : MessageSquareText
   return (
     <button onClick={onOpen} className={clsx('flex w-full gap-2 rounded-[4px] px-2 py-1.5 text-left hover:bg-raised', !item.read && 'bg-raised/50')}>
-      <Icon size={13} className={clsx('mt-0.5 shrink-0', wait ? 'text-wait' : 'text-run', item.read && 'opacity-50')} />
+      <Icon size={13} className={clsx('mt-0.5 shrink-0', wait ? 'text-wait' : item.kind === 'cleanup' ? 'text-ink-muted' : 'text-run', item.read && 'opacity-50')} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           <span className={clsx('min-w-0 flex-1 truncate text-xs', item.read ? 'text-ink-muted' : 'font-semibold text-ink')}>{item.title}</span>

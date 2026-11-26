@@ -3,6 +3,7 @@ import type { AttentionItem } from './attention'
 import type { BackgroundPref } from './backgrounds'
 import type { CleanupPreview, CleanupResult } from './cleanup'
 import type { MusicSettings } from './music'
+import type { PrincipalInfo } from './principalBranch'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
@@ -16,6 +17,10 @@ export interface Project {
   color: string | null
   /** Epoch ms the project was pinned to the top of the sidebar; null = not pinned. */
   pinnedAt: number | null
+  /** Emoji shown left of the project name; null = none. */
+  emoji: string | null
+  /** Branch picked as the project's principal; null = detected automatically. */
+  principalBranch: string | null
 }
 
 export interface Worktree {
@@ -338,6 +343,10 @@ export interface IpcApi extends MarketIpcApi {
   'projects:remove': (id: string) => void
   'projects:setColor': (id: string, color: string | null) => void
   'projects:setPinned': (id: string, pinned: boolean) => void
+  /** First emoji grapheme of the text, or null to clear; throws 'Emoji inválido' otherwise. */
+  'projects:setEmoji': (id: string, emoji: string | null) => void
+  /** A local branch, or null for automatic; throws 'Branch local não encontrada: {nome}' otherwise. */
+  'projects:setPrincipal': (id: string, branch: string | null) => void
   'dialog:pickFolder': () => string | null
 
   'worktrees:list': (projectId: string) => Worktree[]
@@ -347,6 +356,12 @@ export interface IpcApi extends MarketIpcApi {
   'worktrees:status': (path: string) => WorktreeStatus
   'worktrees:refs': (projectId: string) => string[]
   'worktrees:root': (projectId: string) => string
+  'worktrees:principal': (projectId: string) => PrincipalInfo
+  /** Local branch names, for the principal branch dialog. */
+  'worktrees:branches': (projectId: string) => string[]
+  /** Checks out the principal in the root folder; refuses a root with uncommitted changes. */
+  'worktrees:checkoutPrincipal': (projectId: string) => Worktree[]
+  'worktrees:mainBranch': (projectId: string) => string
 
   'shell:open': (path: string, app: 'finder' | 'vscode' | 'cursor') => void
   'shell:openUrl': (url: string) => void
@@ -418,6 +433,8 @@ export interface IpcApi extends MarketIpcApi {
   'attention:viewing': (sessionId: string | null) => void
   /** Chat a notification click asked for before this window existed; taken once. */
   'attention:takePending': () => { sessionId: string; cwd: string } | null
+  /** Cleanup items made while no renderer listened (app start, window closed); taken once, later ones arrive as `attention:event`. */
+  'attention:takeHeld': () => AttentionItem[]
 
   /** File names in userData/sounds. */
   'sounds:list': () => string[]

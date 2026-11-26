@@ -72,6 +72,7 @@ Ganchos para automação/testes visuais:
 
 - `IAIDE_USER_DATA=<dir>`: usa um perfil isolado (banco, projetos).
 - `IAIDE_DRIVER=<arquivo.js>`: módulo CommonJS chamado com `{ win, app }` após a janela abrir; útil para scripts que navegam e tiram screenshots com `win.webContents.capturePage()`.
+- `IAIDE_SWEEP_MS=<ms>`: encurta o intervalo da varredura de worktrees mergeadas (padrão 15 min); útil em walks.
 
 ## Licença
 

@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/git.ts",
+    "old": "return sameFolder(d, home) || sameFolder(d, path.parse(d).root) ?",
+    "new": "return sameFolder(d, path.parse(d).root) ?",
+    "proof": "npx vitest run tests/projects.test.ts -t \"refuses to create a repository in the home folder\"",
+    "label": "home-folder refusal dropped (only / refused) - snippet moved to the dev+inode check after aab5d0e"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "const d = path.resolve(dir)\n",
+    "new": "const d = dir\n",
+    "proof": "npx vitest run tests/projects.test.ts -t \"refuses the filesystem root\"",
+    "label": "chosen folder not normalised (trailing slash slips past the home check)"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "if (!/not a git repository/.test(e.message)) throw e",
+    "new": "if (false) throw e",
+    "proof": "npx vitest run tests/projects.test.ts -t \"a missing folder still fails\"",
+    "label": "every git error (not only 'not a git repository') runs git init"
+  }
+]

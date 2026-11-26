@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, readInboxItem, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import type { PrincipalInfo } from '@shared/principalBranch'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
 export type View =
@@ -16,6 +17,8 @@ export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config' | 'skil
 interface State {
   projects: Project[]
   worktrees: Record<string, Worktree[]>
+  /** Principal branch of each project, by project id. */
+  principals: Record<string, PrincipalInfo>
   expanded: Record<string, boolean>
   view: View
   inspectorTab: InspectorTab
@@ -40,6 +43,7 @@ interface State {
 
   setProjects: (p: Project[]) => void
   setWorktrees: (projectId: string, list: Worktree[]) => void
+  setPrincipal: (projectId: string, info: PrincipalInfo) => void
   toggleProject: (id: string, open?: boolean) => void
   setView: (v: View) => void
   setInspectorTab: (t: InspectorTab) => void
@@ -57,8 +61,7 @@ interface State {
   /** Deliver an attention event to the in-app channels its route picked. */
   pushAttention: (item: AttentionItem, route: Pick<AttentionRoute, 'toast' | 'center'>) => void
   readInbox: (sessionId: string) => void
-  /** Read one center item (a notice with no chat behind it). */
-  readItem: (id: string) => void
+  readInboxItem: (id: string) => void
   markAllRead: () => void
   clearInbox: () => void
   dismissToast: (id: string) => void
@@ -70,6 +73,7 @@ interface State {
 export const useStore = create<State>((set) => ({
   projects: [],
   worktrees: {},
+  principals: {},
   expanded: {},
   view: { kind: 'overview' },
   inspectorTab: 'sessions',
@@ -88,6 +92,7 @@ export const useStore = create<State>((set) => ({
 
   setProjects: (projects) => set({ projects }),
   setWorktrees: (projectId, list) => set((s) => ({ worktrees: { ...s.worktrees, [projectId]: list } })),
+  setPrincipal: (projectId, info) => set((s) => ({ principals: { ...s.principals, [projectId]: info } })),
   toggleProject: (id, open) => set((s) => ({ expanded: { ...s.expanded, [id]: open ?? !s.expanded[id] } })),
   setView: (view) => set({ view }),
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
@@ -123,7 +128,7 @@ export const useStore = create<State>((set) => ({
     set((s) => ({ inbox: route.center ? pushInbox(s.inbox, item) : s.inbox, toasts: route.toast ? pushToast(s.toasts, item) : s.toasts })),
   // Skip the write when nothing changes: it runs on every view/live change of the viewed chat.
   readInbox: (sessionId) => set((s) => (s.inbox.some((x) => x.sessionId === sessionId && !x.read) ? { inbox: readInbox(s.inbox, sessionId) } : {})),
-  readItem: (id) => set((s) => ({ inbox: readInboxItem(s.inbox, id) })),
+  readInboxItem: (id) => set((s) => ({ inbox: readInboxItem(s.inbox, id) })),
   markAllRead: () => set((s) => ({ inbox: markAllRead(s.inbox) })),
   clearInbox: () => set({ inbox: [] }),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),

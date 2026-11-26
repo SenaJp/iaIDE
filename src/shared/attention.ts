@@ -14,13 +14,17 @@ export function isQuestionTool(toolName: string | null | undefined): boolean {
   return (QUESTION_TOOLS as readonly string[]).includes(toolName ?? '')
 }
 
+/** `cleanup` = iaIDE removed a merged worktree: a record for the center, never an interruption. */
+export type InboxKind = AttentionKind | 'cleanup'
+
 /** One event shown as a toast and kept in the notification center. */
 export interface AttentionItem {
   id: string
+  /** '' for `cleanup`: there is no chat to open. */
   sessionId: string
   cwd: string
-  kind: AttentionKind
-  /** Worktree title, or 'Claude'. */
+  kind: InboxKind
+  /** Worktree title, 'Claude', or the project name for `cleanup`. */
   title: string
   body: string
   at: number
@@ -132,8 +136,10 @@ export function attentionBody(event: string, toolName: string | null, message: s
 
 /** Which channels an event goes to. `viewing` = the user is looking at that chat right now. */
 /** `hasWindow` false (macOS window closed, app still running): no renderer to play the app's sound. */
-export function routeAttention(kind: AttentionKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean; hasWindow?: boolean }): AttentionRoute {
-  if (!n.onAttention) return { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
+export function routeAttention(kind: InboxKind, n: AttentionPrefs, ctx: { focused: boolean; viewing: boolean; hasWindow?: boolean }): AttentionRoute {
+  const quiet = { desktop: false, desktopSilent: true, bounce: false, toast: false, center: false, appSound: false }
+  if (kind === 'cleanup') return { ...quiet, center: n.center }
+  if (!n.onAttention) return quiet
   const appSound = n.appSound && n.sounds[kind] !== 'none' && !ctx.viewing && ctx.hasWindow !== false
   return {
     desktop: n.enabled && (n.whenFocused || !ctx.focused),
@@ -151,7 +157,7 @@ export function badgeCount(s: { waiting: number; unread: number }, dockBadge: bo
   return dockBadge ? s.waiting : 0
 }
 
-export function toastMs(_kind: AttentionKind): number {
+export function toastMs(_kind: InboxKind): number {
   return 10_000
 }
 
@@ -169,9 +175,14 @@ export function readInbox(list: AttentionItem[], sessionId: string): AttentionIt
   return list.map((x) => (x.sessionId === sessionId && !x.read ? { ...x, read: true } : x))
 }
 
-/** Reads one item; a notice with no chat (`sessionId` '') is not read by opening some other chat. */
+/** Mark one item read: a `cleanup` item has no chat whose items could be read together. */
 export function readInboxItem(list: AttentionItem[], id: string): AttentionItem[] {
   return list.map((x) => (x.id === id && !x.read ? { ...x, read: true } : x))
+}
+
+/** What clicking a center item does: a removed worktree (`cleanup`) has no chat to open, so it is only marked read. */
+export function inboxClick(item: AttentionItem): 'read' | 'open-chat' {
+  return item.kind === 'cleanup' ? 'read' : 'open-chat'
 }
 
 export function markAllRead(list: AttentionItem[]): AttentionItem[] {

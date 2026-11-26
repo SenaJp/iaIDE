@@ -8,7 +8,7 @@ import { CleanupDialog } from './features/cleanup/CleanupDialog'
 import { ConfigView } from './features/config/ConfigPanel'
 import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Toasts } from './features/notifications/Toasts'
-import { openAttentionChat, useAttention } from './features/notifications/useAttention'
+import { openAttentionChat, receiveAttention, useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
 import { PreferencesView, toggleSidebar } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
@@ -31,12 +31,16 @@ export function App(): ReactNode {
   useEffect(() => {
     const s = useStore.getState()
     void reloadProjects()
-    call('preferences:get').then((p) => {
-      useStore.getState().setPrefs(p)
-      applyTheme(themeById(p.theme))
-      applyBackground(p.background, p.theme)
-      setTerminalTheme(p.theme)
-    })
+    call('preferences:get')
+      .then((p) => {
+        useStore.getState().setPrefs(p)
+        applyTheme(themeById(p.theme))
+        applyBackground(p.background, p.theme)
+        setTerminalTheme(p.theme)
+      })
+      // Cleanup items from before this window listened, routed with the user's preferences now loaded.
+      .then(() => call('attention:takeHeld'))
+      .then((items) => items.forEach(receiveAttention))
     call('live:list').then((list) => list.forEach((l) => useStore.getState().setLive(l)))
     // Re-adopt PTYs that survived a renderer reload.
     call('pty:list')

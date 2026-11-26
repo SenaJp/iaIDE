@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/projectBadge.ts",
+    "old": "const byLight = (a: string, b: string): number => luminance(b) - luminance(a)",
+    "new": "const byLight = (a: string, b: string): number => luminance(a) - luminance(b)",
+    "proof": "npx vitest run tests/project-badge.test.ts -t \"colored plate is a lighter-on-top gradient of the color\"",
+    "label": "C1 - gradient stops sorted darker on top"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(value, id)",
+    "new": "this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(emoji, id)",
+    "proof": "npx vitest run tests/project-badge-service.test.ts -t \"saves the first emoji grapheme\"",
+    "label": "C8 - main stores the raw text instead of its first emoji grapheme"
+  },
+  {
+    "file": "src/shared/projectBadge.ts",
+    "old": "  const tint = color ?? ui.ink\n",
+    "new": "  const tint = ui.ink\n",
+    "proof": "npx vitest run tests/project-badge.test.ts -t \"text contrast on every preset and theme\"",
+    "label": "C3 - plate text is the theme's grey ink, not a shade of the project color"
+  }
+]
