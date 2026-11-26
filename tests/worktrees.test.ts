@@ -140,7 +140,7 @@ describe('cleanup git facts', () => {
       worktrees: (pid) => wts.list(pid),
       dirty: (p) => wts.hasChanges(p),
       isMerged: (pid, b) => wts.isMerged(pid, b),
-      mainBranch: (pid) => wts.mainBranch(pid),
+      protectedBranches: (pid) => wts.protectedBranches(pid),
       lastGitActivity: (p) => wts.lastGitActivity(p),
       removeWithBranch: (pid, p, b) => wts.removeWithBranch(pid, p, b),
       sessionsUnder: () => [],
@@ -294,6 +294,36 @@ describe('cleanup git facts', () => {
     expect(fs.existsSync(onMain)).toBe(false)
     expect(hasBranch('main')).toBe(true)
     expect(await wts.mainBranch(id)).toBe('main')
+  })
+
+  it('cleanup measures against the chosen principal and keeps both principal and default', async () => {
+    const { wts, id } = await setup()
+    sh(repo, 'checkout', '-q', '-b', 'develop')
+    await projects.setPrincipal(id, 'develop')
+    expect(await wts.protectedBranches(id)).toEqual(['develop', 'main'])
+    const inDevelop = await wts.create(id, 'in-develop', undefined, true)
+    commit(inDevelop.path, 'dev-work')
+    sh(repo, 'merge', '-q', '--ff-only', 'in-develop')
+    // Merged only into main's remote copy: counted as merged when main was the yardstick, not now.
+    const inMain = await wts.create(id, 'in-main', 'main', true)
+    commit(inMain.path, 'main-work')
+    sh(repo, 'update-ref', 'refs/remotes/origin/main', 'refs/heads/in-main')
+    // `main` itself, clean and inside develop's history: merged, yet the detected default stays.
+    const mainWt = path.join(tmp, 'main-wt')
+    sh(repo, 'worktree', 'add', '-q', mainWt, 'main')
+    expect(await wts.isMerged(id, 'main')).toBe(true)
+
+    const r = await realCleanup(wts).run(7, {})
+    expect(r.removed.map((x) => x.path)).toEqual([inDevelop.path])
+    expect(new Map(r.skipped.map((x) => [x.path, x.reason]))).toEqual(
+      new Map([
+        [inMain.path, 'Commits fora da main'],
+        [mainWt, 'Branch principal']
+      ])
+    )
+    expect(hasBranch('in-develop')).toBe(false)
+    expect(await wts.removeWithBranch(id, mainWt, 'main')).toEqual({ branchDeleted: false })
+    expect(hasBranch('main')).toBe(true)
   })
 
   it('removes a worktree whose folder is gone', async () => {

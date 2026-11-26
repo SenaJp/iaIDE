@@ -80,7 +80,7 @@ function world() {
       if (failDirty.has(p)) throw new Error('fatal: unable to read index')
       return find(p)!.dirty
     },
-    mainBranch: async () => 'main',
+    protectedBranches: async () => ['main'],
     isMerged: async (_id, branch) => {
       if (failMerged.has(branch)) throw new Error('fatal: bad object')
       return Object.values(trees).flat().find((w) => w.branch === branch)!.merged

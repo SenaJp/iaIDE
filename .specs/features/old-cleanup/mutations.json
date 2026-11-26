@@ -19,5 +19,19 @@
     "new": "keptPaths: plan.preview.skipped.map((s) => s.path), roots: plan.roots",
     "proof": "npx vitest run tests/cleanup-service.test.ts -t \"failed removal is reported and the rest goes on\"",
     "label": "C20 chats of a worktree whose removal failed are trashed"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "[branch, detected].filter",
+    "new": "[branch].filter",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"cleanup measures against the chosen principal\"",
+    "label": "C38 the detected default is not protected when another principal is chosen"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "return (await this.principal(projectId)).branch",
+    "new": "return (await this.principal(projectId)).detected",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"cleanup measures against the chosen principal\"",
+    "label": "C38 merges measured against the detected default instead of the chosen principal"
   }
 ]

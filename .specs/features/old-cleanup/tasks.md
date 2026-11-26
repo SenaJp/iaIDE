@@ -334,6 +334,9 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose fold
 **C37** - A worktree whose git status or merge check cannot be read is kept with "Alterações sem commit", and `removeWithBranch` is never called for it (edge cases)
 Proof: `npx vitest run tests/cleanup-service.test.ts -t "fail-safe"`
 
+**C38** - With a chosen principal branch, merges are measured against it; both it and the detected default are kept and never deleted (CLEAN-03 AC11)
+Proof: `npx vitest run tests/worktrees.test.ts -t "cleanup measures against the chosen principal"`
+
 ---
 
 ## Handoff

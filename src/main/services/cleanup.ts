@@ -27,8 +27,8 @@ export interface CleanupDeps {
   /** Tracked or untracked (not ignored) changes; a folder already gone has none. */
   dirty: (wtPath: string) => Promise<boolean>
   isMerged: (projectId: string, branch: string) => Promise<boolean>
-  /** The project's main branch; null when it has none. */
-  mainBranch: (projectId: string) => Promise<string | null>
+  /** Branches that are never removed (the principal and the detected default); empty when the project has none. */
+  protectedBranches: (projectId: string) => Promise<string[]>
   lastGitActivity: (wtPath: string) => Promise<{ commitAt: number | null; reflogAt: number | null }>
   /** Throws when the worktree cannot be removed. */
   removeWithBranch: (projectId: string, wtPath: string, branch: string) => Promise<{ branchDeleted: boolean }>
@@ -107,10 +107,10 @@ export class CleanupService {
       return c ? { sessionId: c.sessionId } : null
     }
 
-    const mains = new Map<string, Promise<string | null>>()
-    const mainOf = (projectId: string): Promise<string | null> => {
+    const mains = new Map<string, Promise<string[]>>()
+    const mainOf = (projectId: string): Promise<string[]> => {
       // Unreadable: no main branch, and then `isMerged` cannot answer either, which keeps the worktree.
-      if (!mains.has(projectId)) mains.set(projectId, this.d.mainBranch(projectId).catch(() => null))
+      if (!mains.has(projectId)) mains.set(projectId, this.d.protectedBranches(projectId).catch(() => []))
       return mains.get(projectId)!
     }
 
@@ -130,7 +130,7 @@ export class CleanupService {
         busy: this.d.busy(wt.path),
         dirty: dirty !== false || merged === null,
         merged: merged === true,
-        isMainBranch: wt.branch !== null && wt.branch === (await mainOf(project.id)),
+        isMainBranch: wt.branch !== null && (await mainOf(project.id)).includes(wt.branch),
         nested: containsOtherWorktree(wt.path, known)
       })
       const item = { projectId: project.id, projectName: project.name, path: wt.path, title: wt.title, branch: wt.branch }

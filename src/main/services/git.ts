@@ -427,16 +427,15 @@ export class WorktreeService {
     await this.list(projectId)
   }
 
-  /** The project's main branch: what `origin/HEAD` points at, else `main`, else `master`; null when it has none. */
+  /** Branch the cleanup measures against: the project's principal (chosen, else `origin/HEAD`, `main`, `master`); null when none. */
   async mainBranch(projectId: string): Promise<string | null> {
-    const repo = this.projects.get(projectId).repoPath
-    const origin = await git(repo, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).then(
-      (s) => s.trim().replace(/^refs\/remotes\/origin\//, ''),
-      () => ''
-    )
-    if (origin) return origin
-    for (const b of ['main', 'master']) if (await succeeds(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])) return b
-    return null
+    return (await this.principal(projectId)).branch
+  }
+
+  /** Branches no cleanup removes: the principal and, when the user chose another one, the detected default too. */
+  async protectedBranches(projectId: string): Promise<string[]> {
+    const { branch, detected } = await this.principal(projectId)
+    return [...new Set([branch, detected].filter((b): b is string => b !== null))]
   }
 
   /** The branch tip is in the main branch (local, or its `origin` copy); false when the project has no main branch. */
@@ -479,7 +478,7 @@ export class WorktreeService {
     const p = this.projects.get(projectId)
     if (path.resolve(wtPath) === path.resolve(p.repoPath)) throw new Error('Não é possível remover a worktree principal')
     // Read before the removal: once `branch -d main` ran, the main branch could not be found any more.
-    const main = await this.mainBranch(projectId)
+    const keep = await this.protectedBranches(projectId)
     try {
       await git(p.repoPath, ['worktree', 'remove', wtPath])
     } catch (e) {
@@ -489,7 +488,7 @@ export class WorktreeService {
       if (left.some((w) => w.path === wtPath)) throw e
     }
     this.db.prepare('DELETE FROM worktree_meta WHERE path = ?').run(wtPath)
-    const branchDeleted = branch !== main && (await succeeds(p.repoPath, ['branch', '-d', branch]))
+    const branchDeleted = !keep.includes(branch) && (await succeeds(p.repoPath, ['branch', '-d', branch]))
     await this.list(projectId).catch(() => undefined)
     return { branchDeleted }
   }

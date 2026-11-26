@@ -37,7 +37,7 @@ Conversas e worktrees se acumulam em todos os projetos e só saem uma a uma. O p
 | Conversas poupadas | Fixadas, com aba aberta, aguardando você e com nova resposta não lida | Mesmas proteções do rascunho `sidebar-collapse` | y |
 | Conversas de worktree pulada | Ficam, para a notificação levar ao chat | O chat é o contexto do trabalho não salvo | y |
 | Quando a worktree sai | Branch inteira na branch principal (`git merge-base --is-ancestor`), nenhuma alteração rastreada ou não rastreada fora do `.gitignore`, sem terminal do IAide aberto dentro, não travada, com branch | Usuário: "pula esses" (trabalho não salvo) | y |
-| Branch principal | `refs/remotes/origin/HEAD`; senão `main`; senão `master`; sem nenhuma, nenhuma worktree do projeto sai | Mesma regra de `merged-worktree-cleanup` | y |
+| Branch principal | A escolhida no projeto (`principal-branch`); senão `refs/remotes/origin/HEAD`, `main`, `master`; sem nenhuma, nenhuma worktree do projeto sai. A detectada também nunca sai quando o usuário escolheu outra | Mesma regra de `merged-worktree-cleanup`; alinhado ao integrar a `main` | y |
 | Branch da worktree removida | `git branch -d` (modo seguro), nunca na branch principal; se recusar, fica | Usuário: "Sim, se já está na main (Recomendado)" | y |
 | Remoção da pasta | `git worktree remove` sem `--force` | Git recusa se algo mudou entre a prévia e a limpeza | y |
 | Motivos para pular | "Alterações sem commit", "Commits fora da main", "Branch principal", "Contém outra worktree", "Terminal aberto", "Travada", "Sem branch" | Cada motivo é uma frase curta na lista | y |
@@ -109,6 +109,7 @@ Implicit-requirement sweep:
 8. The system SHALL nunca remover a worktree principal de um projeto.
 9. IF outra worktree conhecida está dentro da pasta da worktree THEN o sistema SHALL mantê-la com o motivo "Contém outra worktree".
 10. IF a branch da worktree é a branch principal do projeto THEN o sistema SHALL mantê-la com o motivo "Branch principal".
+11. WHEN o projeto tem uma branch principal escolhida THEN o sistema SHALL medir o merge contra ela e manter, com o motivo "Branch principal", tanto ela quanto a branch detectada (`origin/HEAD`, `main`, `master`), sem apagar nenhuma das duas.
 
 **Independent Test**: Duas worktrees de 10 dias, uma mergeada e limpa, outra com um arquivo alterado: a primeira some com a branch, a segunda fica com "Alterações sem commit".
 
