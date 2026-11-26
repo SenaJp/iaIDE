@@ -292,21 +292,12 @@ export class WorktreeService {
   }
 
   /**
-   * Folder for a chat on the repo's principal branch (see `defaultBranchFrom`): the worktree already on it,
+   * Folder for a chat on the project's principal branch (see `principal`): the worktree already on it,
    * else a new ephemeral worktree of that branch. Never checks out a branch in an existing worktree.
    */
   async mainBranchPath(projectId: string): Promise<string> {
     const p = this.projects.get(projectId)
-    const has = (ref: string): Promise<boolean> =>
-      git(p.repoPath, ['rev-parse', '--verify', '--quiet', ref]).then(
-        () => true,
-        () => false
-      )
-    const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).then(
-      (s) => s.trim() || null,
-      () => null
-    )
-    const branch = defaultBranchFrom(originHead, await has('refs/heads/main'), await has('refs/heads/master'))
+    const { branch } = await this.principal(projectId)
     if (!branch) throw new Error(`${p.name} não tem branch main/master`)
     // A worktree whose folder was deleted outside git still holds the branch; prune drops only those records.
     await git(p.repoPath, ['worktree', 'prune'])

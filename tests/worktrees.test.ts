@@ -225,6 +225,18 @@ describe('main branch chat', () => {
     expect((await wts.list(p.id)).map((w) => `${w.branch}@${w.path}`)).toEqual([`feat@${repo}`, `main@${dir}`])
   })
 
+  it('main branch chat follows the chosen principal', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'branch', 'staging')
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const p = await projects.add(repo)
+    await projects.setPrincipal(p.id, 'staging')
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'demo', 'staging'))
+    expect((await wts.list(p.id)).find((w) => w.path === dir)?.branch).toBe('staging')
+    expect(sh(repo, 'branch', '--show-current').trim()).toBe('feat')
+  })
+
   it('main branch chat prefers main over master', async () => {
     const { projects, wts } = service()
     sh(repo, 'branch', 'master')

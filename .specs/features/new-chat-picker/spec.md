@@ -27,7 +27,7 @@ Com o olho ligado ("Mostrar só chats em execução") a barra lateral esconde os
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| O que é "branch principal" | A branch padrão do repo: `origin/HEAD`, senão `main`, senão `master` (`defaultBranchFrom`, a mesma regra da limpeza de worktrees mergeadas) | Usuário escolheu "Branch main/master" | y |
+| O que é "branch principal" | A branch principal efetiva do projeto (`WorktreeService.principal`): a escolhida no menu do projeto, senão `origin/HEAD` → `main` → `master` | Usuário escolheu "Branch main/master"; depois que `principal-branch` entrou na main, escolheu "Usar a escolhida (Recomendado)" em 2026-11-26 | y |
 | Seletor de projeto | Menu nativo (o mesmo do clique direito), um item por projeto com o nome dele | Usuário escolheu "Menu nativo (Recomendado)" | y |
 | Worktree principal fora da branch padrão e nenhuma worktree nela | Cria uma worktree da branch padrão numa pasta separada, temporária, e abre o chat nela | Usuário escolheu "Criar worktree da main (Recomendado)" | y |
 | Alguma worktree já está na branch padrão | Abre nela, sem criar nada | git não deixa a mesma branch em duas pastas | y |
@@ -61,7 +61,7 @@ Com o olho ligado ("Mostrar só chats em execução") a barra lateral esconde os
 5. NC-05: WHEN uma worktree do projeto está na branch principal THEN o sistema SHALL usar a pasta dessa worktree, sem criar worktree.
 6. NC-06: IF nenhuma worktree do projeto está na branch principal THEN o sistema SHALL criar uma worktree temporária da branch principal em `<pasta de worktrees>/<projeto>/<branch com / trocado por ->`, com título igual ao nome da branch, e usar essa pasta.
 7. NC-07: The system SHALL nunca trocar a branch de uma worktree existente ao abrir um chat por esse botão.
-8. NC-08: The system SHALL tomar como branch principal o nome de `origin/HEAD`, senão `main` se existir localmente, senão `master` se existir localmente.
+8. NC-08: The system SHALL tomar como branch principal a branch principal efetiva do projeto (spec `principal-branch`, PRB-06): a escolhida em "Branch principal…", e sem escolha o nome de `origin/HEAD`, senão `main` se existir localmente, senão `master` se existir localmente.
 9. NC-09: IF o projeto não tem `origin/HEAD`, `main` nem `master` THEN o sistema SHALL não abrir chat e SHALL mostrar "<projeto> não tem branch main/master" na área de erro da lista de projetos.
 10. NC-10: IF criar a worktree falha THEN o sistema SHALL não abrir chat e SHALL mostrar a mensagem do erro na área de erro da lista de projetos.
 11. NC-11: WHEN o usuário fecha o menu sem escolher THEN o sistema SHALL não abrir chat nem criar worktree.
@@ -116,6 +116,7 @@ The `+` is the addition the request asks for, placed where the request says ("do
 - Pedido do usuário (2026-11-26): "Do lado do olho aí, eu quero um botãozinho de mais [...] eu escolho em qual projeto eu quero abrir um novo chat. E esse novo chat sempre vai ser aberto na branch principal do projeto."
 - ![sidebar-projetos](captures/sidebar-projetos.png) - binding - cabeçalho "Projetos" com o olho ligado e "Adicionar projeto"; o `+` entra entre os dois
 - `.specs/features/branch-safety/spec.md` - o app não move o HEAD do repositório principal sem pedido
+- `.specs/features/principal-branch/spec.md` - a branch principal escolhida por projeto (PRB-06), que NC-08 segue
 - `.specs/features/sidebar-running-filter/spec.md` - o olho e a worktree em foco continuam listados com ele ligado (RF-09)
 
 ---
