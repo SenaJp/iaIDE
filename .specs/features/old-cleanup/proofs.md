@@ -1,8 +1,8 @@
 # old-cleanup proofs
 
-**HEAD**: a58e6a5
+**HEAD**: 4a0ee89
 **Tree**: clean
-**Result**: 43 pass, 0 fail; mutations 3 killed, 0 not
+**Result**: 44 pass, 0 fail; mutations 5 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -47,6 +47,7 @@
 | C31 | `npx vitest run tests/cleanup-service.test.ts -t "a failed trash goes on"` | 1 | 1 | pass |
 | C32 | `npx vitest run tests/worktrees.test.ts -t "removes a worktree whose folder is gone"` | 1 | 1 | pass |
 | C37 | `npx vitest run tests/cleanup-service.test.ts -t "fail-safe"` | 2 | 2 | pass |
+| C38 | `npx vitest run tests/worktrees.test.ts -t "cleanup measures against the chosen principal"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
 
@@ -54,6 +55,8 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| C30 isMerged asks whether main is in the branch (unmerged work counts as merged) (proof repointed to C18 real-git test) | `src/main/services/git.ts:264` | yes |
+| C30 isMerged asks whether main is in the branch (unmerged work counts as merged) (proof repointed to C18 real-git test) | `src/main/services/git.ts:447` | yes |
 | C17/C37 an unreadable git status counts as clean (code moved to the null fail-safe) | `src/main/services/cleanup.ts:124` | yes |
 | C20 chats of a worktree whose removal failed are trashed | `src/main/services/cleanup.ts:73` | yes |
+| C38 the detected default is not protected when another principal is chosen | `src/main/services/git.ts:438` | yes |
+| C38 merges measured against the detected default instead of the chosen principal | `src/main/services/git.ts:432` | yes |
