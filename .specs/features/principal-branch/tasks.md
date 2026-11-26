@@ -143,8 +143,8 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] `tests/menus.test.ts` covers C1
-- [ ] Gate check passes: `npm test`
+- [x] `tests/menus.test.ts` covers C1
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

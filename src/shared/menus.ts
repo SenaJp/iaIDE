@@ -60,6 +60,7 @@ export function projectMenu(o: { expanded: boolean; color: string | null; pinned
         { id: 'color:none', label: 'Sem cor', checked: o.color === null }
       ]
     },
+    { id: 'principal', label: 'Branch principal…' },
     SEP,
     { id: 'pin', label: o.pinned ? 'Desafixar' : 'Fixar no topo' },
     { id: 'toggle', label: o.expanded ? 'Recolher' : 'Expandir' },
