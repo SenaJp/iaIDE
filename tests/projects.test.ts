@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
-import { ProjectService } from '../src/main/services/git'
+import { initRefusal, ProjectService } from '../src/main/services/git'
 
 let tmp: string
 let dbFile: string
@@ -96,5 +96,35 @@ describe('project pin', () => {
     expect(cols).toContain('emoji')
     expect(cols).toContain('principal_branch')
     expect(new ProjectService(db).list()).toEqual([{ id: 'old', name: 'old', repoPath: '/tmp/old', createdAt: 1, color: '#0090ff', pinnedAt: null, emoji: null, principalBranch: null }])
+  })
+})
+
+describe('adding a folder that is not a repository', () => {
+  it('creates the repository and adds the project', async () => {
+    const dir = path.join(tmp, 'plain')
+    fs.mkdirSync(dir)
+    const p = await new ProjectService(db).add(dir)
+    expect(p).toMatchObject({ name: 'plain', repoPath: dir })
+    expect(sh(dir, 'rev-parse', '--show-toplevel').trim()).toBe(dir)
+    expect(new ProjectService(db).list().map((x) => x.repoPath)).toEqual([dir])
+  })
+
+  it('refuses to create a repository in the home folder', async () => {
+    const home = path.join(tmp, 'home')
+    fs.mkdirSync(home)
+    await expect(new ProjectService(db).add(home, home)).rejects.toThrow(`Não vou criar um repositório git em ${home}: escolha uma pasta de projeto.`)
+    expect(fs.existsSync(path.join(home, '.git'))).toBe(false)
+    expect(new ProjectService(db).list()).toEqual([])
+  })
+
+  it('refuses the filesystem root, allows any other folder', () => {
+    expect(initRefusal('/', '/Users/x')).toBe('Não vou criar um repositório git em /: escolha uma pasta de projeto.')
+    expect(initRefusal('/Users/x/', '/Users/x')).toBe('Não vou criar um repositório git em /Users/x: escolha uma pasta de projeto.')
+    expect(initRefusal('/Users/x/proj', '/Users/x')).toBeNull()
+  })
+
+  it('a missing folder still fails with git\'s error', async () => {
+    await expect(new ProjectService(db).add(path.join(tmp, 'nope'))).rejects.toThrow()
+    expect(new ProjectService(db).list()).toEqual([])
   })
 })

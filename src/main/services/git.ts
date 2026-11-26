@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
@@ -22,6 +23,12 @@ export async function git(cwd: string, args: string[]): Promise<string> {
     const err = e as { stderr?: string; message: string }
     throw new Error((err.stderr || err.message).trim())
   }
+}
+
+/** Why `git init` must not run in `dir`, or null when it may: a repository there would swallow every folder below it. */
+export function initRefusal(dir: string, home: string): string | null {
+  const d = path.resolve(dir)
+  return d === path.resolve(home) || d === path.parse(d).root ? `Não vou criar um repositório git em ${d}: escolha uma pasta de projeto.` : null
 }
 
 export interface MergedRemoval {
@@ -136,8 +143,17 @@ export class ProjectService {
     return p
   }
 
-  async add(dir: string): Promise<Project> {
-    const top = (await git(dir, ['rev-parse', '--show-toplevel'])).trim()
+  async add(dir: string, home = os.homedir()): Promise<Project> {
+    const top = (
+      await git(dir, ['rev-parse', '--show-toplevel']).catch(async (e: Error) => {
+        // A plain folder becomes a repository right away; the home folder or `/` never does.
+        if (!/not a git repository/.test(e.message)) throw e
+        const refusal = initRefusal(dir, home)
+        if (refusal) throw new Error(refusal)
+        await git(dir, ['init'])
+        return dir
+      })
+    ).trim()
     // If the user picked a linked worktree, register its main repo instead.
     const common = path.resolve(top, (await git(top, ['rev-parse', '--git-common-dir'])).trim())
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
