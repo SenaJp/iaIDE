@@ -81,5 +81,11 @@ Proof: `npx vitest run tests/projects.test.ts -t "refuses to create a repository
 **C3** - `/` and the home folder with a trailing slash are refused; any other folder is allowed (GIA-02, AC 2)
 Proof: `npx vitest run tests/projects.test.ts -t "refuses the filesystem root"`
 
-**C4** - A missing folder still fails and adds nothing (GIA-03, AC 3)
+**C4** - A missing folder fails with git's own "cannot change to … No such file or directory", is not created, and adds nothing (GIA-03, AC 3)
 Proof: `npx vitest run tests/projects.test.ts -t "a missing folder still fails"`
+
+**C5** - The home folder reached through a symlink is refused, no `.git`, no project (GIA-02, AC 2)
+Proof: `npx vitest run tests/projects.test.ts -t "refuses the home folder through a symlink"`
+
+**C6** - The home folder spelled in another letter case is refused on a case-insensitive disk (GIA-02, AC 2)
+Proof: `npx vitest run tests/projects.test.ts -t "refuses the home folder spelled in another letter case"`

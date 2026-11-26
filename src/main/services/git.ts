@@ -25,10 +25,21 @@ export async function git(cwd: string, args: string[]): Promise<string> {
   }
 }
 
+/** Same folder on disk, whatever the spelling (symlink, letter case); paths that do not exist compare as text. */
+function sameFolder(a: string, b: string): boolean {
+  try {
+    const x = fs.statSync(a)
+    const y = fs.statSync(b)
+    return x.dev === y.dev && x.ino === y.ino
+  } catch {
+    return path.resolve(a) === path.resolve(b)
+  }
+}
+
 /** Why `git init` must not run in `dir`, or null when it may: a repository there would swallow every folder below it. */
 export function initRefusal(dir: string, home: string): string | null {
   const d = path.resolve(dir)
-  return d === path.resolve(home) || d === path.parse(d).root ? `Não vou criar um repositório git em ${d}: escolha uma pasta de projeto.` : null
+  return sameFolder(d, home) || sameFolder(d, path.parse(d).root) ? `Não vou criar um repositório git em ${d}: escolha uma pasta de projeto.` : null
 }
 
 export interface MergedRemoval {
@@ -150,7 +161,8 @@ export class ProjectService {
         if (!/not a git repository/.test(e.message)) throw e
         const refusal = initRefusal(dir, home)
         if (refusal) throw new Error(refusal)
-        await git(dir, ['init'])
+        // Run from the parent: `git init <dir>` would create a missing folder, so only a real "not a repository" gets here.
+        await git(path.dirname(path.resolve(dir)), ['init', path.resolve(dir)])
         return dir
       })
     ).trim()

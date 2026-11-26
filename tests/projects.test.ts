@@ -124,7 +124,29 @@ describe('adding a folder that is not a repository', () => {
   })
 
   it('a missing folder still fails with git\'s error', async () => {
-    await expect(new ProjectService(db).add(path.join(tmp, 'nope'))).rejects.toThrow()
+    const nope = path.join(tmp, 'nope')
+    await expect(new ProjectService(db).add(nope)).rejects.toThrow(/cannot change to .*No such file or directory/)
+    expect(fs.existsSync(nope)).toBe(false)
     expect(new ProjectService(db).list()).toEqual([])
+  })
+
+  it('refuses the home folder through a symlink', async () => {
+    const home = path.join(tmp, 'home')
+    fs.mkdirSync(home)
+    const link = path.join(tmp, 'link')
+    fs.symlinkSync(home, link)
+    await expect(new ProjectService(db).add(link, home)).rejects.toThrow(`Não vou criar um repositório git em ${link}: escolha uma pasta de projeto.`)
+    expect(fs.existsSync(path.join(home, '.git'))).toBe(false)
+    expect(new ProjectService(db).list()).toEqual([])
+  })
+
+  it('refuses the home folder spelled in another letter case', async () => {
+    const home = path.join(tmp, 'home')
+    fs.mkdirSync(home)
+    const upper = path.join(tmp, 'HOME')
+    // Only meaningful where the file system ignores case (APFS default on macOS).
+    if (!fs.existsSync(upper)) return
+    await expect(new ProjectService(db).add(upper, home)).rejects.toThrow(`Não vou criar um repositório git em ${upper}: escolha uma pasta de projeto.`)
+    expect(fs.existsSync(path.join(home, '.git'))).toBe(false)
   })
 })
