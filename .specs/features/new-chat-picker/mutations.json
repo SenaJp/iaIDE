@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/git.ts",
+    "old": "    if (on) return on.path\n    const dir = path.join(this.worktreesRoot(p), branch.replace(/\\//g, '-'))\n    if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)\n",
+    "new": "    if (on) return on.path\n    const dir = path.join(this.worktreesRoot(p), branch.replace(/\\//g, '-'))\n",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"main branch chat refuses an existing folder\"",
+    "label": "NC-10: drop the folder-exists guard (git alone decides)"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "defaultBranchFrom(originHead, await has('refs/heads/main'), await has('refs/heads/master'))",
+    "new": "defaultBranchFrom(originHead, (await has('refs/heads/main')) && !(await has('refs/heads/master')), await has('refs/heads/master'))",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"main branch chat\"",
+    "label": "NC-08: master beats main when both exist locally"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "    if (on) return on.path\n    const dir = path.join(this.worktreesRoot(p), branch.replace(/\\//g, '-'))\n    if (fs.existsSync(dir)) throw",
+    "new": "    if (on) return on.path\n    const dir = path.join(this.worktreesRoot(p), branch)\n    if (fs.existsSync(dir)) throw",
+    "proof": "npx vitest run tests/worktrees.test.ts -t \"main branch chat\"",
+    "label": "NC-06: keep / in the folder name (nested dirs)"
+  }
+]
