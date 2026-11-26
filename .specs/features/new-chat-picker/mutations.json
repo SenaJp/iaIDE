@@ -8,10 +8,10 @@
   },
   {
     "file": "src/main/services/git.ts",
-    "old": "defaultBranchFrom(originHead, await has('refs/heads/main'), await has('refs/heads/master'))",
-    "new": "defaultBranchFrom(originHead, (await has('refs/heads/main')) && !(await has('refs/heads/master')), await has('refs/heads/master'))",
+    "old": "defaultBranchFrom(originHead, await local('main'), await local('master'))",
+    "new": "defaultBranchFrom(originHead, (await local('main')) && !(await local('master')), await local('master'))",
     "proof": "npx vitest run tests/worktrees.test.ts -t \"main branch chat\"",
-    "label": "NC-08: master beats main when both exist locally"
+    "label": "NC-08: master beats main when both exist locally (moved into principal() by the merge of principal-branch)"
   },
   {
     "file": "src/main/services/git.ts",
