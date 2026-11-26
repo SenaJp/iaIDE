@@ -37,11 +37,14 @@ export async function reloadProjects(): Promise<void> {
   const projects = await call('projects:list')
   s.setProjects(projects)
   await Promise.all(
-    projects.map((p) =>
+    projects.flatMap((p) => [
       call('worktrees:list', p.id)
         .then((l) => useStore.getState().setWorktrees(p.id, l))
-        .catch(() => useStore.getState().setWorktrees(p.id, []))
-    )
+        .catch(() => useStore.getState().setWorktrees(p.id, [])),
+      call('worktrees:principal', p.id)
+        .then((info) => useStore.getState().setPrincipal(p.id, info))
+        .catch((e) => console.error('[projects] branch principal', e))
+    ])
   )
 }
 

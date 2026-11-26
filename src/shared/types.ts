@@ -2,6 +2,7 @@
 import type { AttentionItem } from './attention'
 import type { BackgroundPref } from './backgrounds'
 import type { MusicSettings } from './music'
+import type { PrincipalInfo } from './principalBranch'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
@@ -341,6 +342,8 @@ export interface IpcApi extends MarketIpcApi {
   'projects:setPinned': (id: string, pinned: boolean) => void
   /** First emoji grapheme of the text, or null to clear; throws 'Emoji inválido' otherwise. */
   'projects:setEmoji': (id: string, emoji: string | null) => void
+  /** A local branch, or null for automatic; throws 'Branch local não encontrada: {nome}' otherwise. */
+  'projects:setPrincipal': (id: string, branch: string | null) => void
   'dialog:pickFolder': () => string | null
 
   'worktrees:list': (projectId: string) => Worktree[]
@@ -350,6 +353,11 @@ export interface IpcApi extends MarketIpcApi {
   'worktrees:status': (path: string) => WorktreeStatus
   'worktrees:refs': (projectId: string) => string[]
   'worktrees:root': (projectId: string) => string
+  'worktrees:principal': (projectId: string) => PrincipalInfo
+  /** Local branch names, for the principal branch dialog. */
+  'worktrees:branches': (projectId: string) => string[]
+  /** Checks out the principal in the root folder; refuses a root with uncommitted changes. */
+  'worktrees:checkoutPrincipal': (projectId: string) => Worktree[]
 
   'shell:open': (path: string, app: 'finder' | 'vscode' | 'cursor') => void
   'shell:openUrl': (url: string) => void

@@ -388,6 +388,7 @@ app.whenReady().then(async () => {
     'projects:setColor': (id, color) => projects.setColor(id, color),
     'projects:setPinned': (id, pinned) => projects.setPinned(id, pinned),
     'projects:setEmoji': (id, emoji) => projects.setEmoji(id, emoji),
+    'projects:setPrincipal': (id, branch) => projects.setPrincipal(id, branch),
     'dialog:pickFolder': async () => {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]
@@ -398,6 +399,9 @@ app.whenReady().then(async () => {
     'worktrees:remove': (p, force) => worktrees.remove(p, force),
     'worktrees:status': (p) => worktrees.status(p),
     'worktrees:refs': (projectId) => worktrees.refs(projectId),
+    'worktrees:principal': (projectId) => worktrees.principal(projectId),
+    'worktrees:branches': (projectId) => worktrees.branches(projectId),
+    'worktrees:checkoutPrincipal': (projectId) => worktrees.checkoutPrincipal(projectId),
     'worktrees:root': (projectId) => worktrees.worktreesRoot(projects.get(projectId)),
 
     'shell:open': async (p, appName) => {
