@@ -152,7 +152,7 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat follows orig
 **C9** - Without `origin/HEAD`, `main` and `master` → error "<projeto> não tem branch main/master" (NC-09, AC 9)
 Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat without a principal branch"`
 
-**C10** - A failed `worktree add` (folder on disk) rejects and leaves the folder (NC-10, AC 10)
+**C10** - An empty folder already at the target path rejects with "Diretório já existe: <dir>" and stays empty (NC-10, AC 10; edge case 4)
 Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat refuses an existing folder"`
 
 **C11** - Closing the menu opens no chat and creates nothing (NC-11, AC 11)
@@ -166,6 +166,15 @@ Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat tracks a rem
 
 **C14** - A second call reuses the created worktree (NC-05, independent test)
 Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat reuses the created worktree"`
+
+**C15** - With local `main` and `master` and no `origin/HEAD`, the chat goes to `main` (NC-08, AC 8)
+Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat prefers main over master"`
+
+**C16** - With only `master`, the chat goes to `master` (NC-08, AC 8)
+Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat uses master when there is no main"`
+
+**C17** - A principal branch with `/` gets a folder with `-` and keeps the branch name as title (NC-06, AC 6)
+Proof: `npx vitest run tests/worktrees.test.ts -t "main branch chat replaces slashes in the folder name"`
 
 ---
 

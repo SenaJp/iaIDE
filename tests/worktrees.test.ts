@@ -203,13 +203,45 @@ describe('main branch chat', () => {
   it('main branch chat refuses an existing folder', async () => {
     const { projects, wts } = service()
     sh(repo, 'checkout', '-q', '-b', 'feat')
+    // Empty on purpose: git itself would create a worktree inside an empty folder.
     const dir = path.join(tmp, 'wt-data', 'demo', 'main')
     fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(path.join(dir, 'keep.txt'), 'k')
     const p = await projects.add(repo)
-    await expect(wts.mainBranchPath(p.id)).rejects.toThrow(dir)
-    expect(fs.readFileSync(path.join(dir, 'keep.txt'), 'utf8')).toBe('k')
+    await expect(wts.mainBranchPath(p.id)).rejects.toThrow(`Diretório já existe: ${dir}`)
+    expect(fs.readdirSync(dir)).toEqual([])
     expect(await wts.list(p.id)).toHaveLength(1)
+  })
+
+  it('main branch chat prefers main over master', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'branch', 'master')
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const p = await projects.add(repo)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'demo', 'main'))
+    expect((await wts.list(p.id)).find((w) => w.path === dir)?.branch).toBe('main')
+  })
+
+  it('main branch chat uses master when there is no main', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'branch', '-m', 'main', 'master')
+    const p = await projects.add(repo)
+    expect(await wts.mainBranchPath(p.id)).toBe(repo)
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'demo', 'master'))
+    expect((await wts.list(p.id)).find((w) => w.path === dir)?.branch).toBe('master')
+  })
+
+  it('main branch chat replaces slashes in the folder name', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'branch', 'release/2026')
+    sh(repo, 'symbolic-ref', 'HEAD', 'refs/heads/release/2026')
+    const clone = cloneOnFeature()
+    const p = await projects.add(clone)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'clone', 'release-2026'))
+    expect((await wts.list(p.id)).find((w) => w.path === dir)).toMatchObject({ branch: 'release/2026', title: 'release/2026' })
   })
 })
 
