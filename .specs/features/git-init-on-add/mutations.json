@@ -1,10 +1,10 @@
 [
   {
     "file": "src/main/services/git.ts",
-    "old": "return d === path.resolve(home) || d === path.parse(d).root ?",
-    "new": "return d === path.parse(d).root ?",
+    "old": "return sameFolder(d, home) || sameFolder(d, path.parse(d).root) ?",
+    "new": "return sameFolder(d, path.parse(d).root) ?",
     "proof": "npx vitest run tests/projects.test.ts -t \"refuses to create a repository in the home folder\"",
-    "label": "home-folder refusal dropped (only / refused)"
+    "label": "home-folder refusal dropped (only / refused) - snippet moved to the dev+inode check after aab5d0e"
   },
   {
     "file": "src/main/services/git.ts",
