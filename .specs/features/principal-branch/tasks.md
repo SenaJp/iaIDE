@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline below
-**Status**: Approved
+**Status**: In Progress
 **Approved**: 2026-11-26 - user: "sim"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -180,7 +180,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] Walk of C9, C12, C19 on a test repo (done in the walk after T8)
+- [x] Walk of C9, C12, C19 on a test repo (done in the walk after T8)
 - [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
@@ -199,7 +199,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [ ] Walk of C15, C16 on Coinzz-like test repo (done in the walk after T8)
+- [x] Walk of C15, C16 on Coinzz-like test repo (done in the walk after T8)
 - [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
@@ -294,7 +294,7 @@ Proof: walk - test repo with root on `feat/x` and `master` chosen: hovering the 
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** none
+**Walked:** 2026-11-26, built app (`electron-vite preview --skipBuild` from the worktree, `ELECTRON_RENDERER_URL` unset) with `IAIDE_USER_DATA=<scratchpad>/walk/profile` and `IAIDE_DRIVER=<scratchpad>/walk/driver.js`. Data: scratch repo `coinz` shaped like Coinzz: branches `main`, `master`, `staging`, `origin/HEAD` → `origin/staging`, root checked out on `fix/security`, linked worktree `coinz-a` on `feat/a`; the driver adds it with `projects:add`. Pointer gestures are real `sendInputEvent` mouse events; the native menu (`Menu.buildFromTemplate`) and the confirm (`dialog.showMessageBox`) are stubbed to pick an item / answer and log what they were shown. Seen: (1) automatic, first row `staging · principal · Sem pasta aberta · Fazer checkout na pasta raiz`, then `fix/security` without badge, then `feat/a` (C12, C11, C10). (2) Right-click on the project name: menu has "Branch principal…" right after "Cor" (C1); dialog "Branch principal de coinz" with "Automática (staging)" checked and empty field, suggestions = the 5 local branches (C2, C15). (3) `origin/staging` + Salvar: "Branch local não encontrada: origin/staging", nothing stored (C5). (4) `master` + Salvar: dialog closed, first row became `master · principal · Sem pasta aberta` without restart (C16). (5) Reopened: field `master`, "Escolher uma branch local" checked (C15). (6) Hover on root row: no trash; `feat/a` has one; root menu "Remover worktree…" disabled (C24). (7) Checkout, cancel: confirm "Trocar a pasta raiz de fix/security para master?", `git reflog -1` unchanged, still `fix/security` (C17, C20c). (8) Untracked `wip.txt`, confirm: row shows "A pasta raiz tem 1 arquivo(s) alterados sem commit. Faça commit/stash antes.", branch unchanged (C20). (9) Clean, confirm: root on `master`, rows `master · principal` then `feat/a` (C19, C9). (10) Automática + Salvar: stored null, first row `staging · Sem pasta aberta`, `master` root second without badge. Not walked: confirm with terminals open (C18, unit-tested). Shots: `<scratchpad>/walk/shots/01..07`; log `<scratchpad>/walk/walk.log`.
 
 ---
 
