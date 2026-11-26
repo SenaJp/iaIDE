@@ -37,6 +37,8 @@ Com o olho ligado ("Mostrar só chats em execução") a barra lateral esconde os
 | Branch padrão só existe no remoto | `git worktree add <pasta> <branch>` cria a branch local rastreando `origin/<branch>` | Comportamento do próprio git | n |
 | Ícone e posição | `Plus` do lucide, entre o olho e "Adicionar projeto" | Pedido: "do lado do olho"; mesmo ícone do "Novo chat" do projeto | n |
 | Onde aparece erro | Na área de erro que já existe no topo da lista de projetos | Mesmo lugar do erro de "Adicionar projeto" | n |
+| Worktree na branch principal com a pasta apagada fora do git | `git worktree prune` antes de procurar; depois vale NC-06 | Achado F4 do Verifier; usuário escolheu "Limpar e recriar (Recomendado)" em 2026-11-26 | y |
+| Linha do projeto como placa (`project-badge`) diferente do print | Placa é o esperado | Usuário escolheu "Sim, placa é o certo (Recomendado)" em 2026-11-26 (AD-001) | y |
 
 **Open questions:** none - all resolved or logged above.
 
@@ -64,6 +66,7 @@ Com o olho ligado ("Mostrar só chats em execução") a barra lateral esconde os
 10. NC-10: IF criar a worktree falha THEN o sistema SHALL não abrir chat e SHALL mostrar a mensagem do erro na área de erro da lista de projetos.
 11. NC-11: WHEN o usuário fecha o menu sem escolher THEN o sistema SHALL não abrir chat nem criar worktree.
 12. NC-12: WHEN uma worktree é criada por NC-06 THEN a barra lateral SHALL listá-la no projeto sem reiniciar o app.
+13. NC-13: IF a worktree na branch principal tem a pasta apagada fora do git THEN o sistema SHALL rodar `git worktree prune` no projeto e seguir NC-06, criando a worktree de novo.
 
 **Independent Test**: Projeto A com a principal em `feat/x` e sem worktree na `main`; projeto B com a principal na `main`. Ligar o olho com nada rodando. `+` → B: chat abre na principal de B. `+` → A: aparece worktree `main` em A, chat abre nela, a principal de A continua em `feat/x`. `+` → A de novo: abre na mesma worktree `main`, sem criar outra.
 
@@ -94,14 +97,19 @@ Com o olho ligado ("Mostrar só chats em execução") a barra lateral esconde os
 | NC-10 | P1 | Tasks | Pending |
 | NC-11 | P1 | Tasks | Pending |
 | NC-12 | P1 | Tasks | Pending |
+| NC-13 | P1 | Verification | Pending |
 
-**Coverage:** 12 total, 0 mapped to tasks ⚠️
+**Coverage:** 13 total, 13 mapped to checks
 
 ---
 
 ## Differences from the source
 
-None - the product matches the source; the `+` is the addition the request asks for, placed where the request says ("do lado do olho").
+The `+` is the addition the request asks for, placed where the request says ("do lado do olho").
+
+| Source shows | Product shows | Confirmed |
+| ------------ | ------------- | --------- |
+| Project row flat on the panel | Project row as a raised plate (border, gradient, shadow) from `project-badge`, already on `main` and newer than the capture | y - AD-001 |
 
 ## Sources
 

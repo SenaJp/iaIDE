@@ -264,7 +264,9 @@ export class WorktreeService {
     )
     const branch = defaultBranchFrom(originHead, await has('refs/heads/main'), await has('refs/heads/master'))
     if (!branch) throw new Error(`${p.name} não tem branch main/master`)
-    const on = (await this.list(projectId)).find((w) => w.branch === branch)
+    // A worktree whose folder was deleted outside git still holds the branch; prune drops only those records.
+    await git(p.repoPath, ['worktree', 'prune'])
+    const on =(await this.list(projectId)).find((w) => w.branch === branch)
     if (on) return on.path
     const dir = path.join(this.worktreesRoot(p), branch.replace(/\//g, '-'))
     if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)

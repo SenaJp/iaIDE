@@ -212,6 +212,19 @@ describe('main branch chat', () => {
     expect(await wts.list(p.id)).toHaveLength(1)
   })
 
+  it('main branch chat recreates a worktree whose folder is gone', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const gone = path.join(tmp, 'gone')
+    sh(repo, 'worktree', 'add', '-q', gone, 'main')
+    fs.rmSync(gone, { recursive: true, force: true })
+    const p = await projects.add(repo)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'demo', 'main'))
+    expect(fs.existsSync(dir)).toBe(true)
+    expect((await wts.list(p.id)).map((w) => `${w.branch}@${w.path}`)).toEqual([`feat@${repo}`, `main@${dir}`])
+  })
+
   it('main branch chat prefers main over master', async () => {
     const { projects, wts } = service()
     sh(repo, 'branch', 'master')
