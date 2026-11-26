@@ -175,6 +175,24 @@ describe('checkout of the principal in the root folder', () => {
     expect(current()).toBe('feat/x')
   })
 
+  it('refuses a dirty root with one changed file', async () => {
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'v1')
+    sh(repo, 'add', 'f.txt')
+    sh(repo, 'commit', '-q', '-m', 'f')
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'v2')
+    await expect(wts.checkoutPrincipal(id)).rejects.toThrow('A pasta raiz tem 1 arquivo(s) alterados sem commit. Faça commit/stash antes.')
+    expect(current()).toBe('feat/x')
+  })
+
+  it('refuses a principal that is not a local branch', async () => {
+    // Only `origin/staging` exists: a plain `git checkout staging` would create the local branch from it.
+    await projects.setPrincipal(id, null)
+    originHead('staging')
+    await expect(wts.checkoutPrincipal(id)).rejects.toThrow('Branch local não encontrada: staging')
+    expect(current()).toBe('feat/x')
+    expect(sh(repo, 'branch', '--list', 'staging').trim()).toBe('')
+  })
+
   it("surfaces git's error", async () => {
     // git refuses a branch already checked out in another worktree.
     sh(repo, 'worktree', 'add', '-q', path.join(tmp, 'master-wt'), 'master')

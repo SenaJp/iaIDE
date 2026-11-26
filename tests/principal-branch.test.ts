@@ -109,6 +109,10 @@ describe('checkoutConfirm', () => {
     expect(checkoutConfirm(null, 'master', 0).message).toBe('Trocar a pasta raiz de HEAD destacado para master?')
   })
 
+  it('confirm text with terminals open in the root: one terminal', () => {
+    expect(checkoutConfirm('feat/x', 'master', 1).detail).toBe('1 terminal(is) aberto(s) na pasta raiz vão continuar nela, já na master.')
+  })
+
   it('confirm text with terminals open in the root', () => {
     expect(checkoutConfirm('feat/x', 'master', 2)).toEqual({
       message: 'Trocar a pasta raiz de feat/x para master?',
