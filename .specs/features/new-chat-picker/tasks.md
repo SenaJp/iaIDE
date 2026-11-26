@@ -77,8 +77,8 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] `tests/worktrees.test.ts` covers: principal on `main`; another worktree on `main`; principal on a feature branch (worktree created, principal branch unchanged, second call reuses it); `origin/HEAD` → `develop` beats `main`; branch only on the remote; no principal branch; folder already on disk
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/worktrees.test.ts` covers: principal on `main`; another worktree on `main`; principal on a feature branch (worktree created, principal branch unchanged, second call reuses it); `origin/HEAD` → `develop` beats `main`; branch only on the remote; no principal branch; folder already on disk
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: integration
 **Gate**: build

@@ -248,6 +248,38 @@ export class WorktreeService {
   }
 
   /**
+   * Folder for a chat on the repo's principal branch (see `defaultBranchFrom`): the worktree already on it,
+   * else a new ephemeral worktree of that branch. Never checks out a branch in an existing worktree.
+   */
+  async mainBranchPath(projectId: string): Promise<string> {
+    const p = this.projects.get(projectId)
+    const has = (ref: string): Promise<boolean> =>
+      git(p.repoPath, ['rev-parse', '--verify', '--quiet', ref]).then(
+        () => true,
+        () => false
+      )
+    const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD']).then(
+      (s) => s.trim() || null,
+      () => null
+    )
+    const branch = defaultBranchFrom(originHead, await has('refs/heads/main'), await has('refs/heads/master'))
+    if (!branch) throw new Error(`${p.name} não tem branch main/master`)
+    const on = (await this.list(projectId)).find((w) => w.branch === branch)
+    if (on) return on.path
+    const dir = path.join(this.worktreesRoot(p), branch.replace(/\//g, '-'))
+    if (fs.existsSync(dir)) throw new Error(`Diretório já existe: ${dir}`)
+    fs.mkdirSync(path.dirname(dir), { recursive: true })
+    // A branch only on the remote becomes a local one tracking it (git's own guess for `worktree add`).
+    await git(p.repoPath, ['worktree', 'add', dir, branch])
+    this.db
+      .prepare('INSERT OR REPLACE INTO worktree_meta(path, project_id, title, created_at, ephemeral) VALUES(?,?,?,?,1)')
+      .run(dir, projectId, branch, Date.now())
+    const wt = (await this.list(projectId)).find((w) => w.path === dir || fs.realpathSync(w.path) === fs.realpathSync(dir))
+    if (!wt) throw new Error('Worktree criada mas não encontrada na listagem')
+    return wt.path
+  }
+
+  /**
    * Remove ephemeral worktrees that are finished: no uncommitted changes and no terminal open in them.
    * Commits stay safe on the branch. `only` limits the check to the worktree containing that path.
    * Returns the removed paths per project.

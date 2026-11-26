@@ -105,6 +105,114 @@ describe('worktrees', () => {
   })
 })
 
+describe('main branch chat', () => {
+  const service = (): { projects: ProjectService; wts: WorktreeService } => {
+    const projects = new ProjectService(db)
+    return { projects, wts: new WorktreeService(db, projects, path.join(tmp, 'wt-data')) }
+  }
+  /** A clone of `repo` with `origin/HEAD` set, on a feature branch. */
+  const cloneOnFeature = (): string => {
+    const clone = path.join(tmp, 'clone')
+    execFileSync('git', ['clone', '-q', repo, clone])
+    sh(clone, 'checkout', '-q', '-b', 'feat')
+    return clone
+  }
+
+  it('main branch chat uses the worktree already on main', async () => {
+    const { projects, wts } = service()
+    const p = await projects.add(repo)
+    expect(await wts.mainBranchPath(p.id)).toBe(repo)
+    expect(await wts.list(p.id)).toHaveLength(1)
+  })
+
+  it('main branch chat uses the worktree already on main when it is not the principal', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const other = path.join(tmp, 'other')
+    sh(repo, 'worktree', 'add', '-q', other, 'main')
+    const p = await projects.add(repo)
+    expect(await wts.mainBranchPath(p.id)).toBe(other)
+    expect(await wts.list(p.id)).toHaveLength(2)
+  })
+
+  it('main branch chat creates an ephemeral main worktree', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const p = await projects.add(repo)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'demo', 'main'))
+    const created = (await wts.list(p.id)).find((w) => w.path === dir)
+    expect(created).toMatchObject({ branch: 'main', title: 'main', ephemeral: true, isMain: false })
+  })
+
+  it('main branch chat leaves the principal branch alone', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    fs.writeFileSync(path.join(repo, 'wip.txt'), 'x')
+    const p = await projects.add(repo)
+    await wts.mainBranchPath(p.id)
+    expect(sh(repo, 'branch', '--show-current').trim()).toBe('feat')
+    expect(fs.readFileSync(path.join(repo, 'wip.txt'), 'utf8')).toBe('x')
+    expect((await wts.list(p.id)).find((w) => w.isMain)?.branch).toBe('feat')
+  })
+
+  it('main branch chat reuses the created worktree', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const p = await projects.add(repo)
+    const first = await wts.mainBranchPath(p.id)
+    expect(await wts.mainBranchPath(p.id)).toBe(first)
+    expect(await wts.list(p.id)).toHaveLength(2)
+  })
+
+  it('main branch chat follows origin HEAD', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'branch', 'develop')
+    sh(repo, 'symbolic-ref', 'HEAD', 'refs/heads/develop')
+    const clone = cloneOnFeature()
+    sh(clone, 'branch', 'main', 'origin/main')
+    const p = await projects.add(clone)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'clone', 'develop'))
+    expect((await wts.list(p.id)).find((w) => w.path === dir)?.branch).toBe('develop')
+  })
+
+  it('main branch chat tracks a remote-only branch', async () => {
+    const { projects, wts } = service()
+    const clone = cloneOnFeature()
+    sh(clone, 'branch', '-q', '-D', 'main')
+    const p = await projects.add(clone)
+    const dir = await wts.mainBranchPath(p.id)
+    expect(dir).toBe(path.join(tmp, 'wt-data', 'clone', 'main'))
+    expect(sh(dir, 'branch', '--show-current').trim()).toBe('main')
+    expect(sh(dir, 'rev-parse', '--abbrev-ref', 'main@{upstream}').trim()).toBe('origin/main')
+  })
+
+  it('main branch chat without a principal branch', async () => {
+    const { projects, wts } = service()
+    const solo = path.join(tmp, 'solo')
+    fs.mkdirSync(solo)
+    sh(solo, 'init', '-q', '-b', 'trunk')
+    sh(solo, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init')
+    const p = await projects.add(solo)
+    await expect(wts.mainBranchPath(p.id)).rejects.toThrow('solo não tem branch main/master')
+    expect(await wts.list(p.id)).toHaveLength(1)
+    expect(fs.existsSync(path.join(tmp, 'wt-data'))).toBe(false)
+  })
+
+  it('main branch chat refuses an existing folder', async () => {
+    const { projects, wts } = service()
+    sh(repo, 'checkout', '-q', '-b', 'feat')
+    const dir = path.join(tmp, 'wt-data', 'demo', 'main')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'keep.txt'), 'k')
+    const p = await projects.add(repo)
+    await expect(wts.mainBranchPath(p.id)).rejects.toThrow(dir)
+    expect(fs.readFileSync(path.join(dir, 'keep.txt'), 'utf8')).toBe('k')
+    expect(await wts.list(p.id)).toHaveLength(1)
+  })
+})
+
 describe('pty + hooks', () => {
   it('builds claude commands with quoted args', () => {
     expect(claudeCommand({ mode: 'new' }, 'abc', "/tmp/it's.json")).toBe("claude --session-id 'abc' --settings '/tmp/it'\\''s.json'")
