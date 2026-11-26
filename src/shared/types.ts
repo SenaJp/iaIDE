@@ -348,6 +348,7 @@ export interface IpcApi extends MarketIpcApi {
   'worktrees:status': (path: string) => WorktreeStatus
   'worktrees:refs': (projectId: string) => string[]
   'worktrees:root': (projectId: string) => string
+  'worktrees:mainBranch': (projectId: string) => string
 
   'shell:open': (path: string, app: 'finder' | 'vscode' | 'cursor') => void
   'shell:openUrl': (url: string) => void

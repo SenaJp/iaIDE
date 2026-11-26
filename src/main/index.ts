@@ -399,6 +399,7 @@ app.whenReady().then(async () => {
     'worktrees:status': (p) => worktrees.status(p),
     'worktrees:refs': (projectId) => worktrees.refs(projectId),
     'worktrees:root': (projectId) => worktrees.worktreesRoot(projects.get(projectId)),
+    'worktrees:mainBranch': (projectId) => worktrees.mainBranchPath(projectId),
 
     'shell:open': async (p, appName) => {
       if (appName === 'finder') await shell.openPath(p)
