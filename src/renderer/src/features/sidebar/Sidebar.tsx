@@ -22,6 +22,7 @@ import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
+import { PrincipalBranchDialog } from './PrincipalBranchDialog'
 import { ProjectAppearance, setProjectColor } from './ProjectAppearance'
 import { pinProject, pinTarget } from './projectPin'
 
@@ -54,6 +55,7 @@ export function Sidebar(): ReactNode {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
+  const [principalFor, setPrincipalFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
@@ -120,7 +122,7 @@ export function Sidebar(): ReactNode {
         )}
         {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
         {sortProjects(projects).map((p) => (
-          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} />
+          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
         ))}
       </div>
 
@@ -140,6 +142,7 @@ export function Sidebar(): ReactNode {
       </div>
 
       {newFor && <NewDemandDialog project={newFor} onClose={() => setNewFor(null)} />}
+      {principalFor && <PrincipalBranchDialog project={principalFor} onClose={() => setPrincipalFor(null)} />}
     </aside>
   )
 }
@@ -162,7 +165,7 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
 /** Buttons sitting on a project plate: the plate's muted text color, a translucent hover instead of the panel surface. */
 const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
 
-function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand: () => void }): ReactNode {
+function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
   const open = useStore((s) => s.expanded[project.id] ?? true)
   const toggle = useStore((s) => s.toggleProject)
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
@@ -186,6 +189,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     if (!choice) return
     if (choice === 'newChat') newChat()
     else if (choice === 'newDemand') onNewDemand()
+    else if (choice === 'principal') onPrincipal()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
