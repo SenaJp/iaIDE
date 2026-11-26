@@ -1,8 +1,8 @@
 # principal-branch proofs
 
-**HEAD**: 8961568
+**HEAD**: 2f8904f
 **Tree**: clean
-**Result**: 28 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 28 pass, 0 fail; mutations 0 killed, 3 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -34,3 +34,11 @@
 | C24 | `walk - test repo with root on feat/x and master chosen: hovering the root row shows no trash; its menu has "Re` | - | - | pass (Walked) |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| PRB-21 terminal warning bound > 0 -> > 1 (one open terminal not warned) | `src/shared/principalBranch.ts:41` | no |
+| PRB-23 dirty-root bound > 0 -> > 1 (one changed file checked out over) | `src/main/services/git.ts:397` | no |
+| checkoutPrincipal drops the exists guard (PRB-15: no checkout of a branch not found locally) | `src/main/services/git.ts:394` | no |
