@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, readInboxItem, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import type { PrincipalInfo } from '@shared/principalBranch'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
 export type View =
@@ -16,6 +17,8 @@ export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config' | 'skil
 interface State {
   projects: Project[]
   worktrees: Record<string, Worktree[]>
+  /** Principal branch of each project, by project id. */
+  principals: Record<string, PrincipalInfo>
   expanded: Record<string, boolean>
   view: View
   inspectorTab: InspectorTab
@@ -38,6 +41,7 @@ interface State {
 
   setProjects: (p: Project[]) => void
   setWorktrees: (projectId: string, list: Worktree[]) => void
+  setPrincipal: (projectId: string, info: PrincipalInfo) => void
   toggleProject: (id: string, open?: boolean) => void
   setView: (v: View) => void
   setInspectorTab: (t: InspectorTab) => void
@@ -66,6 +70,7 @@ interface State {
 export const useStore = create<State>((set) => ({
   projects: [],
   worktrees: {},
+  principals: {},
   expanded: {},
   view: { kind: 'overview' },
   inspectorTab: 'sessions',
@@ -83,6 +88,7 @@ export const useStore = create<State>((set) => ({
 
   setProjects: (projects) => set({ projects }),
   setWorktrees: (projectId, list) => set((s) => ({ worktrees: { ...s.worktrees, [projectId]: list } })),
+  setPrincipal: (projectId, info) => set((s) => ({ principals: { ...s.principals, [projectId]: info } })),
   toggleProject: (id, open) => set((s) => ({ expanded: { ...s.expanded, [id]: open ?? !s.expanded[id] } })),
   setView: (view) => set({ view }),
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),

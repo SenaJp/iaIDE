@@ -1,9 +1,11 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
+import { effectivePrincipal, type PrincipalInfo } from '@shared/principalBranch'
 import { normalizeEmoji } from '@shared/projectBadge'
 import { slugify } from '@shared/slug'
 import { type CleanupFacts, cleanupVerdict, defaultBranchFrom, hasOwnCommit, parseReflog } from '@shared/worktreeCleanup'
@@ -21,6 +23,23 @@ export async function git(cwd: string, args: string[]): Promise<string> {
     const err = e as { stderr?: string; message: string }
     throw new Error((err.stderr || err.message).trim())
   }
+}
+
+/** Same folder on disk, whatever the spelling (symlink, letter case); paths that do not exist compare as text. */
+function sameFolder(a: string, b: string): boolean {
+  try {
+    const x = fs.statSync(a)
+    const y = fs.statSync(b)
+    return x.dev === y.dev && x.ino === y.ino
+  } catch {
+    return path.resolve(a) === path.resolve(b)
+  }
+}
+
+/** Why `git init` must not run in `dir`, or null when it may: a repository there would swallow every folder below it. */
+export function initRefusal(dir: string, home: string): string | null {
+  const d = path.resolve(dir)
+  return sameFolder(d, home) || sameFolder(d, path.parse(d).root) ? `Não vou criar um repositório git em ${d}: escolha uma pasta de projeto.` : null
 }
 
 export interface MergedRemoval {
@@ -123,7 +142,8 @@ export class ProjectService {
         createdAt: r.created_at as number,
         color: (r.color as string | null) ?? null,
         pinnedAt: (r.pinned_at as number | null) ?? null,
-        emoji: (r.emoji as string | null) ?? null
+        emoji: (r.emoji as string | null) ?? null,
+        principalBranch: (r.principal_branch as string | null) ?? null
       })
     )
   }
@@ -134,14 +154,24 @@ export class ProjectService {
     return p
   }
 
-  async add(dir: string): Promise<Project> {
-    const top = (await git(dir, ['rev-parse', '--show-toplevel'])).trim()
+  async add(dir: string, home = os.homedir()): Promise<Project> {
+    const top = (
+      await git(dir, ['rev-parse', '--show-toplevel']).catch(async (e: Error) => {
+        // A plain folder becomes a repository right away; the home folder or `/` never does.
+        if (!/not a git repository/.test(e.message)) throw e
+        const refusal = initRefusal(dir, home)
+        if (refusal) throw new Error(refusal)
+        // Run from the parent: `git init <dir>` would create a missing folder, so only a real "not a repository" gets here.
+        await git(path.dirname(path.resolve(dir)), ['init', path.resolve(dir)])
+        return dir
+      })
+    ).trim()
     // If the user picked a linked worktree, register its main repo instead.
     const common = path.resolve(top, (await git(top, ['rev-parse', '--git-common-dir'])).trim())
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null, principalBranch: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
   }
@@ -156,6 +186,20 @@ export class ProjectService {
     const value = emoji === null ? null : normalizeEmoji(emoji)
     if (emoji !== null && !value) throw new Error('Emoji inválido')
     this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(value, id)
+  }
+
+  /** Stores `branch` as the principal after checking it is a local branch; null goes back to automatic. */
+  async setPrincipal(id: string, branch: string | null): Promise<void> {
+    if (branch !== null) {
+      const local =
+        !!branch &&
+        !branch.startsWith('-') &&
+        (await git(this.get(id).repoPath, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])
+          .then(() => true)
+          .catch(() => false))
+      if (!local) throw new Error(`Branch local não encontrada: ${branch}`)
+    }
+    this.db.prepare('UPDATE projects SET principal_branch = ? WHERE id = ?').run(branch, id)
   }
 
   setPinned(id: string, pinned: boolean): void {
@@ -327,14 +371,9 @@ export class WorktreeService {
         .then(parseWorktreePorcelain)
         .catch(() => [] as PorcelainWorktree[])
       if (items.some((w) => w.prunable)) await ok(['worktree', 'prune'])
-      const originHead = await git(repo, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
-        .then((s) => s.trim() || null)
-        .catch(() => null)
-      const principal = defaultBranchFrom(
-        originHead,
-        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/main']),
-        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/master'])
-      )
+      // A principal that is not a local branch counts as none: nothing to compare against, so nothing goes.
+      const info = await this.principal(p.id)
+      const principal = info.exists ? info.branch : null
       let changed = false
       for (const [i, w] of items.entries()) {
         if (w.bare || w.prunable) continue
@@ -393,6 +432,41 @@ export class WorktreeService {
 
   async status(wtPath: string): Promise<WorktreeStatus> {
     return parseStatusV2(await git(wtPath, ['status', '--porcelain=v2', '--branch']))
+  }
+
+  /** The project's principal branch: the user's choice, else `origin/HEAD` → `main` → `master`. */
+  async principal(projectId: string): Promise<PrincipalInfo> {
+    const p = this.projects.get(projectId)
+    const ok = (args: string[]): Promise<boolean> =>
+      git(p.repoPath, args)
+        .then(() => true)
+        .catch(() => false)
+    // `show-ref` matches the exact ref: `rev-parse` would also accept `master~0` or `main@{0}`.
+    const local = (b: string): Promise<boolean> => ok(['show-ref', '--verify', '--quiet', `refs/heads/${b}`])
+    const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+      .then((s) => s.trim() || null)
+      .catch(() => null)
+    const detected = defaultBranchFrom(originHead, await local('main'), await local('master'))
+    const branch = effectivePrincipal(p.principalBranch, detected)
+    return { branch, chosen: p.principalBranch, detected, exists: branch !== null && (await local(branch)) }
+  }
+
+  /** Checks out the principal branch in the root folder; refuses when the root has uncommitted changes. */
+  async checkoutPrincipal(projectId: string): Promise<Worktree[]> {
+    const info = await this.principal(projectId)
+    if (!info.branch || !info.exists) throw new Error(`Branch local não encontrada: ${info.branch ?? ''}`)
+    const root = (await this.list(projectId)).find((w) => w.isMain)!.path
+    const s = await this.status(root)
+    if (s.dirty > 0) throw new Error(`A pasta raiz tem ${s.dirty} arquivo(s) alterados sem commit. Faça commit/stash antes.`)
+    await git(root, ['checkout', info.branch])
+    return this.list(projectId)
+  }
+
+  /** Local branch names, most recent commit first. */
+  async branches(projectId: string): Promise<string[]> {
+    const p = this.projects.get(projectId)
+    const out = await git(p.repoPath, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads'])
+    return out.split('\n').filter(Boolean)
   }
 
   async refs(projectId: string): Promise<string[]> {

@@ -312,29 +312,59 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: projectBadge.ts:85 (panel-colored plate invisible) (shared)
 - last seen: 2026-11-25T22:27:13Z
 
-### L-051 - When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one
+### L-051 - Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts setPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-052 - Test a count threshold at its boundary value of 1, not only at a larger example
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: principal-branch
+- evidence: C18, C20 (tests)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-053 - Give each guard in a service method a test that reaches it, so removing the guard fails a test
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: principal-branch
+- evidence: src/main/services/git.ts checkoutPrincipal (main)
+- last seen: 2026-11-26T14:05:42Z
+
+### L-054 - Compare folders by identity (stat dev and inode) rather than by path text, so symlinks and letter case cannot slip past a guard
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: git-init-on-add
+- evidence: src/main/services/git.ts initRefusal (main)
+- last seen: 2026-11-26T14:17:26Z
+
+### L-055 - Assert the exact error message a failure path promises, not only that it rejects
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: git-init-on-add
+- evidence: C4 (tests)
+- last seen: 2026-11-26T14:17:26Z
+
+### L-056 - When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
 - features: new-chat-picker
 - evidence: verification.md F1 (git.ts:265) (main-git)
-- last seen: 2026-11-26T14:14:56Z
+- last seen: 2026-11-26T14:18:15Z
 
-### L-052 - Test an app-side guard with input the underlying tool would accept, and assert the app's own message
+### L-057 - Test an app-side guard with input the underlying tool would accept, and assert the app's own message
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
 - features: new-chat-picker
 - evidence: verification.md F2 (git.ts:268) (main-git)
-- last seen: 2026-11-26T14:14:56Z
+- last seen: 2026-11-26T14:18:15Z
 
-### L-053 - Cover each name transformation the spec states with an input that triggers it
+### L-058 - Cover each name transformation the spec states with an input that triggers it
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
 - features: new-chat-picker
 - evidence: verification.md F3 (git.ts:269) (main-git)
-- last seen: 2026-11-26T14:14:56Z
+- last seen: 2026-11-26T14:18:15Z
 
-### L-054 - Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path
+### L-059 - Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main-git` · harmful: 0
 - features: new-chat-picker
 - evidence: verification.md F4 (NC-13) (main-git)
-- last seen: 2026-11-26T14:14:56Z
+- last seen: 2026-11-26T14:18:15Z
 
 ## Quarantined (failed when applied - ignore)
 

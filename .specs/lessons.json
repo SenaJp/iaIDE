@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 55,
+  "next_id": 60,
   "lessons": [
     {
       "id": "L-001",
@@ -917,6 +917,96 @@
     },
     {
       "id": "L-051",
+      "key": "ac_gap::check that a git branch exists with show ref verify refs heads name not rev parse verify which also accepts revisions like master 0 or main 0",
+      "text": "Check that a git branch exists with show-ref --verify refs/heads/<name>, not rev-parse --verify, which also accepts revisions like master~0 or main@{0}",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts setPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-052",
+      "key": "surviving_mutant::test a count threshold at its boundary value of 1 not only at a larger example",
+      "text": "Test a count threshold at its boundary value of 1, not only at a larger example",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C18, C20 (tests)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-053",
+      "key": "surviving_mutant::give each guard in a service method a test that reaches it so removing the guard fails a test",
+      "text": "Give each guard in a service method a test that reaches it, so removing the guard fails a test",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "principal-branch"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts checkoutPrincipal (main)"
+      ],
+      "created": "2026-11-26T14:05:42Z",
+      "last_seen": "2026-11-26T14:05:42Z"
+    },
+    {
+      "id": "L-054",
+      "key": "ac_gap::compare folders by identity stat dev and inode rather than by path text so symlinks and letter case cannot slip past a guard",
+      "text": "Compare folders by identity (stat dev and inode) rather than by path text, so symlinks and letter case cannot slip past a guard",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "git-init-on-add"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/git.ts initRefusal (main)"
+      ],
+      "created": "2026-11-26T14:17:26Z",
+      "last_seen": "2026-11-26T14:17:26Z"
+    },
+    {
+      "id": "L-055",
+      "key": "surviving_mutant::assert the exact error message a failure path promises not only that it rejects",
+      "text": "Assert the exact error message a failure path promises, not only that it rejects",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "git-init-on-add"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C4 (tests)"
+      ],
+      "created": "2026-11-26T14:17:26Z",
+      "last_seen": "2026-11-26T14:17:26Z"
+    },
+    {
+      "id": "L-056",
       "key": "surviving_mutant::when a rule picks between fallbacks test a fixture where several candidates exist at once not only one",
       "text": "When a rule picks between fallbacks, test a fixture where several candidates exist at once, not only one",
       "signal": "surviving_mutant",
@@ -930,11 +1020,11 @@
       "evidence": [
         "verification.md F1 (git.ts:265) (main-git)"
       ],
-      "created": "2026-11-26T14:14:56Z",
-      "last_seen": "2026-11-26T14:14:56Z"
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
     },
     {
-      "id": "L-052",
+      "id": "L-057",
       "key": "surviving_mutant::test an app side guard with input the underlying tool would accept and assert the app s own message",
       "text": "Test an app-side guard with input the underlying tool would accept, and assert the app's own message",
       "signal": "surviving_mutant",
@@ -948,11 +1038,11 @@
       "evidence": [
         "verification.md F2 (git.ts:268) (main-git)"
       ],
-      "created": "2026-11-26T14:14:56Z",
-      "last_seen": "2026-11-26T14:14:56Z"
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
     },
     {
-      "id": "L-053",
+      "id": "L-058",
       "key": "surviving_mutant::cover each name transformation the spec states with an input that triggers it",
       "text": "Cover each name transformation the spec states with an input that triggers it",
       "signal": "surviving_mutant",
@@ -966,11 +1056,11 @@
       "evidence": [
         "verification.md F3 (git.ts:269) (main-git)"
       ],
-      "created": "2026-11-26T14:14:56Z",
-      "last_seen": "2026-11-26T14:14:56Z"
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
     },
     {
-      "id": "L-054",
+      "id": "L-059",
       "key": "ac_gap::treat git worktrees whose folder is gone prunable as absent before choosing a worktree path",
       "text": "Treat git worktrees whose folder is gone (prunable) as absent before choosing a worktree path",
       "signal": "ac_gap",
@@ -984,8 +1074,8 @@
       "evidence": [
         "verification.md F4 (NC-13) (main-git)"
       ],
-      "created": "2026-11-26T14:14:56Z",
-      "last_seen": "2026-11-26T14:14:56Z"
+      "created": "2026-11-26T14:18:15Z",
+      "last_seen": "2026-11-26T14:18:15Z"
     }
   ]
 }

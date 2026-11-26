@@ -3,7 +3,7 @@ import { quickChatPath, sortProjects } from '../src/shared/projects'
 import { pinProject, pinTarget, type PinDeps } from '../src/renderer/src/features/sidebar/projectPin'
 import type { Project, Worktree } from '../src/shared/types'
 
-const proj = (name: string, pinnedAt: number | null = null): Project => ({ id: name, name, repoPath: `/r/${name}`, createdAt: 0, color: null, pinnedAt, emoji: null })
+const proj = (name: string, pinnedAt: number | null = null): Project => ({ id: name, name, repoPath: `/r/${name}`, createdAt: 0, color: null, pinnedAt, emoji: null, principalBranch: null })
 const names = (l: Project[]): string[] => l.map((p) => p.name)
 
 describe('sidebar project order', () => {

@@ -6,6 +6,7 @@ import { pendingSummary } from '@shared/attention'
 import { filterHides, runningFilterLabel } from '@shared/chats'
 import { toggleRunningOnly } from '@shared/preferences'
 import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
+import { checkoutConfirm, principalRows } from '@shared/principalBranch'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
 import { themeById } from '@shared/themes'
@@ -21,6 +22,7 @@ import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
 import { NewDemandDialog } from './NewDemandDialog'
+import { PrincipalBranchDialog } from './PrincipalBranchDialog'
 import { ProjectAppearance, setProjectColor } from './ProjectAppearance'
 import { pinProject, pinTarget } from './projectPin'
 
@@ -37,11 +39,14 @@ export async function reloadProjects(): Promise<void> {
   const projects = await call('projects:list')
   s.setProjects(projects)
   await Promise.all(
-    projects.map((p) =>
+    projects.flatMap((p) => [
       call('worktrees:list', p.id)
         .then((l) => useStore.getState().setWorktrees(p.id, l))
-        .catch(() => useStore.getState().setWorktrees(p.id, []))
-    )
+        .catch(() => useStore.getState().setWorktrees(p.id, [])),
+      call('worktrees:principal', p.id)
+        .then((info) => useStore.getState().setPrincipal(p.id, info))
+        .catch((e) => console.error('[projects] branch principal', e))
+    ])
   )
 }
 
@@ -50,6 +55,7 @@ export function Sidebar(): ReactNode {
   const view = useStore((s) => s.view)
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
+  const [principalFor, setPrincipalFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
@@ -134,7 +140,7 @@ export function Sidebar(): ReactNode {
         )}
         {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
         {sortProjects(projects).map((p) => (
-          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} />
+          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
         ))}
       </div>
 
@@ -154,6 +160,7 @@ export function Sidebar(): ReactNode {
       </div>
 
       {newFor && <NewDemandDialog project={newFor} onClose={() => setNewFor(null)} />}
+      {principalFor && <PrincipalBranchDialog project={principalFor} onClose={() => setPrincipalFor(null)} />}
     </aside>
   )
 }
@@ -176,10 +183,11 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
 /** Buttons sitting on a project plate: the plate's muted text color, a translucent hover instead of the panel surface. */
 const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
 
-function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand: () => void }): ReactNode {
+function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
   const open = useStore((s) => s.expanded[project.id] ?? true)
   const toggle = useStore((s) => s.toggleProject)
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
+  const principal = useStore((s) => s.principals[project.id] ?? null)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
   const pendingTotal = pending.waiting + pending.unread
   const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
@@ -199,6 +207,7 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
     if (!choice) return
     if (choice === 'newChat') newChat()
     else if (choice === 'newDemand') onNewDemand()
+    else if (choice === 'principal') onPrincipal()
     else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
@@ -271,9 +280,13 @@ function ProjectGroup({ project, onNewDemand }: { project: Project; onNewDemand:
       </div>
       {open && (
         <div className="mt-0.5 space-y-px pl-2">
-          {list.map((w) => (
-            <Strip key={w.path} wt={w} />
-          ))}
+          {principalRows(list, principal).map((r) =>
+            r.kind === 'worktree' ? (
+              <Strip key={r.wt.path} wt={r.wt} principal={r.principal} />
+            ) : (
+              <MissingPrincipalStrip key={`principal:${r.branch}`} project={project} branch={r.branch} exists={r.exists} />
+            )
+          )}
         </div>
       )}
     </div>
@@ -290,8 +303,51 @@ function setProjectPinned(project: Project, pinned: boolean): void {
   })
 }
 
+/** The principal branch when no folder has it checked out: offers to check it out in the root folder. */
+function MissingPrincipalStrip({ project, branch, exists }: { project: Project; branch: string; exists: boolean }): ReactNode {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function checkout(): Promise<void> {
+    const s = useStore.getState()
+    const root = (s.worktrees[project.id] ?? []).find((w) => w.isMain)
+    if (!root) return
+    const c = checkoutConfirm(root.branch, branch, s.terminals.filter((t) => t.cwd === root.path).length)
+    if (!(await call('dialog:confirm', c.message, c.detail, 'Trocar'))) return
+    setBusy(true)
+    setError(null)
+    try {
+      await call('worktrees:checkoutPrincipal', project.id)
+      await reloadProjects()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 opacity-60">
+      <span className="w-[3px] shrink-0 rounded-full bg-line" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate font-cond text-[13px] font-medium text-ink/90">{branch}</span>
+          <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>
+        </span>
+        <span className="flex items-center gap-1.5 text-2xs text-ink-faint">{exists ? 'Sem pasta aberta' : 'Branch não encontrada'}</span>
+        {exists && (
+          <Button size="sm" className="mt-1" disabled={busy} onClick={() => void checkout()}>
+            {busy ? 'Trocando…' : 'Fazer checkout na pasta raiz'}
+          </Button>
+        )}
+        {error && <span className="mt-1 block text-2xs break-words text-err">{error}</span>}
+      </span>
+    </div>
+  )
+}
+
 /** A worktree "flight strip": colored state bar, demand title, branch, live activity. */
-function Strip({ wt }: { wt: Worktree }): ReactNode {
+function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNode {
   const active = useStore((s) => s.view.kind === 'worktree' && s.view.path === wt.path)
   const live = useStore((s) => liveForPath(s.live, wt.path))
   const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
@@ -349,7 +405,7 @@ function Strip({ wt }: { wt: Worktree }): ReactNode {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
-            {wt.isMain && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
+            {principal && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
             {wt.ephemeral && (
               <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint" title="Pasta apagada ao finalizar (tudo commitado e terminais fechados)">
                 temporária

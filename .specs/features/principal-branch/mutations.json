@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/principalBranch.ts",
+    "old": "detail: terminals > 0 ?",
+    "new": "detail: terminals > 1 ?",
+    "proof": "npx vitest run tests/principal-branch.test.ts -t \"confirm text with terminals\"",
+    "label": "PRB-21 terminal warning bound > 0 -> > 1 (one open terminal not warned)"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "if (s.dirty > 0) throw new Error(`A pasta raiz tem",
+    "new": "if (s.dirty > 1) throw new Error(`A pasta raiz tem",
+    "proof": "npx vitest run tests/principal-branch-service.test.ts -t \"refuses a dirty root\"",
+    "label": "PRB-23 dirty-root bound > 0 -> > 1 (one changed file checked out over)"
+  },
+  {
+    "file": "src/main/services/git.ts",
+    "old": "if (!info.branch || !info.exists) throw",
+    "new": "if (!info.branch) throw",
+    "proof": "npx vitest run tests/principal-branch-service.test.ts -t \"checkout of the principal in the root folder\"",
+    "label": "checkoutPrincipal drops the exists guard (PRB-15: no checkout of a branch not found locally)"
+  }
+]
