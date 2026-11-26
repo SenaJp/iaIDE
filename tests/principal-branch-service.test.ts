@@ -4,13 +4,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
-import { ProjectService } from '../src/main/services/git'
+import { ProjectService, WorktreeService } from '../src/main/services/git'
+import { IDLE_MS } from '../src/shared/worktreeCleanup'
 
 let tmp: string
 let repo: string
 let dbFile: string
 let db: Db
 let projects: ProjectService
+let wts: WorktreeService
 let id: string
 
 const sh = (cwd: string, ...args: string[]): string =>
@@ -26,6 +28,7 @@ beforeEach(async () => {
   dbFile = path.join(tmp, 'index.db')
   db = openDb(dbFile)
   projects = new ProjectService(db)
+  wts = new WorktreeService(db, projects, path.join(tmp, 'wt-data'))
   id = (await projects.add(repo)).id
 })
 
@@ -67,5 +70,86 @@ describe('principal choice', () => {
     db.close()
     db = openDb(dbFile)
     expect(chosen(new ProjectService(db))).toBe('master')
+  })
+})
+
+const later = (): number => Date.now() + 2 * IDLE_MS
+const idle = (): boolean => false
+
+/** A linked worktree on a new `branch` from `base` with one own commit. */
+function linked(branch: string, base: string): string {
+  const dir = path.join(tmp, branch.replace(/\//g, '-'))
+  sh(repo, 'worktree', 'add', '-q', '-b', branch, dir, base)
+  sh(dir, 'commit', '-q', '--allow-empty', '-m', branch)
+  return dir
+}
+
+/** Points `origin/HEAD` at `origin/<branch>`, as a clone would. */
+function originHead(branch: string): void {
+  sh(repo, 'update-ref', `refs/remotes/origin/${branch}`, 'HEAD')
+  sh(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', `refs/remotes/origin/${branch}`)
+}
+
+describe('effective principal of a project', () => {
+  it('detects the principal: choice, then origin/HEAD, then main, then master', async () => {
+    originHead('staging')
+    expect(await wts.principal(id)).toEqual({ branch: 'staging', chosen: null, detected: 'staging', exists: false })
+    sh(repo, 'branch', 'staging')
+    expect(await wts.principal(id)).toEqual({ branch: 'staging', chosen: null, detected: 'staging', exists: true })
+    await projects.setPrincipal(id, 'master')
+    expect(await wts.principal(id)).toEqual({ branch: 'master', chosen: 'master', detected: 'staging', exists: true })
+    await projects.setPrincipal(id, null)
+    sh(repo, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD')
+    expect(await wts.principal(id)).toEqual({ branch: 'main', chosen: null, detected: 'main', exists: true })
+    sh(repo, 'checkout', '-q', 'master')
+    sh(repo, 'branch', '-D', 'main')
+    expect(await wts.principal(id)).toEqual({ branch: 'master', chosen: null, detected: 'master', exists: true })
+    sh(repo, 'checkout', '-q', '--detach')
+    sh(repo, 'branch', '-D', 'master')
+    expect(await wts.principal(id)).toEqual({ branch: null, chosen: null, detected: null, exists: false })
+  })
+
+  it('a chosen branch deleted later no longer exists', async () => {
+    await projects.setPrincipal(id, 'master')
+    sh(repo, 'branch', '-D', 'master')
+    expect(await wts.principal(id)).toEqual({ branch: 'master', chosen: 'master', detected: 'main', exists: false })
+  })
+
+  it('lists local branches only', async () => {
+    originHead('staging')
+    expect((await wts.branches(id)).sort()).toEqual(['main', 'master'])
+  })
+})
+
+describe('cleanup against the principal', () => {
+  it('sweep uses the chosen principal', async () => {
+    originHead('staging')
+    sh(repo, 'branch', 'staging')
+    const dir = linked('feat/y', 'master')
+    sh(repo, 'branch', '-f', 'master', 'feat/y')
+    // Detected principal `staging` does not contain feat/y: it stays.
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    await projects.setPrincipal(id, 'master')
+    expect(await wts.sweepMerged(idle, later())).toEqual([{ projectId: id, path: dir, branch: 'feat/y', principal: 'master' }])
+    expect(fs.existsSync(dir)).toBe(false)
+  })
+
+  it('sweep skips a missing principal', async () => {
+    await projects.setPrincipal(id, 'master')
+    sh(repo, 'branch', '-D', 'master')
+    const dir = linked('feat/z', 'main')
+    sh(repo, 'merge', '-q', '--ff-only', 'feat/z')
+    // Merged into `main`, which detection would pick, but the chosen `master` is gone.
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
+  })
+
+  it('sweep keeps the principal worktree', async () => {
+    await projects.setPrincipal(id, 'master')
+    const dir = path.join(tmp, 'master-wt')
+    sh(repo, 'worktree', 'add', '-q', dir, 'master')
+    sh(dir, 'commit', '-q', '--allow-empty', '-m', 'on master')
+    expect(await wts.sweepMerged(idle, later())).toEqual([])
+    expect(fs.existsSync(dir)).toBe(true)
   })
 })

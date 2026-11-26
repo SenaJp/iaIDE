@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Project, Worktree, WorktreeStatus } from '@shared/types'
+import { effectivePrincipal, type PrincipalInfo } from '@shared/principalBranch'
 import { normalizeEmoji } from '@shared/projectBadge'
 import { slugify } from '@shared/slug'
 import { type CleanupFacts, cleanupVerdict, defaultBranchFrom, hasOwnCommit, parseReflog } from '@shared/worktreeCleanup'
@@ -308,14 +309,9 @@ export class WorktreeService {
         .then(parseWorktreePorcelain)
         .catch(() => [] as PorcelainWorktree[])
       if (items.some((w) => w.prunable)) await ok(['worktree', 'prune'])
-      const originHead = await git(repo, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
-        .then((s) => s.trim() || null)
-        .catch(() => null)
-      const principal = defaultBranchFrom(
-        originHead,
-        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/main']),
-        await ok(['rev-parse', '--verify', '--quiet', 'refs/heads/master'])
-      )
+      // A principal that is not a local branch counts as none: nothing to compare against, so nothing goes.
+      const info = await this.principal(p.id)
+      const principal = info.exists ? info.branch : null
       let changed = false
       for (const [i, w] of items.entries()) {
         if (w.bare || w.prunable) continue
@@ -374,6 +370,29 @@ export class WorktreeService {
 
   async status(wtPath: string): Promise<WorktreeStatus> {
     return parseStatusV2(await git(wtPath, ['status', '--porcelain=v2', '--branch']))
+  }
+
+  /** The project's principal branch: the user's choice, else `origin/HEAD` → `main` → `master`. */
+  async principal(projectId: string): Promise<PrincipalInfo> {
+    const p = this.projects.get(projectId)
+    const ok = (args: string[]): Promise<boolean> =>
+      git(p.repoPath, args)
+        .then(() => true)
+        .catch(() => false)
+    const local = (b: string): Promise<boolean> => ok(['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])
+    const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+      .then((s) => s.trim() || null)
+      .catch(() => null)
+    const detected = defaultBranchFrom(originHead, await local('main'), await local('master'))
+    const branch = effectivePrincipal(p.principalBranch, detected)
+    return { branch, chosen: p.principalBranch, detected, exists: branch !== null && (await local(branch)) }
+  }
+
+  /** Local branch names, most recent commit first. */
+  async branches(projectId: string): Promise<string[]> {
+    const p = this.projects.get(projectId)
+    const out = await git(p.repoPath, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads'])
+    return out.split('\n').filter(Boolean)
   }
 
   async refs(projectId: string): Promise<string[]> {
