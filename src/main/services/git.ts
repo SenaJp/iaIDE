@@ -166,7 +166,7 @@ export class ProjectService {
       const local =
         !!branch &&
         !branch.startsWith('-') &&
-        (await git(this.get(id).repoPath, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])
+        (await git(this.get(id).repoPath, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`])
           .then(() => true)
           .catch(() => false))
       if (!local) throw new Error(`Branch local não encontrada: ${branch}`)
@@ -379,7 +379,8 @@ export class WorktreeService {
       git(p.repoPath, args)
         .then(() => true)
         .catch(() => false)
-    const local = (b: string): Promise<boolean> => ok(['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])
+    // `show-ref` matches the exact ref: `rev-parse` would also accept `master~0` or `main@{0}`.
+    const local = (b: string): Promise<boolean> => ok(['show-ref', '--verify', '--quiet', `refs/heads/${b}`])
     const originHead = await git(p.repoPath, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
       .then((s) => s.trim() || null)
       .catch(() => null)

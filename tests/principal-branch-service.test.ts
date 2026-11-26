@@ -59,7 +59,7 @@ describe('principal choice', () => {
     await projects.setPrincipal(id, 'master')
     // A remote-tracking ref only: `origin/staging` exists, `refs/heads/staging` does not.
     sh(repo, 'update-ref', 'refs/remotes/origin/staging', 'HEAD')
-    for (const name of ['nope', 'staging', 'origin/staging', '-x', '']) {
+    for (const name of ['nope', 'staging', 'origin/staging', '-x', '', 'master~0', 'main@{0}', 'main^{commit}']) {
       await expect(projects.setPrincipal(id, name)).rejects.toThrow(`Branch local não encontrada: ${name}`)
     }
     expect(chosen()).toBe('master')
