@@ -124,7 +124,7 @@ T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
 
 **Done when**:
 
-- [x] `tests/principal-branch-service.test.ts` covers C19, C20, C20b
+- [x] `tests/principal-branch-service.test.ts` covers C19, C20, C25, C27
 - [x] Gate check passes: `npm test`
 
 **Tests**: unit
@@ -270,11 +270,14 @@ Proof: `npx vitest run tests/principal-branch-service.test.ts -t "checks out the
 **C20** - A dirty root is refused with "A pasta raiz tem {n} arquivo(s) alterados sem commit. Faça commit/stash antes." and keeps its branch (PRB-23, AC 4)
 Proof: `npx vitest run tests/principal-branch-service.test.ts -t "refuses a dirty root"`
 
-**C20b** - A failing `git checkout` rejects with git's message and the root keeps its branch (PRB-24, AC 5)
+**C25** - A failing `git checkout` rejects with git's message and the root keeps its branch (PRB-24, AC 5)
 Proof: `npx vitest run tests/principal-branch-service.test.ts -t "surfaces git's error"`
 
-**C20c** - Cancelling the confirmation runs no git command (PRB-25, AC 6)
+**C26** - Cancelling the confirmation runs no git command (PRB-25, AC 6)
 Proof: walk - on a test repo, use the button, cancel: `git reflog -1` in the root unchanged
+
+**C27** - Checkout refuses a principal that is not a local branch (only `origin/<b>`) with "Branch local não encontrada: {nome}" and the root keeps its branch, with no local branch created (PRB-15, AC 6)
+Proof: `npx vitest run tests/principal-branch-service.test.ts -t "refuses a principal that is not a local branch"`
 
 **C21** - The sweep removes a worktree merged into the chosen principal but not into `origin/HEAD` (PRB-30, AC 1)
 Proof: `npx vitest run tests/principal-branch-service.test.ts -t "sweep uses the chosen principal"`
@@ -294,7 +297,7 @@ Proof: walk - test repo with root on `feat/x` and `master` chosen: hovering the 
 
 **Settled mid-build:** none
 **Dispatched:** Verifier round 1 at `a25cf44` (2026-11-26); no screens sub-agent (no binding capture)
-**Walked:** 2026-11-26, built app (`electron-vite preview --skipBuild` from the worktree, `ELECTRON_RENDERER_URL` unset) with `IAIDE_USER_DATA=<scratchpad>/walk/profile` and `IAIDE_DRIVER=<scratchpad>/walk/driver.js`. Data: scratch repo `coinz` shaped like Coinzz: branches `main`, `master`, `staging`, `origin/HEAD` → `origin/staging`, root checked out on `fix/security`, linked worktree `coinz-a` on `feat/a`; the driver adds it with `projects:add`. Pointer gestures are real `sendInputEvent` mouse events; the native menu (`Menu.buildFromTemplate`) and the confirm (`dialog.showMessageBox`) are stubbed to pick an item / answer and log what they were shown. Seen: (1) automatic, first row `staging · principal · Sem pasta aberta · Fazer checkout na pasta raiz`, then `fix/security` without badge, then `feat/a` (C12, C11, C10). (2) Right-click on the project name: menu has "Branch principal…" right after "Cor" (C1); dialog "Branch principal de coinz" with "Automática (staging)" checked and empty field, suggestions = the 5 local branches (C2, C15). (3) `origin/staging` + Salvar: "Branch local não encontrada: origin/staging", nothing stored (C5). (4) `master` + Salvar: dialog closed, first row became `master · principal · Sem pasta aberta` without restart (C16). (5) Reopened: field `master`, "Escolher uma branch local" checked (C15). (6) Hover on root row: no trash; `feat/a` has one; root menu "Remover worktree…" disabled (C24). (7) Checkout, cancel: confirm "Trocar a pasta raiz de fix/security para master?", `git reflog -1` unchanged, still `fix/security` (C17, C20c). (8) Untracked `wip.txt`, confirm: row shows "A pasta raiz tem 1 arquivo(s) alterados sem commit. Faça commit/stash antes.", branch unchanged (C20). (9) Clean, confirm: root on `master`, rows `master · principal` then `feat/a` (C19, C9). (10) Automática + Salvar: stored null, first row `staging · Sem pasta aberta`, `master` root second without badge. Not walked: confirm with terminals open (C18, unit-tested). Shots: `<scratchpad>/walk/shots/01..07`; log `<scratchpad>/walk/walk.log`.
+**Walked:** 2026-11-26, built app (`electron-vite preview --skipBuild` from the worktree, `ELECTRON_RENDERER_URL` unset) with `IAIDE_USER_DATA=<scratchpad>/walk/profile` and `IAIDE_DRIVER=<scratchpad>/walk/driver.js`. Data: scratch repo `coinz` shaped like Coinzz: branches `main`, `master`, `staging`, `origin/HEAD` → `origin/staging`, root checked out on `fix/security`, linked worktree `coinz-a` on `feat/a`; the driver adds it with `projects:add`. Pointer gestures are real `sendInputEvent` mouse events; the native menu (`Menu.buildFromTemplate`) and the confirm (`dialog.showMessageBox`) are stubbed to pick an item / answer and log what they were shown. Seen: (1) automatic, first row `staging · principal · Sem pasta aberta · Fazer checkout na pasta raiz`, then `fix/security` without badge, then `feat/a` (C12, C11, C10). (2) Right-click on the project name: menu has "Branch principal…" right after "Cor" (C1); dialog "Branch principal de coinz" with "Automática (staging)" checked and empty field, suggestions = the 5 local branches (C2, C15). (3) `origin/staging` + Salvar: "Branch local não encontrada: origin/staging", nothing stored (C5). (4) `master` + Salvar: dialog closed, first row became `master · principal · Sem pasta aberta` without restart (C16). (5) Reopened: field `master`, "Escolher uma branch local" checked (C15). (6) Hover on root row: no trash; `feat/a` has one; root menu "Remover worktree…" disabled (C24). (7) Checkout, cancel: confirm "Trocar a pasta raiz de fix/security para master?", `git reflog -1` unchanged, still `fix/security` (C17, C26). (8) Untracked `wip.txt`, confirm: row shows "A pasta raiz tem 1 arquivo(s) alterados sem commit. Faça commit/stash antes.", branch unchanged (C20). (9) Clean, confirm: root on `master`, rows `master · principal` then `feat/a` (C19, C9). (10) Automática + Salvar: stored null, first row `staging · Sem pasta aberta`, `master` root second without badge. Not walked: confirm with terminals open (C18, unit-tested). Shots: `<scratchpad>/walk/shots/01..07`; log `<scratchpad>/walk/walk.log`.
 
 ---
 
