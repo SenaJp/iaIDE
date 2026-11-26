@@ -17,6 +17,8 @@ export interface Project {
   pinnedAt: number | null
   /** Emoji shown left of the project name; null = none. */
   emoji: string | null
+  /** Branch picked as the project's principal; null = detected automatically. */
+  principalBranch: string | null
 }
 
 export interface Worktree {

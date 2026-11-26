@@ -123,7 +123,8 @@ export class ProjectService {
         createdAt: r.created_at as number,
         color: (r.color as string | null) ?? null,
         pinnedAt: (r.pinned_at as number | null) ?? null,
-        emoji: (r.emoji as string | null) ?? null
+        emoji: (r.emoji as string | null) ?? null,
+        principalBranch: (r.principal_branch as string | null) ?? null
       })
     )
   }
@@ -141,7 +142,7 @@ export class ProjectService {
     const repoPath = path.basename(common) === '.git' ? path.dirname(common) : top
     const existing = this.list().find((p) => p.repoPath === repoPath)
     if (existing) return existing
-    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null }
+    const p: Project = { id: randomUUID(), name: path.basename(repoPath), repoPath, createdAt: Date.now(), color: null, pinnedAt: null, emoji: null, principalBranch: null }
     this.db.prepare('INSERT INTO projects(id, name, repo_path, created_at) VALUES(?,?,?,?)').run(p.id, p.name, p.repoPath, p.createdAt)
     return p
   }
@@ -156,6 +157,20 @@ export class ProjectService {
     const value = emoji === null ? null : normalizeEmoji(emoji)
     if (emoji !== null && !value) throw new Error('Emoji inválido')
     this.db.prepare('UPDATE projects SET emoji = ? WHERE id = ?').run(value, id)
+  }
+
+  /** Stores `branch` as the principal after checking it is a local branch; null goes back to automatic. */
+  async setPrincipal(id: string, branch: string | null): Promise<void> {
+    if (branch !== null) {
+      const local =
+        !!branch &&
+        !branch.startsWith('-') &&
+        (await git(this.get(id).repoPath, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])
+          .then(() => true)
+          .catch(() => false))
+      if (!local) throw new Error(`Branch local não encontrada: ${branch}`)
+    }
+    this.db.prepare('UPDATE projects SET principal_branch = ? WHERE id = ?').run(branch, id)
   }
 
   setPinned(id: string, pinned: boolean): void {

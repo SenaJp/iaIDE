@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { saveProjectEmoji, type EmojiDeps } from '../src/renderer/src/features/sidebar/projectEmoji'
 import type { Project } from '../src/shared/types'
 
-const proj = (id: string, emoji: string | null): Project => ({ id, name: id, repoPath: `/r/${id}`, createdAt: 0, color: null, pinnedAt: null, emoji })
+const proj = (id: string, emoji: string | null): Project => ({ id, name: id, repoPath: `/r/${id}`, createdAt: 0, color: null, pinnedAt: null, emoji, principalBranch: null })
 
 /** A store and a disk: `save` writes the disk or rejects the way an IPC call to a refusing main does. */
 function harness(initial: Project[], refuse?: string): { deps: EmojiDeps; store: () => Project[]; disk: () => Project[] } {
