@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { PanelLeftOpen } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
-import { isToggleSidebarKey, sidebarLayout } from '@shared/shortcuts'
+import { isCollapseAllKey, isToggleSidebarKey, sidebarLayout } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import { Empty, IconButton } from './components/ui'
 import { CleanupDialog } from './features/cleanup/CleanupDialog'
@@ -12,7 +12,7 @@ import { openAttentionChat, receiveAttention, useAttention } from './features/no
 import { Overview } from './features/overview/Overview'
 import { PreferencesView, toggleSidebar } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
-import { Sidebar, reloadProjects } from './features/sidebar/Sidebar'
+import { Sidebar, reloadProjects, toggleAllCollapsed } from './features/sidebar/Sidebar'
 import { closeTerminals } from './features/terminal/actions'
 import { clearScrollback, setTerminalTheme, startPtyStream } from './features/terminal/registry'
 import { WorktreeView } from './features/worktree/WorktreeView'
@@ -65,11 +65,15 @@ export function App(): ReactNode {
     })
     const onFocus = (): void => void reloadProjects()
     window.addEventListener('focus', onFocus)
-    // Capture phase: the terminal must not swallow ⌘B before it reaches the window.
+    // Capture phase: the terminal must not swallow ⌘B or ⌘⇧E before it reaches the window.
     const onKey = (e: KeyboardEvent): void => {
-      if (!isToggleSidebarKey(e, window.iaide.platform)) return
-      e.preventDefault()
-      void toggleSidebar()
+      if (isToggleSidebarKey(e, window.iaide.platform)) {
+        e.preventDefault()
+        void toggleSidebar()
+      } else if (isCollapseAllKey(e, window.iaide.platform)) {
+        e.preventDefault()
+        void toggleAllCollapsed()
+      }
     }
     window.addEventListener('keydown', onKey, true)
     return () => {
