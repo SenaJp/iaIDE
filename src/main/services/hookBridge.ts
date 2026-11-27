@@ -106,8 +106,11 @@ export interface Turn {
 
 export const NEW_TURN: Turn = { ended: false, asked: null }
 
-/** A turn Claude opens itself when a background task finishes: not the user answering. */
-const wokeUp = (ev: Pick<HookEvent, 'event' | 'prompt'>): boolean => ev.event === 'UserPromptSubmit' && (ev.prompt ?? '').startsWith('<task-notification>')
+/** Prompts of a turn Claude opens itself: a background task finished, or a subagent handed its report back. */
+const WOKEN = /^\s*(<task-notification>|<agent-message\b|Another Claude session sent a message:)/
+
+/** A turn Claude opens itself: not the user answering. */
+const wokeUp = (ev: Pick<HookEvent, 'event' | 'prompt'>): boolean => ev.event === 'UserPromptSubmit' && WOKEN.test(ev.prompt ?? '')
 
 /** The turn after `ev`, given the status it produced: a Stop ends it; a prompt or a main agent tool call opens one. */
 export function turnAfter(ev: Pick<HookEvent, 'event' | 'agentId' | 'prompt'>, turn: Turn, status: LiveStatus): Turn {

@@ -182,6 +182,10 @@ describe('nextStatus', () => {
     // While Claude works on the notification it is running; the turn that asks nothing new still waits for the spec.
     expect(feed(...asked, notify)).toMatchObject({ state: 'running', wait: null })
     expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Sua aprovação do spec continua pendente.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, lastEvent: 'Stop' })
+    // A subagent handing its report back is not the user either.
+    const handback = ev('UserPromptSubmit', { prompt: 'Another Claude session sent a message:\n<agent-message from="a1640ae2afc5192db">\n[Subagent hand-back] ...' })
+    expect(feed(...asked, handback, ev('Stop', { lastMessage: 'Subagente terminou. A aprovação do spec segue pendente.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
+    expect(feed(...asked, ev('UserPromptSubmit', { prompt: '<agent-message from="x">oi</agent-message>' }), ev('Stop', { lastMessage: 'Ok.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
     // Twice in a row, still waiting.
     expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Ok.' }), notify, ev('Stop', { lastMessage: 'Pronto.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
     // A turn that asks something new shows the new reason.
