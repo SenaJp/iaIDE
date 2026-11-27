@@ -1,12 +1,12 @@
 # auto-cleanup proofs
 
-**HEAD**: 28de8a1
+**HEAD**: 2cf10c7
 **Tree**: clean
-**Result**: 11 pass, 0 fail; mutations 2 killed, 1 not
+**Result**: 11 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
-| C1 | `npx vitest run tests/startup-cleanup.test.ts -t "runs once with the configured days"` | 1 | 1 | pass |
+| C1 | `npx vitest run tests/startup-cleanup.test.ts -t "runs once with the configured days"` | 2 | 2 | pass |
 | C2 | `npx vitest run tests/startup-cleanup.test.ts -t "only once per launch"` | 1 | 1 | pass |
 | C3 | `npx vitest run tests/startup-cleanup.test.ts -t "off does nothing"` | 1 | 1 | pass |
 | C4 | `npx vitest run tests/startup-cleanup.test.ts -t "defaults on"` | 1 | 1 | pass |
@@ -22,6 +22,6 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| C1 the automatic cleanup runs before the first backfill, judging chats used outside the app by stale dates | `src/main/index.ts:700` | no |
+| C1 the automatic cleanup runs before the first backfill, judging chats used outside the app by stale dates (order moved from index.ts into startThenClean) | `src/main/services/startupCleanup.ts:44` | yes |
 | C1 waiting and unread chats are not passed, so they are trashed | `src/main/services/startupCleanup.ts:31` | yes |
 | C2 the once-per-launch flag is never set, so a second call cleans again | `src/main/services/startupCleanup.ts:26` | yes |
