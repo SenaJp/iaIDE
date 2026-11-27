@@ -156,8 +156,8 @@ Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "worktree hint"`
 **C4** - The button reads "Recolher tudo" while any project is open, "Expandir tudo" when all are collapsed, and is absent without projects (COL-04, P1 recolher AC 1-2, 7)
 Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "collapse all label"`
 
-**C5** - Collapse-all collapses every given project and expand-all opens every one, keeping other preferences; ids not in the list do not change the label (COL-05, P1 recolher AC 3, 5, edge case 2)
-Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "toggle all projects"`
+**C5** - Collapse-all collapses every given project and expand-all opens every one, keeping other preferences; ids not in the list do not change the label; on the sidebar state it reaches every registered project and worktree with the eye filter on (COL-05, P1 recolher AC 3, 5, edge case 2)
+Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "toggle all"`
 
 **C6** - Collapse-all hides the chats of every given worktree; expand-all shows them all (COL-06, P1 recolher AC 4, 6)
 Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "toggle all chats"`

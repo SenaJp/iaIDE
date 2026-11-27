@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import { type KeyLike, collapseAllShortcut, isCollapseAllKey } from '../src/shared/shortcuts'
-import { afterWorktreeClick, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '../src/shared/sidebarCollapse'
+import { afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '../src/shared/sidebarCollapse'
 import type { Preferences } from '../src/shared/types'
 
 const prefs = (p: Partial<Preferences> = {}): Preferences => ({ ...DEFAULT_PREFERENCES, ...p })
@@ -142,6 +142,28 @@ describe('toggle all projects', () => {
     expect(projectOpen(open, 'p1')).toBe(true)
     expect(projectOpen(open, 'p2')).toBe(false)
     expect(projectOpen(prefs(), 'p1')).toBe(true)
+  })
+})
+
+describe('toggle all on the sidebar state', () => {
+  // Eye filter on and nothing in flight: the filter hides every group, collapse-all still reaches all of them.
+  const state = (p: Partial<Preferences> = {}) => ({
+    prefs: prefs({ sidebarRunningOnly: true, ...p }),
+    projects: [{ id: 'p1' }, { id: 'p2' }],
+    worktrees: { p1: [{ path: '/p1' }, { path: '/p1/wt' }], p2: [{ path: '/p2' }] }
+  })
+
+  it('collapses every registered project and every listed worktree, hidden by the eye filter or not', () => {
+    const p = allToggled(state())
+    expect([...p.collapsedProjects].sort()).toEqual(['p1', 'p2'])
+    expect([...p.collapsedChats].sort()).toEqual(['/p1', '/p1/wt', '/p2'])
+    expect(p.sidebarRunningOnly).toBe(true)
+  })
+
+  it('expands every project and worktree when all projects are collapsed', () => {
+    const p = allToggled(state({ collapsedProjects: ['p1', 'p2'], collapsedChats: ['/p1', '/p1/wt', '/p2'] }))
+    expect(p.collapsedProjects).toEqual([])
+    expect(p.collapsedChats).toEqual([])
   })
 })
 

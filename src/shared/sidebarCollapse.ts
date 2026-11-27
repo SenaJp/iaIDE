@@ -47,3 +47,9 @@ export function withAllToggled(prefs: Preferences, projectIds: string[], worktre
     ? { ...prefs, collapsedProjects: [...projectIds], collapsedChats: [...worktreePaths] }
     : { ...prefs, collapsedProjects: [], collapsedChats: [] }
 }
+
+/** The button next to the eye and ⌘⇧E on the sidebar's state: every registered project and every listed worktree, whatever the eye filter hides. */
+export function allToggled(s: { prefs: Preferences; projects: { id: string }[]; worktrees: Record<string, { path: string }[]> }): Preferences {
+  const paths = Object.values(s.worktrees).flatMap((l) => l.map((w) => w.path))
+  return withAllToggled(s.prefs, s.projects.map((p) => p.id), paths)
+}

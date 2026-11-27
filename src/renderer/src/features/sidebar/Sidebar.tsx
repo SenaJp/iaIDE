@@ -9,7 +9,7 @@ import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
 import { checkoutConfirm, principalRows } from '@shared/principalBranch'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
-import { COLLAPSE_ALL, afterWorktreeClick, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '@shared/sidebarCollapse'
+import { COLLAPSE_ALL, afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withProjectOpen, worktreeHint } from '@shared/sidebarCollapse'
 import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
@@ -38,8 +38,7 @@ function hiddenByFilter(s: ReturnType<typeof useStore.getState>, paths: string[]
 
 /** The button next to the eye and ⌘⇧E: collapse or expand every project and chat list, also those the eye filter hides. */
 export function toggleAllCollapsed(): Promise<void> {
-  const s = useStore.getState()
-  return savePrefs(withAllToggled(s.prefs, s.projects.map((p) => p.id), worktreePaths(s.worktrees)))
+  return savePrefs(allToggled(useStore.getState()))
 }
 
 function setProjectOpen(id: string, open: boolean): void {
