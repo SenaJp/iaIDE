@@ -1,6 +1,7 @@
 // Sidebar chat list and card display rules, kept pure so they are unit-tested (the renderer has no DOM tests).
 import { type Pending, chatVisible, inside, pendingOf, sortChats } from './attention'
 import type { LiveStatus, SessionSummary } from './types'
+import { liveLabel } from './waitReason'
 
 /** `lastAt` of a chat that has not written its transcript yet (e.g. right after /clear): the newest one. */
 export const NEW_CHAT_AT = Number.MAX_SAFE_INTEGER
@@ -111,9 +112,10 @@ export function chatCard(c: ChatEntry, live: LiveStatus | undefined, activePty: 
   const time = c.lastAt === NEW_CHAT_AT ? 'nova' : ago(c.lastAt)
   const active = c.ptyId !== null && c.ptyId === activePty
   const view = (status: string | null, tone: ChatCardView['tone'], edge: ChatCardView['edge']): ChatCardView => ({ status, tone, edge, time, active })
-  if (c.pending === 'waiting') return view('Aguardando você', 'wait', 'wait')
-  if (c.pending === 'unread') return view('Nova resposta', 'run', 'unread')
-  if (live?.state === 'running') return view(live.lastTool ? `Rodando · ${live.lastTool}` : 'Rodando', 'run', 'run')
-  if (c.ptyId) return view('Parado', 'idle', 'idle')
+  const label = liveLabel(live, c.pending)
+  if (c.pending === 'waiting') return view(label?.text ?? 'Aguardando você', 'wait', 'wait')
+  if (c.pending === 'unread') return view(label?.text ?? 'Nova resposta', 'run', 'unread')
+  if (live?.state === 'running') return view(label!.text, 'run', 'run')
+  if (c.ptyId) return view(live?.state === 'idle' ? label!.text : 'Parado', 'idle', 'idle')
   return view(null, null, null)
 }

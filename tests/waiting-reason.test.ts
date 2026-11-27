@@ -3,9 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HookBridge, nextStatus, turnEndedAfter, type HookEvent } from '../src/main/services/hookBridge'
-import { attentionBody, attentionKind } from '../src/shared/attention'
+import { attentionBody, attentionKind, pendingOf } from '../src/shared/attention'
+import { type ChatEntry, chatCard } from '../src/shared/chats'
 import type { LiveStatus } from '../src/shared/types'
-import { backgroundSuffix, notificationWait, textWait, toolWait, waitBody, waitLabel } from '../src/shared/waitReason'
+import { backgroundSuffix, liveLabel, notificationWait, textWait, toolWait, waitBody, waitLabel } from '../src/shared/waitReason'
 
 describe('textWait', () => {
   it('C1 approval word with a request waits for approval', () => {
@@ -282,5 +283,37 @@ describe('attention for a text wait', () => {
     // Other events keep their rules.
     expect(attentionKind('Notification', 'idle_prompt', null, { kind: 'spec' })).toBeNull()
     expect(attentionKind('PreToolUse', null, 'Bash', null)).toBeNull()
+  })
+})
+
+const status = (o: Partial<LiveStatus>): LiveStatus => ({ sessionId: 's1', cwd: '/r', state: 'idle', lastEvent: 'Stop', lastTool: null, at: 100, wait: null, background: [], ...o })
+const entry = (o: Partial<ChatEntry> = {}): ChatEntry => ({ sessionId: 's1', title: 't', lastAt: 100, ptyId: 'p', pinned: false, indexed: true, pending: null, ...o })
+const card = (st: LiveStatus): ReturnType<typeof chatCard> => chatCard(entry({ pending: pendingOf(st, 200) }), st, null, () => 'agora')
+
+describe('live label', () => {
+  it('C18 background suffix', () => {
+    expect(card(status({ background: ['a1'] }))).toMatchObject({ status: 'Parado · 1 em segundo plano' })
+    expect(card(status({ state: 'waiting', wait: { kind: 'spec' }, background: ['a1', 'b2'] }))).toMatchObject({ status: 'Aprovar spec · 2 em segundo plano' })
+    // Unread: the Stop is newer than the last time the chat was seen.
+    expect(chatCard(entry({ pending: pendingOf(status({ at: 300, background: ['a1'] }), 200) }), status({ at: 300, background: ['a1'] }), null, () => '')).toMatchObject({ status: 'Nova resposta · 1 em segundo plano' })
+    expect(card(status({ state: 'running', lastEvent: 'PreToolUse', lastTool: 'Bash', background: ['a1'] }))).toMatchObject({ status: 'Rodando · Bash' })
+    expect(liveLabel(status({ state: 'running', lastEvent: 'UserPromptSubmit', background: ['a1'] }))).toEqual({ text: 'Rodando', tone: 'run' })
+    expect(card(status({}))).toMatchObject({ status: 'Parado' })
+  })
+
+  it('C20 tones', () => {
+    for (const wait of [{ kind: 'spec' as const }, { kind: 'answer' as const }, { kind: 'question' as const }, { kind: 'permission' as const, tool: 'Bash' }, null]) {
+      const st = status({ state: 'waiting', wait, lastEvent: 'Notification' })
+      expect(card(st)).toMatchObject({ tone: 'wait', edge: 'wait' })
+      expect(liveLabel(st)?.tone).toBe('wait')
+    }
+    expect(card(status({ state: 'waiting', wait: { kind: 'permission', tool: 'Bash' } }))).toMatchObject({ status: 'Permissão · Bash' })
+    expect(card(status({ state: 'waiting', wait: { kind: 'question' } }))).toMatchObject({ status: 'Pergunta pra você' })
+    expect(card(status({ state: 'waiting', wait: null }))).toMatchObject({ status: 'Aguardando você' })
+    expect(card(status({ state: 'running', lastEvent: 'PreToolUse', lastTool: 'Edit' }))).toMatchObject({ status: 'Rodando · Edit', tone: 'run', edge: 'run' })
+    expect(liveLabel(status({ state: 'running', lastTool: 'Edit' }))).toEqual({ text: 'Rodando · Edit', tone: 'run' })
+    expect(liveLabel(status({ at: 300 }), 'unread')).toEqual({ text: 'Nova resposta', tone: 'run' })
+    expect(liveLabel(status({}))).toEqual({ text: 'Parado', tone: 'idle' })
+    expect(liveLabel(undefined)).toBeNull()
   })
 })

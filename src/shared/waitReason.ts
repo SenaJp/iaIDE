@@ -1,4 +1,6 @@
 // Why a live session waits for the user, and the text each view shows for it. Pure rules shared by main and renderer.
+import type { Pending } from './attention'
+import type { LiveStatus } from './types'
 
 /**
  * `spec`/`tasks`/`plan`/`approval` = asks for an approval; `answer` = ends the turn with a question in text;
@@ -87,4 +89,20 @@ export function waitBody(w: WaitReason): string {
 /** Appended to a stopped or waiting session's text while subagents or tasks still run in the background. */
 export function backgroundSuffix(n: number): string {
   return n > 0 ? ` · ${n} em segundo plano` : ''
+}
+
+export interface LiveLabel {
+  text: string
+  tone: 'wait' | 'run' | 'idle'
+}
+
+/** Status text of a live session, the same in every view; `pending` comes from `pendingOf` where the view knows it. */
+export function liveLabel(status: LiveStatus | undefined, pending: Pending = null): LiveLabel | null {
+  if (!status) return null
+  const bg = backgroundSuffix(status.background.length)
+  if (pending === 'waiting' || status.state === 'waiting') return { text: waitLabel(status.wait ?? { kind: 'input' }) + bg, tone: 'wait' }
+  if (pending === 'unread') return { text: 'Nova resposta' + bg, tone: 'run' }
+  if (status.state === 'running') return { text: status.lastTool ? `Rodando · ${status.lastTool}` : 'Rodando', tone: 'run' }
+  if (status.state === 'idle') return { text: 'Parado' + bg, tone: 'idle' }
+  return { text: 'Encerrado', tone: 'idle' }
 }
