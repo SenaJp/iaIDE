@@ -13,6 +13,7 @@ import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@sha
 import { withDefaults } from '@shared/preferences'
 import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
 import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
+import { isBusyState } from '@shared/tasks'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
@@ -368,10 +369,7 @@ app.whenReady().then(async () => {
     now: () => Date.now(),
     store: taskStore,
     dirExists: isDir,
-    isBusy: (sessionId) => {
-      const state = bridge.live.get(sessionId)?.state
-      return state === 'running' || state === 'waiting'
-    },
+    isBusy: (sessionId) => isBusyState(bridge.live.get(sessionId)?.state),
     launch: (task) => ptys.spawn({ cwd: task.cwd, mode: 'new', prompt: task.prompt, skipPermissions: task.skipPermissions, cols: 120, rows: 32 }),
     rename: (sessionId, title) => {
       queries.rename(sessionId, title)

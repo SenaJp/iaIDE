@@ -352,7 +352,7 @@ Proof: `npx vitest run tests/scheduled-tasks.test.ts -t "run title"`
 Proof: `npx vitest run tests/scheduler-service.test.ts -t "catch-up"`
 
 **C15** - Com a última execução `running` ou `waiting`, o horário não abre conversa e notifica "<nome> ainda em execução — horário pulado"; com `idle` abre (TSK-15, disparo AC 7)
-Proof: `npx vitest run tests/scheduler-service.test.ts -t "busy"`
+Proof: `npx vitest run tests/scheduler-service.test.ts tests/scheduled-tasks.test.ts -t "busy"`
 
 **C16** - Depois de disparar, a tarefa "uma vez" fica pausada (TSK-16, disparo AC 8)
 Proof: `npx vitest run tests/scheduler-service.test.ts -t "once pauses"`

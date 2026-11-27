@@ -1,4 +1,5 @@
 // Scheduled tasks: a prompt run by Claude in a folder on a schedule. Pure rules, in the machine's local time.
+import type { LiveState } from './types'
 
 export type TaskSchedule =
   | { kind: 'daily'; time: string }
@@ -147,6 +148,11 @@ export function fromLocalInput(v: string): number | null {
   if (!m) return null
   const [y, mo, d, h, mi] = m.slice(1).map(Number)
   return new Date(y, mo - 1, d, h, mi).getTime()
+}
+
+/** A run still in flight: its chat is working or waiting for the user, so the next scheduled time is skipped. */
+export function isBusyState(state: LiveState | undefined): boolean {
+  return state === 'running' || state === 'waiting'
 }
 
 export type ChatDestination = { kind: 'task'; id: string } | { kind: 'worktree'; path: string }

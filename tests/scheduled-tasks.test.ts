@@ -7,6 +7,7 @@ import {
   chatDestination,
   dueAt,
   fromLocalInput,
+  isBusyState,
   nextRunAt,
   runTitle,
   scheduleLabel,
@@ -173,6 +174,16 @@ describe('labels', () => {
     expect(fromLocalInput('2026-03-05T09:07')).toBe(at(2026, 3, 5, 9, 7))
     expect(fromLocalInput('')).toBeNull()
     expect(fromLocalInput('amanhã')).toBeNull()
+  })
+})
+
+describe('busy state', () => {
+  it('busy state: running and waiting skip the next time; idle, exited and unknown do not', () => {
+    expect(isBusyState('running')).toBe(true)
+    expect(isBusyState('waiting')).toBe(true)
+    expect(isBusyState('idle')).toBe(false)
+    expect(isBusyState('exited')).toBe(false)
+    expect(isBusyState(undefined)).toBe(false)
   })
 })
 
