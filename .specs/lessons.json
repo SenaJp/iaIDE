@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 64,
+  "next_id": 65,
   "lessons": [
     {
       "id": "L-001",
@@ -18,9 +18,10 @@
         "context-menus",
         "project-pin",
         "left-sidebar-toggle",
-        "merged-worktree-cleanup"
+        "merged-worktree-cleanup",
+        "sidebar-collapse"
       ],
-      "recurrence": 6,
+      "recurrence": 7,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
@@ -28,10 +29,11 @@
         "mutations.json C20 (renderer)",
         "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
         "mutations.json C2 (renderer) (renderer)",
-        "NotificationCenter.tsx:44 (C15 survived) (renderer)"
+        "NotificationCenter.tsx:44 (C15 survived) (renderer)",
+        "Sidebar.tsx:42,407 (C5, C1) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-25T19:46:09Z"
+      "last_seen": "2026-11-27T13:33:31Z"
     },
     {
       "id": "L-002",
@@ -1148,6 +1150,24 @@
       ],
       "created": "2026-11-26T20:36:28Z",
       "last_seen": "2026-11-26T20:36:28Z"
+    },
+    {
+      "id": "L-064",
+      "key": "surviving_mutant::test every modifier negative case on each platform branch of a key rule not only on macos",
+      "text": "Test every modifier negative case on each platform branch of a key rule, not only on macOS.",
+      "signal": "surviving_mutant",
+      "scope": "shortcuts",
+      "status": "candidate",
+      "features": [
+        "sidebar-collapse"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "shortcuts.ts:21 (C8) (shortcuts)"
+      ],
+      "created": "2026-11-27T13:33:31Z",
+      "last_seen": "2026-11-27T13:33:31Z"
     }
   ]
 }

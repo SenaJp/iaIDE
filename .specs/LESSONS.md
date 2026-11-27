@@ -9,10 +9,10 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 6 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup
-- evidence: mutations.json C18 (renderer) (+5 more)
-- last seen: 2026-11-25T19:46:09Z
+- signal: `surviving_mutant` · recurrence: 7 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup, sidebar-collapse
+- evidence: mutations.json C18 (renderer) (+6 more)
+- last seen: 2026-11-27T13:33:31Z
 
 ## Candidates (under observation - do NOT load as guidance yet)
 
@@ -389,6 +389,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: old-cleanup
 - evidence: mutations.json C17/C30 (tests)
 - last seen: 2026-11-26T20:36:28Z
+
+### L-064 - Test every modifier negative case on each platform branch of a key rule, not only on macOS.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shortcuts` · harmful: 0
+- features: sidebar-collapse
+- evidence: shortcuts.ts:21 (C8) (shortcuts)
+- last seen: 2026-11-27T13:33:31Z
 
 ## Quarantined (failed when applied - ignore)
 
