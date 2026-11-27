@@ -181,6 +181,10 @@ describe('collapse all key', () => {
     expect(isCollapseAllKey(key({ metaKey: true }), 'linux')).toBe(false)
     expect(isCollapseAllKey(key({ metaKey: true, ctrlKey: true }), 'darwin')).toBe(false)
     expect(isCollapseAllKey(key({ ctrlKey: true, altKey: true }), 'linux')).toBe(false)
+    // Ctrl+E is the terminal's "end of line" off macOS: without Shift it stays with the terminal.
+    expect(isCollapseAllKey(key({ ctrlKey: true, shiftKey: false }), 'linux')).toBe(false)
+    expect(isCollapseAllKey(key({ ctrlKey: true, shiftKey: false }), 'win32')).toBe(false)
+    expect(isCollapseAllKey(key({ ctrlKey: true, metaKey: true }), 'linux')).toBe(false)
   })
 
   it('a held key toggles once', () => {
