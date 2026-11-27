@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HookBridge, nextStatus, turnEndedAfter, type HookEvent } from '../src/main/services/hookBridge'
+import { HookBridge, NEW_TURN, nextStatus, turnAfter, type HookEvent, type Turn } from '../src/main/services/hookBridge'
 import { attentionBody, attentionKind, pendingOf } from '../src/shared/attention'
 import { type ChatEntry, chatCard } from '../src/shared/chats'
 import type { LiveStatus } from '../src/shared/types'
@@ -122,6 +122,7 @@ const ev = (event: string, extra: Partial<HookEvent> = {}): HookEvent => ({
   source: null,
   notificationType: null,
   agentId: null,
+  prompt: null,
   lastMessage: null,
   backgroundTasks: null,
   ...extra
@@ -130,10 +131,10 @@ const ev = (event: string, extra: Partial<HookEvent> = {}): HookEvent => ({
 /** Feeds events in order the way the bridge does; each gets a later time. */
 function feed(...events: HookEvent[]): LiveStatus {
   let st: LiveStatus | undefined
-  let ended = false
+  let turn: Turn = NEW_TURN
   events.forEach((e, i) => {
-    st = nextStatus(st, e, ended, 1000 + i)
-    ended = turnEndedAfter(e, ended)
+    st = nextStatus(st, e, turn, 1000 + i)
+    turn = turnAfter(e, turn, st)
   })
   return st!
 }
@@ -173,6 +174,22 @@ describe('nextStatus', () => {
     expect(feed(ev('Stop'), ev('UserPromptSubmit'), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'running', lastEvent: 'PreToolUse' })
     // A main tool call (woken by a task notification, no prompt) reopens the turn too.
     expect(feed(ev('Stop'), ev('PreToolUse', { toolName: 'Read' }), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'running', lastTool: 'Bash' })
+  })
+
+  it('C27 task notification keeps the wait', () => {
+    const notify = ev('UserPromptSubmit', { prompt: '<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>' })
+    const asked = [ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova o spec?' })]
+    // While Claude works on the notification it is running; the turn that asks nothing new still waits for the spec.
+    expect(feed(...asked, notify)).toMatchObject({ state: 'running', wait: null })
+    expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Sua aprovação do spec continua pendente.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, lastEvent: 'Stop' })
+    // Twice in a row, still waiting.
+    expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Ok.' }), notify, ev('Stop', { lastMessage: 'Pronto.' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
+    // A turn that asks something new shows the new reason.
+    expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Quer ver a saída?' }))).toMatchObject({ state: 'waiting', wait: { kind: 'answer' } })
+    // The user's own prompt answers: the next plain Stop is idle.
+    expect(feed(...asked, ev('UserPromptSubmit', { prompt: 'sim' }), ev('Stop', { lastMessage: 'Feito.' }))).toMatchObject({ state: 'idle', wait: null })
+    // Nothing was asked: a woken turn ends idle.
+    expect(feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Feito.' }), notify, ev('Stop', { lastMessage: 'Pronto.' }))).toMatchObject({ state: 'idle', wait: null })
   })
 
   it('C9 Stop keeps only running background ids', () => {
@@ -244,6 +261,18 @@ describe('HookBridge payload', () => {
     await fetch(url, { method: 'POST', body: JSON.stringify({ session_id: 's1', cwd: '/repo', ...body }) })
     while (got.length === n) await new Promise((r) => setTimeout(r, 5))
   }
+
+  it('C27 task notification keeps the wait on the bridge (captured payload shape)', async () => {
+    await post({ hook_event_name: 'UserPromptSubmit', prompt: 'escreve o spec' })
+    await post({ hook_event_name: 'Stop', last_assistant_message: 'Aprova o spec?' })
+    await post({ hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n<task-id>ac1001a733b3e595b</task-id>\n<tool-use-id>toolu_01</tool-use-id>' })
+    expect(bridge.live.get('s1')).toMatchObject({ state: 'running', wait: null })
+    await post({ hook_event_name: 'Stop', last_assistant_message: 'Sua aprovação do spec continua pendente.' })
+    expect(bridge.live.get('s1')).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
+    await post({ hook_event_name: 'UserPromptSubmit', prompt: 'sim' })
+    await post({ hook_event_name: 'Stop', last_assistant_message: 'Feito.' })
+    expect(bridge.live.get('s1')).toMatchObject({ state: 'idle', wait: null })
+  })
 
   it('C7 subagent after Stop changes nothing (captured payload shape)', async () => {
     await post({ hook_event_name: 'UserPromptSubmit' })

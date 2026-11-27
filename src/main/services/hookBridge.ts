@@ -23,6 +23,8 @@ export interface HookEvent {
   notificationType: string | null
   /** Set on hooks fired inside a subagent (its tools, its `SubagentStop`). */
   agentId: string | null
+  /** UserPromptSubmit: what opened the turn; `<task-notification>…` when Claude woke up on its own. */
+  prompt: string | null
   /** Stop/SubagentStop: the text that ended the turn. */
   lastMessage: string | null
   /** Stop/SubagentStop: subagents and tasks still in the background, as Claude Code sends them. */
@@ -96,21 +98,33 @@ function backgroundAfter(ev: HookEvent, prev: string[]): string[] {
   return prev
 }
 
-/** Whether the main turn is over after `ev`: a Stop ends it; a prompt or a tool call of the main agent opens one. */
-export function turnEndedAfter(ev: Pick<HookEvent, 'event' | 'agentId'>, ended: boolean): boolean {
-  if (ev.event === 'Stop') return true
-  if (ev.event === 'UserPromptSubmit') return false
-  if ((ev.event === 'PreToolUse' || ev.event === 'PostToolUse') && !ev.agentId) return false
-  return ended
+/** `ended` = a Stop came and no new turn opened since; `asked` = what the last Stop asked the user, until the user answers. */
+export interface Turn {
+  ended: boolean
+  asked: WaitReason | null
 }
 
-/** The session's live status after `ev`. `turnEnded` = a Stop came and no new turn opened since. */
-export function nextStatus(prev: LiveStatus | undefined, ev: HookEvent, turnEnded: boolean, now: number): LiveStatus {
+export const NEW_TURN: Turn = { ended: false, asked: null }
+
+/** A turn Claude opens itself when a background task finishes: not the user answering. */
+const wokeUp = (ev: Pick<HookEvent, 'event' | 'prompt'>): boolean => ev.event === 'UserPromptSubmit' && (ev.prompt ?? '').startsWith('<task-notification>')
+
+/** The turn after `ev`, given the status it produced: a Stop ends it; a prompt or a main agent tool call opens one. */
+export function turnAfter(ev: Pick<HookEvent, 'event' | 'agentId' | 'prompt'>, turn: Turn, status: LiveStatus): Turn {
+  if (ev.event === 'Stop') return { ended: true, asked: status.state === 'waiting' ? status.wait : null }
+  if (ev.event === 'UserPromptSubmit') return { ended: false, asked: wokeUp(ev) ? turn.asked : null }
+  if ((ev.event === 'PreToolUse' || ev.event === 'PostToolUse') && !ev.agentId) return { ...turn, ended: false }
+  return turn
+}
+
+/** The session's live status after `ev`, inside `turn`. */
+export function nextStatus(prev: LiveStatus | undefined, ev: HookEvent, turn: Turn, now: number): LiveStatus {
   // A background subagent working after the turn ended is not the turn: what the Stop left stays.
-  if (prev && turnEnded && ev.agentId && (ev.event === 'PreToolUse' || ev.event === 'PostToolUse')) return prev
+  if (prev && turn.ended && ev.agentId && (ev.event === 'PreToolUse' || ev.event === 'PostToolUse')) return prev
   // These keep the last event and its time too, so a finished turn stays unread.
   const keep = changesNothing(ev.event, ev.notificationType) ? prev : undefined
-  const wait = waitAfter(ev, prev?.wait ?? null)
+  // A turn that asks nothing new still waits for what the user has not answered yet.
+  const wait = ev.event === 'Stop' ? (textWait(ev.lastMessage) ?? turn.asked) : waitAfter(ev, prev?.wait ?? null)
   return {
     sessionId: ev.sessionId,
     cwd: ev.cwd || prev?.cwd || '',
@@ -136,8 +150,7 @@ export class HookBridge {
   private token = randomBytes(16).toString('hex')
   port = 0
   readonly live = new Map<string, LiveStatus>()
-  /** Sessions whose main turn ended (Stop) with no new turn since. */
-  private ended = new Set<string>()
+  private turns = new Map<string, Turn>()
 
   constructor(
     private settingsFile: string,
@@ -189,14 +202,14 @@ export class HookBridge {
           source: d.source ?? null,
           notificationType: d.notification_type ?? null,
           agentId: d.agent_id ?? null,
+          prompt: typeof d.prompt === 'string' ? d.prompt : null,
           lastMessage: typeof d.last_assistant_message === 'string' ? d.last_assistant_message : null,
           backgroundTasks: Array.isArray(d.background_tasks) ? d.background_tasks : null
         }
         if (!ev.sessionId) return
-        const ended = this.ended.has(ev.sessionId)
-        const status = nextStatus(this.live.get(ev.sessionId), ev, ended, Date.now())
-        if (turnEndedAfter(ev, ended)) this.ended.add(ev.sessionId)
-        else this.ended.delete(ev.sessionId)
+        const turn = this.turns.get(ev.sessionId) ?? NEW_TURN
+        const status = nextStatus(this.live.get(ev.sessionId), ev, turn, Date.now())
+        this.turns.set(ev.sessionId, turnAfter(ev, turn, status))
         this.live.set(ev.sessionId, status)
         this.onEvent(ev, status)
       } catch {

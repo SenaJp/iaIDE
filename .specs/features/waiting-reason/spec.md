@@ -42,6 +42,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 | Aprovação só relatada ("Spec aprovado e mergeado.") | Não é espera: a palavra de aprovação só conta com um pedido no parágrafo (`?` ou "aguardo", "me diz", "me avisa", "seu ok", "teu ok", "let me know") | Ajuste do agente durante o build: sem o pedido, todo relatório de merge ficaria âmbar | y (agente, mid-build) |
 | Assunto da aprovação | "spec" → spec; "tasks"/"tarefas" → tasks; "plano"/"plan" → plano; testados nessa ordem; nenhum → aprovação genérica "Aguardando aprovação" | spec/tasks/plano são os três que o fluxo do usuário pede | y (agente) |
 | Permissão sem nome de ferramenta | `Notification` cuja mensagem não traz "permission to use <X>" mostra "Aguardando você" | O texto existe e o hook não diz o motivo | y (agente) |
+| Turno que o Claude abre sozinho | Um `UserPromptSubmit` com `<task-notification>` não responde a espera; se o turno termina sem pedir nada, a espera anterior volta | Walk de 2026-11-27: o Claude acordou com o fim do subagente, escreveu "Sua aprovação do spec continua pendente." sem `?`, e a conversa caiu para "Parado". Captura confirmou o `UserPromptSubmit` com `<task-notification>` | y (agente, mid-build) |
 | Contagem de segundo plano | Vem de `background_tasks` (só `status: 'running'`) do último `Stop`; o `SubagentStop` de um subagente tira o `agent_id` dele | São os únicos sinais que os hooks dão | y (reproduzido) |
 | Evento de subagente sem `Stop` antes | Dentro do turno, `PreToolUse`/`PostToolUse` com `agent_id` seguem pondo `running`, como hoje | O turno principal está trabalhando | y (agente) |
 
@@ -63,6 +64,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 4. IF a única pergunta ou palavra de aprovação do texto está dentro de um bloco de código cercado THEN o sistema SHALL não contá-la.
 5. WHEN o motivo é aprovação THEN o sistema SHALL escolher o assunto pelo último parágrafo: `spec` se contém "spec", senão `tasks` se contém "tasks" ou "tarefas", senão `plan` se contém "plano" ou "plan", senão `approval`.
 6. WHEN o hook `UserPromptSubmit` chega numa sessão em espera por texto THEN o sistema SHALL pôr a sessão em `running` e limpar o motivo.
+7. WHEN o hook `UserPromptSubmit` chega com `prompt` começando em `<task-notification>` (o Claude acordou com o fim de uma tarefa em segundo plano, não o usuário) e o `Stop` seguinte não traz espera própria THEN o sistema SHALL voltar a sessão para `waiting` com o motivo da espera anterior, ainda sem resposta.
 
 **Independent Test**: Pedir ao Claude que termine com "Aprova o spec?": a conversa fica âmbar com "Aprovar spec" até o usuário responder.
 
@@ -158,8 +160,9 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 | WR-24 | P1 Notifica AC4 | Tasks | Pending |
 | WR-25 | Edge: sem `last_assistant_message` | Tasks | Pending |
 | WR-26 | Edge: sem `background_tasks` | Tasks | Pending |
+| WR-27 | P1 Fim de turno AC7 (achado no walk) | Tasks | Pending |
 
-**Coverage:** 26 total, 0 mapped to tasks, 26 unmapped ⚠️ (tasks.md vem após aprovação)
+**Coverage:** 27 total, 0 mapped to tasks, 26 unmapped ⚠️ (tasks.md vem após aprovação)
 
 ## Sources
 
