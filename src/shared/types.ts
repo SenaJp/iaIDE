@@ -211,6 +211,9 @@ export interface PricingUpdate {
 }
 
 /** User profile preferences, persisted in the kv table and applied live. */
+/** Sidebar sections that minimize by their title. */
+export type SidebarSection = 'tasks' | 'projects'
+
 export interface Preferences {
   notifications: {
     /** Desktop (system) notifications. */
@@ -247,6 +250,8 @@ export interface Preferences {
   collapsedProjects: string[]
   /** Worktrees whose chat cards the sidebar hides (worktree paths); kept across restarts. */
   collapsedChats: string[]
+  /** Sidebar sections minimized by a click on their title; kept across restarts. */
+  collapsedSections: SidebarSection[]
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings

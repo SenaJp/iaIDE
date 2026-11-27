@@ -124,7 +124,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T4: Collapsible sidebar sections
+### T4: Collapsible sidebar sections ✅
 
 **What**: `Preferences.collapsedSections: SidebarSection[]` com sanitização em `withDefaults`, e `sectionOpen` / `withSectionToggled` em `sidebarCollapse.ts`.
 **Where**: `src/shared/sidebarCollapse.ts`
@@ -134,9 +134,9 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Padrão `[]`; valores fora de `'tasks' | 'projects'` descartados; não-array vira `[]`
-- [ ] Alternar uma seção não mexe na outra nem nas demais preferências
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Padrão `[]`; valores fora de `'tasks' | 'projects'` descartados; não-array vira `[]`
+- [x] Alternar uma seção não mexe na outra nem nas demais preferências
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: unit
 **Gate**: build

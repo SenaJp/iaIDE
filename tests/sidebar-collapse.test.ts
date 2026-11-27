@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import { type KeyLike, collapseAllShortcut, isCollapseAllKey } from '../src/shared/shortcuts'
-import { afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeClick, worktreeHint } from '../src/shared/sidebarCollapse'
+import {
+  afterWorktreeClick,
+  allToggled,
+  chatsOpen,
+  collapseAllLabel,
+  projectOpen,
+  sectionOpen,
+  withAllToggled,
+  withProjectOpen,
+  withSectionToggled,
+  worktreeClick,
+  worktreeHint
+} from '../src/shared/sidebarCollapse'
 import type { Preferences } from '../src/shared/types'
 
 const prefs = (p: Partial<Preferences> = {}): Preferences => ({ ...DEFAULT_PREFERENCES, ...p })
@@ -241,5 +253,41 @@ describe('collapse all key', () => {
     expect(collapseAllShortcut('darwin')).toBe('⌘⇧E')
     expect(collapseAllShortcut('linux')).toBe('Ctrl+Shift+E')
     expect(collapseAllShortcut('win32')).toBe('Ctrl+Shift+E')
+  })
+})
+
+describe('sidebar sections', () => {
+  it('collapse projects section: a click on the open title minimizes it and keeps the rest', () => {
+    const before = prefs({ collapsedProjects: ['p1'], collapsedChats: ['/repo/wt'], sidebarRunningOnly: true })
+    expect(sectionOpen(before, 'projects')).toBe(true)
+    const after = withSectionToggled(before, 'projects')
+    expect(sectionOpen(after, 'projects')).toBe(false)
+    expect(after).toEqual({ ...before, collapsedSections: ['projects'] })
+  })
+
+  it('expand projects section: a click on the minimized title shows it again', () => {
+    const after = withSectionToggled(prefs({ collapsedSections: ['projects'] }), 'projects')
+    expect(sectionOpen(after, 'projects')).toBe(true)
+    expect(after.collapsedSections).toEqual([])
+  })
+
+  it('tasks section flips without touching projects', () => {
+    const closed = withSectionToggled(prefs({ collapsedSections: ['projects'] }), 'tasks')
+    expect(sectionOpen(closed, 'tasks')).toBe(false)
+    expect(sectionOpen(closed, 'projects')).toBe(false)
+    const open = withSectionToggled(closed, 'tasks')
+    expect(sectionOpen(open, 'tasks')).toBe(true)
+    expect(sectionOpen(open, 'projects')).toBe(false)
+    expect(sectionOpen(withSectionToggled(prefs(), 'tasks'), 'projects')).toBe(true)
+  })
+
+  it('collapsed sections preferences: kept as stored, unknown values and non-lists dropped', () => {
+    expect(DEFAULT_PREFERENCES.collapsedSections).toEqual([])
+    expect(withDefaults(null).collapsedSections).toEqual([])
+    expect(withDefaults({ collapsedSections: ['tasks', 'projects'] }).collapsedSections).toEqual(['tasks', 'projects'])
+    expect(withDefaults({ collapsedSections: ['tasks', 'chats'] } as unknown as Partial<Preferences>).collapsedSections).toEqual(['tasks'])
+    for (const bad of ['tasks', 3, null, { tasks: true }, ['tasks', 1]]) {
+      expect(withDefaults({ collapsedSections: bad } as unknown as Partial<Preferences>).collapsedSections).toEqual([])
+    }
   })
 })

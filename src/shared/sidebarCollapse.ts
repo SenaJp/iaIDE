@@ -1,5 +1,5 @@
 // Which sidebar projects and chat lists are collapsed, kept in `Preferences` so they survive a restart. Pure rules (the renderer has no DOM tests).
-import type { Preferences } from './types'
+import type { Preferences, SidebarSection } from './types'
 
 export const COLLAPSE_ALL = 'Recolher tudo'
 export const EXPAND_ALL = 'Expandir tudo'
@@ -14,6 +14,17 @@ export function projectOpen(prefs: Preferences, id: string): boolean {
 /** A worktree shows its chat cards unless they were collapsed. */
 export function chatsOpen(prefs: Preferences, path: string): boolean {
   return !prefs.collapsedChats.includes(path)
+}
+
+/** A sidebar section shows its list unless it was minimized; its header always shows. */
+export function sectionOpen(prefs: Preferences, section: SidebarSection): boolean {
+  return !prefs.collapsedSections.includes(section)
+}
+
+/** A click on a section title: that section flips, everything else kept. */
+export function withSectionToggled(prefs: Preferences, section: SidebarSection): Preferences {
+  const rest = prefs.collapsedSections.filter((s) => s !== section)
+  return { ...prefs, collapsedSections: sectionOpen(prefs, section) ? [...rest, section] : rest }
 }
 
 /** One project opened or collapsed by hand; the rest kept. */
