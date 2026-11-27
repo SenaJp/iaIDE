@@ -1,8 +1,8 @@
 # waiting-reason proofs
 
-**HEAD**: 69b84ad
+**HEAD**: a35421a
 **Tree**: clean
-**Result**: 26 pass, 3 fail; mutations 0 killed, 0 not
+**Result**: 29 pass, 0 fail; mutations 0 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -13,9 +13,9 @@
 | C5 | `npx vitest run tests/waiting-reason.test.ts -t "C5 approval subject"` | 1 | 1 | pass |
 | C6 | `npx vitest run tests/waiting-reason.test.ts -t "C6 prompt clears"` | 1 | 1 | pass |
 | C7 | `npx vitest run tests/waiting-reason.test.ts -t "C7 subagent after Stop"` | 2 | 2 | pass |
-| C8 | `npx vitest run tests/waiting-reason.test.ts -t "C8 subagent inside turn"` | 0 | 0 | **no test ran** |
-| C9 | `npx vitest run tests/waiting-reason.test.ts -t "C9 background ids"` | 0 | 0 | **no test ran** |
-| C10 | `npx vitest run tests/waiting-reason.test.ts -t "C10 SubagentStop drops id"` | 0 | 0 | **no test ran** |
+| C8 | `npx vitest run tests/waiting-reason.test.ts -t "C8 subagent inside the turn"` | 1 | 1 | pass |
+| C9 | `npx vitest run tests/waiting-reason.test.ts -t "C9 Stop keeps only running background ids"` | 1 | 1 | pass |
+| C10 | `npx vitest run tests/waiting-reason.test.ts -t "C10 SubagentStop drops its id"` | 1 | 1 | pass |
 | C11 | `npx vitest run tests/waiting-reason.test.ts -t "C11 prompt keeps background"` | 1 | 1 | pass |
 | C12 | `npx vitest run tests/waiting-reason.test.ts -t "C12 approval labels"` | 1 | 1 | pass |
 | C13 | `npx vitest run tests/waiting-reason.test.ts -t "C13 answer label"` | 1 | 1 | pass |
