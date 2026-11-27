@@ -47,6 +47,7 @@ A barra lateral só conhece projetos git. Rotinas que não pertencem a um projet
 | Limites | Nome 1–60 caracteres sem espaços nas pontas; prompt 1–20000 caracteres; ao menos 1 dia na agenda semanal | Evita linhas quebradas e prompts vazios | n |
 | Pasta sumiu na hora do disparo | Não roda; notifica "<tarefa>: pasta não encontrada"; a tela da tarefa mostra o último erro | Falha visível | n |
 | Janela fechada (macOS, app aberto) | A tarefa dispara mesmo assim; ao reabrir a janela o terminal mostra a saída já produzida | App segue vivo no macOS sem janela | n |
+| Notificações desligadas em Preferências | Notificações de tarefa também não aparecem (TSK-39); disparo, pulo e erro seguem | Mesmo interruptor que cala as demais notificações do app; achado do Verifier (2026-11-27) | n |
 | Visual da seção Tarefas | Segue o cabeçalho "Projetos" do print (texto pequeno apagado, ícones à direita); ícone de relógio por tarefa | O print fixa o estilo do cabeçalho | n |
 
 **Open questions:** none - all resolved or logged above.
@@ -101,6 +102,7 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 12. WHEN uma tarefa dispara pela agenda THEN the system SHALL mostrar a notificação "Tarefa iniciada: <nome>", e um clique nela SHALL abrir a conversa. <!-- TSK-20 -->
 13. IF a pasta da tarefa não existe no disparo THEN the system SHALL não abrir conversa, SHALL mostrar a notificação "<nome>: pasta não encontrada" e SHALL mostrar esse erro na tela da tarefa. <!-- TSK-21 -->
 14. WHILE a janela está fechada e o app segue aberto the system SHALL disparar as tarefas no horário, e WHEN a janela reabre THEN the system SHALL mostrar no terminal da conversa a saída produzida enquanto ela estava fechada. <!-- TSK-22 -->
+15. WHILE "Notificações" está desligado em Preferências the system SHALL não mostrar as notificações de tarefa (TSK-15, TSK-20, TSK-21) e SHALL seguir disparando, pulando e registrando o erro. <!-- TSK-39 (added after verification) -->
 
 **Independent Test**: Tarefa "Teste" para daqui 1 minuto com prompt "diga ok": no minuto abre conversa "Teste — dd/mm HH:MM" com o prompt enviado.
 
@@ -220,6 +222,7 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 | TSK-36 | P2: Pausar e excluir | Tasks | Pending |
 | TSK-37 | P2: Pausar e excluir | Tasks | Pending |
 | TSK-38 | P1: Criar e editar | Tasks | Pending |
+| TSK-39 | P1: Disparo agendado | Tasks | Pending |
 
 **Coverage:** 37 total, 0 mapped to tasks, 37 unmapped ⚠️ (mapped in tasks.md)
 

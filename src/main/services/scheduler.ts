@@ -23,6 +23,8 @@ export interface SchedulerDeps {
   /** Gives the run's chat its title. */
   rename: (sessionId: string, title: string) => void
   notify: (title: string, target: RunTarget | null) => void
+  /** The "Notificações" switch in Preferências; off = task notifications are not shown either. */
+  notificationsOn: () => boolean
   /** A run opened a terminal; `focus` = show it (a "Rodar agora"). */
   emit: (taskId: string, pty: PtyInfo, focus: boolean) => void
   /** Tasks or runs changed. */
@@ -85,7 +87,7 @@ export class SchedulerService {
     if (scheduled) {
       const last = store.lastRun(task.id)
       if (last && this.d.isBusy(last.sessionId)) {
-        this.d.notify(`${task.name} ainda em execução — horário pulado`, null)
+        this.notify(`${task.name} ainda em execução — horário pulado`, null)
         return null
       }
     }
@@ -102,14 +104,18 @@ export class SchedulerService {
     store.setError(task.id, null)
     if (scheduled && task.schedule.kind === 'once') store.pause(task.id)
     this.d.emit(task.id, pty, !scheduled)
-    if (scheduled) this.d.notify(`Tarefa iniciada: ${task.name}`, { sessionId, cwd: task.cwd, taskId: task.id })
+    if (scheduled) this.notify(`Tarefa iniciada: ${task.name}`, { sessionId, cwd: task.cwd, taskId: task.id })
     this.d.changed()
     return null
   }
 
+  private notify(title: string, target: RunTarget | null): void {
+    if (this.d.notificationsOn()) this.d.notify(title, target)
+  }
+
   private fail(task: ScheduledTask, message: string, scheduled: boolean): string {
     this.d.store.setError(task.id, message)
-    if (scheduled) this.d.notify(message, null)
+    if (scheduled) this.notify(message, null)
     this.d.changed()
     return message
   }

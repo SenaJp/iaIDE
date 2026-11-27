@@ -375,10 +375,9 @@ app.whenReady().then(async () => {
       queries.rename(sessionId, title)
       send('index:changed', { sessionIds: [sessionId] })
     },
+    notificationsOn: () => prefs().notifications.enabled,
     notify: (title, target) => {
-      const n = prefs().notifications
-      if (!n.enabled) return
-      notify(title, target?.cwd ?? '', !n.sound, () =>
+      notify(title, target?.cwd ?? '', !prefs().notifications.sound, () =>
         target
           ? openFromNotification(target, {
               win: () => win,

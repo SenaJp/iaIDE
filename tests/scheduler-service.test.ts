@@ -30,13 +30,16 @@ function harness(): {
   emits: { taskId: string; ptyId: string; focus: boolean }[]
   titles: Record<string, string>
   busy: Set<string>
+  prefs: { notifications: boolean }
 } {
   const launches: Launch[] = []
   const notes: { title: string; target: RunTarget | null }[] = []
   const emits: { taskId: string; ptyId: string; focus: boolean }[] = []
   const titles: Record<string, string> = {}
   const busy = new Set<string>()
+  const prefs = { notifications: true }
   const svc = new SchedulerService({
+    notificationsOn: () => prefs.notifications,
     now: () => Date.now(),
     store,
     dirExists: (p) => fs.existsSync(p),
@@ -52,7 +55,7 @@ function harness(): {
     emit: (taskId, pty, focus) => emits.push({ taskId, ptyId: pty.ptyId, focus }),
     changed: () => undefined
   })
-  return { svc, launches, notes, emits, titles, busy }
+  return { svc, launches, notes, emits, titles, busy, prefs }
 }
 
 const draft = (over: Partial<TaskDraft> = {}): TaskDraft => ({
@@ -177,6 +180,24 @@ describe('scheduler', () => {
       { taskId: t.id, ptyId: 'p-s1', focus: true },
       { taskId: t.id, ptyId: 'p-s2', focus: false }
     ])
+  })
+
+  it('notifications off: start, skip and missing folder notify nothing, the runs and the error still happen', () => {
+    vi.setSystemTime(at(2026, 11, 27, 9, 0))
+    const t = store.save(draft(), Date.now())
+    const h = harness()
+    services.push(h.svc)
+    h.prefs.notifications = false
+    h.svc.start()
+    vi.advanceTimersByTime(at(2026, 11, 27, 18, 0) - Date.now())
+    h.busy.add(h.launches[0].sessionId)
+    vi.advanceTimersByTime(DAY)
+    h.busy.clear()
+    fs.rmSync(folder, { recursive: true })
+    vi.advanceTimersByTime(DAY)
+    expect(h.launches).toHaveLength(1)
+    expect(store.get(t.id)!.lastError).toBe('Relatório: pasta não encontrada')
+    expect(h.notes).toEqual([])
   })
 
   it('a run titles its chat "<nome> — dd/mm HH:MM" and records it', () => {
