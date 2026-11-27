@@ -136,7 +136,7 @@ Persistence: coberta por P2 "Lembrar o recolhido" (Preferências, com preenchime
 | COL-05 | P1: Recolher tudo - projetos (AC 3, 5, edge case 2) | T2, T4 | Implementing |
 | COL-06 | P1: Recolher tudo - conversas (AC 4, 6) | T2, T4 | Implementing |
 | COL-07 | P2: Lembrar o recolhido (AC 1-3) | T1, T4 | Implementing |
-| COL-08 | P2: Atalho ⌘⇧E (AC 1-4) | Tasks | Pending |
+| COL-08 | P2: Atalho ⌘⇧E (AC 1-4) | T3, T5 | Implementing |
 
 **Coverage:** 8 total, 0 mapped to tasks, 8 unmapped ⚠️
 

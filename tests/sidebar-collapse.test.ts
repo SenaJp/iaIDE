@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import { type KeyLike, collapseAllShortcut, isCollapseAllKey } from '../src/shared/shortcuts'
 import { afterWorktreeClick, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '../src/shared/sidebarCollapse'
 import type { Preferences } from '../src/shared/types'
 
@@ -149,5 +150,39 @@ describe('toggle all chats', () => {
     const p = withAllToggled(prefs({ collapsedProjects: ['p1'], collapsedChats: ['/a', '/b'] }), ['p1'], ['/a', '/b'])
     expect(chatsOpen(p, '/a')).toBe(true)
     expect(chatsOpen(p, '/b')).toBe(true)
+  })
+})
+
+describe('collapse all key', () => {
+  const key = (k: Partial<KeyLike> = {}): KeyLike => ({ key: 'e', metaKey: false, ctrlKey: false, shiftKey: true, altKey: false, ...k })
+
+  it('cmd shift e on macOS and ctrl shift e elsewhere match', () => {
+    expect(isCollapseAllKey(key({ metaKey: true }), 'darwin')).toBe(true)
+    // Shift held makes the browser report the key as "E".
+    expect(isCollapseAllKey(key({ metaKey: true, key: 'E' }), 'darwin')).toBe(true)
+    expect(isCollapseAllKey(key({ ctrlKey: true, key: 'E' }), 'linux')).toBe(true)
+    expect(isCollapseAllKey(key({ ctrlKey: true }), 'win32')).toBe(true)
+  })
+
+  it('other combinations do not match', () => {
+    expect(isCollapseAllKey(key({ metaKey: true, shiftKey: false }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ metaKey: true, altKey: true }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ metaKey: true, key: 'b' }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key(), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ ctrlKey: true }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ metaKey: true }), 'linux')).toBe(false)
+    expect(isCollapseAllKey(key({ metaKey: true, ctrlKey: true }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ ctrlKey: true, altKey: true }), 'linux')).toBe(false)
+  })
+
+  it('a held key toggles once', () => {
+    expect(isCollapseAllKey(key({ metaKey: true, repeat: true }), 'darwin')).toBe(false)
+    expect(isCollapseAllKey(key({ ctrlKey: true, repeat: true }), 'linux')).toBe(false)
+  })
+
+  it('the button label shows the shortcut of the platform', () => {
+    expect(collapseAllShortcut('darwin')).toBe('⌘⇧E')
+    expect(collapseAllShortcut('linux')).toBe('Ctrl+Shift+E')
+    expect(collapseAllShortcut('win32')).toBe('Ctrl+Shift+E')
   })
 })

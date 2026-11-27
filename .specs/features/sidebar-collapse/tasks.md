@@ -100,8 +100,8 @@ T4 → T5
 
 **Done when**:
 
-- [ ] `tests/sidebar-collapse.test.ts` covers match, every non-matching modifier, repeat, both platforms, both labels
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/sidebar-collapse.test.ts` covers match, every non-matching modifier, repeat, both platforms, both labels
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build
