@@ -167,3 +167,19 @@ export function chatDestination(sessionId: string, cwd: string, taskSessions: Re
   const id = taskSessions[sessionId]
   return id ? { kind: 'task', id } : { kind: 'worktree', path: worktreeOf(cwd) }
 }
+
+/** What opening a chat does: show its open tab (`key` = the folder its tabs are under), or resume it in a new one. */
+export type ChatOpening =
+  | { kind: 'tab'; view: ChatDestination; key: string; ptyId: string }
+  | { kind: 'resume'; view: ChatDestination; cwd: string; sessionId: string }
+
+/** A chat with a live tab is shown there; an ended one is resumed - a task run on its task screen, in the task folder. */
+export function chatOpening(
+  c: { sessionId: string; cwd: string; ptyId: string | null },
+  taskSessions: Record<string, string>,
+  worktreeOf: (cwd: string) => string
+): ChatOpening {
+  const view = chatDestination(c.sessionId, c.cwd, taskSessions, worktreeOf)
+  const folder = view.kind === 'task' ? c.cwd : view.path
+  return c.ptyId ? { kind: 'tab', view, key: folder, ptyId: c.ptyId } : { kind: 'resume', view, cwd: folder, sessionId: c.sessionId }
+}

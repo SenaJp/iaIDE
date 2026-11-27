@@ -5,6 +5,7 @@ import {
   type TaskRun,
   type TaskSchedule,
   chatDestination,
+  chatOpening,
   deleteConfirmMessage,
   dueAt,
   fromLocalInput,
@@ -201,6 +202,23 @@ describe('chat destination', () => {
   it('a task run opens its task screen, also when its folder is inside a worktree', () => {
     expect(chatDestination('run-1', '/Users/me/Sites', taskSessions, worktreeOf)).toEqual({ kind: 'task', id: 'task-a' })
     expect(chatDestination('run-1', '/repo/src', taskSessions, worktreeOf)).toEqual({ kind: 'task', id: 'task-a' })
+  })
+
+  it('chat destination: an ended task run is resumed in the task folder on the task screen; a live one shows its tab', () => {
+    const view = { kind: 'task', id: 'task-a' }
+    expect(chatOpening({ sessionId: 'run-1', cwd: '/Users/me/Sites', ptyId: null }, taskSessions, worktreeOf)).toEqual({
+      kind: 'resume',
+      view,
+      cwd: '/Users/me/Sites',
+      sessionId: 'run-1'
+    })
+    expect(chatOpening({ sessionId: 'run-1', cwd: '/repo/src', ptyId: 'p1' }, taskSessions, worktreeOf)).toEqual({ kind: 'tab', view, key: '/repo/src', ptyId: 'p1' })
+  })
+
+  it('chat destination: any other chat shows its tab or resumes in its worktree', () => {
+    const view = { kind: 'worktree', path: '/repo' }
+    expect(chatOpening({ sessionId: 'other', cwd: '/repo/src', ptyId: null }, taskSessions, worktreeOf)).toEqual({ kind: 'resume', view, cwd: '/repo', sessionId: 'other' })
+    expect(chatOpening({ sessionId: 'other', cwd: '/repo/src', ptyId: 'p2' }, taskSessions, worktreeOf)).toEqual({ kind: 'tab', view, key: '/repo', ptyId: 'p2' })
   })
 
   it('any other chat opens the worktree of its folder', () => {

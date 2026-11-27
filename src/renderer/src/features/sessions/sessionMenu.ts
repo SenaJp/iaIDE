@@ -1,5 +1,5 @@
 import { chatMenuFor, worktreeContaining } from '@shared/menus'
-import { chatDestination } from '@shared/tasks'
+import { chatOpening } from '@shared/tasks'
 import { call, copyText } from '../../lib/api'
 import { useStore } from '../../store'
 import { savePrefs } from '../settings/PreferencesView'
@@ -28,21 +28,10 @@ export function shellQuote(s: string): string {
 /** Go to the chat's tab, or resume it in a new one; a task run opens on its task's screen. */
 export function openChat(c: ChatRef): void {
   const s = useStore.getState()
-  const dest = chatDestination(c.sessionId, c.cwd, s.taskSessions, worktreeOf)
-  if (dest.kind === 'task') {
-    const view = { kind: 'task', id: dest.id } as const
-    if (!c.ptyId) return void openTerminal(c.cwd, 'resume', c.sessionId, view)
-    s.setView(view)
-    s.setActivePty(c.cwd, c.ptyId)
-    return
-  }
-  const path = dest.path
-  if (c.ptyId) {
-    s.setView({ kind: 'worktree', path })
-    s.setActivePty(path, c.ptyId)
-  } else {
-    void openTerminal(path, 'resume', c.sessionId)
-  }
+  const o = chatOpening(c, s.taskSessions, worktreeOf)
+  if (o.kind === 'resume') return void openTerminal(o.cwd, 'resume', o.sessionId, o.view)
+  s.setView(o.view)
+  s.setActivePty(o.key, o.ptyId)
 }
 
 export function showChatDetails(c: ChatRef): void {
