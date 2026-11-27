@@ -81,6 +81,18 @@ describe('task store', () => {
     expect(dueAt(edited, at(2026, 11, 27, 20, 0))).toBe(at(2026, 11, 27, 20, 0))
   })
 
+  it('fired once: a "Uma vez" task past its instant saves edits that keep its date, and refuses a new past date', () => {
+    const store = new TaskStore(db)
+    const once = { kind: 'once', at: at(2026, 11, 27, 14, 0) } as const
+    const t = store.save(draft({ schedule: once }), at(2026, 11, 27, 9, 0))
+    store.pause(t.id)
+    const later = at(2026, 11, 28, 9, 0)
+    expect(store.save(draft({ id: t.id, name: 'Renomeada', schedule: once, active: false }), later).name).toBe('Renomeada')
+    expect(() => store.save(draft({ id: t.id, schedule: { kind: 'once', at: at(2026, 11, 27, 15, 0) }, active: false }), later)).toThrow('Agenda inválida')
+    // A new task never takes a past instant.
+    expect(() => store.save(draft({ schedule: once }), later)).toThrow('Agenda inválida')
+  })
+
   it('edit of the name alone keeps armedAt', () => {
     const store = new TaskStore(db)
     const t = store.save(draft(), NOW)

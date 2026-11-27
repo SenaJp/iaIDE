@@ -62,10 +62,10 @@ export class TaskStore {
    * on create, on a schedule change and on reactivation, so none of them fires for a time already gone.
    */
   save(draft: TaskDraft, now: number): ScheduledTask {
-    const error = validateTask(draft, now, this.dirExists)
-    if (error) throw new Error(error)
     const prev = draft.id ? this.get(draft.id) : null
     if (draft.id && !prev) throw new Error('Tarefa não encontrada')
+    const error = validateTask(draft, now, this.dirExists, prev?.schedule)
+    if (error) throw new Error(error)
     const rearm = !prev || JSON.stringify(prev.schedule) !== JSON.stringify(draft.schedule) || (draft.active && !prev.active)
     const task: ScheduledTask = {
       id: prev?.id ?? randomUUID(),

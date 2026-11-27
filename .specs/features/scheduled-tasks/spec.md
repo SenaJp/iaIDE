@@ -73,6 +73,7 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 6. IF a agenda é semanal sem dia marcado, ou tem horário fora de 00:00–23:59, ou é "uma vez" com data e hora no passado THEN the system SHALL recusar salvar com a mensagem "Agenda inválida". <!-- TSK-06 -->
 7. WHEN o usuário salva uma tarefa válida THEN the system SHALL mostrá-la na seção "Tarefas" e mantê-la depois de reiniciar o app. <!-- TSK-07 -->
 8. WHEN o usuário clica numa tarefa da barra THEN the system SHALL abrir a tela da tarefa com o formulário preenchido para edição. <!-- TSK-08 -->
+9. WHEN o usuário salva uma tarefa "Uma vez" sem mudar a data e hora já salvas THEN the system SHALL aceitar a edição mesmo com essa data no passado; uma data nova no passado SHALL seguir recusada por TSK-06. <!-- TSK-38 (added after verification: a fired "once" task stays in the list and must stay editable) -->
 
 **Independent Test**: Criar "Relatório" em `~/Sites`, todo dia 18:00; reiniciar; a tarefa está lá e abre editável.
 
@@ -218,6 +219,7 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 | TSK-35 | P2: Pausar e excluir | Tasks | Pending |
 | TSK-36 | P2: Pausar e excluir | Tasks | Pending |
 | TSK-37 | P2: Pausar e excluir | Tasks | Pending |
+| TSK-38 | P1: Criar e editar | Tasks | Pending |
 
 **Coverage:** 37 total, 0 mapped to tasks, 37 unmapped ⚠️ (mapped in tasks.md)
 

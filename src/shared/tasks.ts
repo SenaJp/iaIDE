@@ -75,22 +75,26 @@ export const PROMPT_MAX = 20000
 /** Characters as the user counts them: an emoji is one, not two UTF-16 units. */
 const chars = (s: string): number => [...s].length
 
-/** The spec's message for the first invalid field, or null when the draft can be saved. */
-export function validateTask(draft: TaskDraft, now: number, dirExists: (p: string) => boolean): string | null {
+/**
+ * The spec's message for the first invalid field, or null when the draft can be saved. `previous` = the saved
+ * schedule: a "once" left as it was may lie in the past (it already ran), so the task can still be edited.
+ */
+export function validateTask(draft: TaskDraft, now: number, dirExists: (p: string) => boolean, previous?: TaskSchedule): string | null {
   const name = draft.name.trim()
   if (!name || chars(name) > NAME_MAX) return `Nome deve ter de 1 a ${NAME_MAX} caracteres`
   if (!draft.prompt.trim() || chars(draft.prompt) > PROMPT_MAX) return `Prompt deve ter de 1 a ${PROMPT_MAX} caracteres`
   if (!dirExists(draft.cwd)) return 'Pasta não encontrada'
-  if (!validSchedule(draft.schedule, now)) return 'Agenda inválida'
+  const unchanged = previous !== undefined && JSON.stringify(previous) === JSON.stringify(draft.schedule)
+  if (!validSchedule(draft.schedule, now, unchanged)) return 'Agenda inválida'
   return null
 }
 
-function validSchedule(s: TaskSchedule, now: number): boolean {
+function validSchedule(s: TaskSchedule, now: number, unchanged: boolean): boolean {
   switch (s.kind) {
     case 'manual':
       return true
     case 'once':
-      return Number.isFinite(s.at) && s.at > now
+      return Number.isFinite(s.at) && (unchanged || s.at > now)
     case 'daily':
       return parseTime(s.time) !== null
     case 'weekly':

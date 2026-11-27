@@ -429,6 +429,9 @@ Proof: `npx vitest run tests/task-store.test.ts -t "edit rearms"`
 **C40** - Diária criada às 19:00 para 18:00 dispara só amanhã 18:00 (edge case 2)
 Proof: `npx vitest run tests/scheduled-tasks.test.ts -t "next run"`
 
+**C42** - Uma tarefa "Uma vez" já disparada salva uma renomeação mantendo a data; uma data nova no passado e uma tarefa nova com data passada são recusadas com "Agenda inválida" (TSK-38, criar AC 9)
+Proof: `npx vitest run tests/task-store.test.ts -t "fired once"`
+
 **C41** - No app: tarefa para daqui 1 minuto abre a conversa "<nome> — dd/mm HH:MM" com o prompt enviado; "Rodar agora" abre outra; as duas seções minimizadas continuam assim depois de reiniciar (P1 Independent Tests)
 Proof: `walk - criar tarefa, esperar o minuto, Rodar agora, minimizar as seções, reiniciar`
 
