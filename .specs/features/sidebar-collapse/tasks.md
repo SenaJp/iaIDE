@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - what is collapsed lives in `Preferences` (`collapsedProjects`, `collapsedChats`, string lists saved like `sidebarRunningOnly`), replacing the store's in-memory `expanded`; every rule (open/closed, worktree click, button label, collapse/expand all, hint, ⌘⇧E) is a pure function in `src/shared/sidebarCollapse.ts` / `src/shared/shortcuts.ts` (L-001); `Sidebar.tsx`, `ChatList` and `App.tsx` only read prefs, call the rules and `savePrefs`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-27 - user: "Sim"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -176,3 +176,4 @@ Proof: `walk - worktree click twice, collapse all, expand one project, expand al
 ## Handoff
 
 **Dispatched:** none
+**Walked:** 2026-11-27, dev app from this worktree (`electron-vite dev --remoteDebuggingPort 9344`) with `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/b8afe985-5900-4782-904a-025adc9b1f42/scratchpad/iaide-data`, driven over CDP by `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/b8afe985-5900-4782-904a-025adc9b1f42/scratchpad/walk/cdp.mjs`. Projects added through `projects:add`: `/Users/joaopedrogomes/sites/iaIDE` (real chats from the index) and `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/b8afe985-5900-4782-904a-025adc9b1f42/scratchpad/repos/beta` (with worktree `beta-wt`). Button "Recolher tudo (⌘⇧E)" next to the eye (`walk/0-start.png`). P1 worktree: click iaIDE `main` → opens, 6 cards, title "Clique de novo para recolher as conversas"; click again → 0 cards, title "Clique de novo para mostrar as conversas" (`walk/2-chats-hidden.png`). P1 recolher tudo: button → sidebar shows only "beta" and "iaIDE" plates, label "Expandir tudo (⌘⇧E)" (`walk/3-collapsed.png`); iaIDE opened by hand → worktrees `main` and `feat/sidebar-collapse` without cards, label back to "Recolher tudo" (`walk/4-hand-expanded.png`). P2 lembrar: collapse all, `preferences:get` lists both project ids and the 4 worktree paths; app killed and relaunched on the same profile → only plates, label "Expandir tudo" (`walk/5-after-restart.png`). "Expandir tudo" → every worktree back, iaIDE `main` with its 6 cards (`walk/6-expanded.png`). P2 atalho: "Abrir shell" in iaIDE `main`, xterm textarea focused, ⌘⇧E via `Input.dispatchKeyEvent` → all collapsed, focus still in the terminal, terminal text unchanged (`walk/7-key-collapsed.png`); ⌘⇧E again → all expanded, terminal unchanged.
