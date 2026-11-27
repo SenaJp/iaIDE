@@ -415,7 +415,7 @@ Proof: `walk - perfil novo mostra o texto vazio na seção Tarefas`
 Proof: `npx vitest run tests/task-store.test.ts -t "deactivate"`
 
 **C36** - "Excluir tarefa" pede "Excluir a tarefa <nome>? As conversas já criadas continuam no Claude." (TSK-36, pausar AC 2)
-Proof: `walk - Excluir tarefa mostra a confirmação com esse texto; Cancelar mantém a tarefa`
+Proof: `npx vitest run tests/scheduled-tasks.test.ts -t "delete confirm"`
 
 **C37** - Excluir remove a tarefa e suas execuções; o agendador não a dispara mais (TSK-37, pausar AC 3)
 Proof: `npx vitest run tests/task-store.test.ts -t "remove"`

@@ -5,6 +5,7 @@ import {
   type TaskRun,
   type TaskSchedule,
   chatDestination,
+  deleteConfirmMessage,
   dueAt,
   fromLocalInput,
   isBusyState,
@@ -174,6 +175,12 @@ describe('labels', () => {
     expect(fromLocalInput('2026-03-05T09:07')).toBe(at(2026, 3, 5, 9, 7))
     expect(fromLocalInput('')).toBeNull()
     expect(fromLocalInput('amanhã')).toBeNull()
+  })
+})
+
+describe('delete confirm', () => {
+  it('delete confirm names the task and says its chats stay with Claude', () => {
+    expect(deleteConfirmMessage('Relatório')).toBe('Excluir a tarefa Relatório? As conversas já criadas continuam no Claude.')
   })
 })
 

@@ -150,6 +150,11 @@ export function fromLocalInput(v: string): number | null {
   return new Date(y, mo - 1, d, h, mi).getTime()
 }
 
+/** The native confirm shown by "Excluir tarefa". */
+export function deleteConfirmMessage(name: string): string {
+  return `Excluir a tarefa ${name}? As conversas já criadas continuam no Claude.`
+}
+
 /** A run still in flight: its chat is working or waiting for the user, so the next scheduled time is skipped. */
 export function isBusyState(state: LiveState | undefined): boolean {
   return state === 'running' || state === 'waiting'

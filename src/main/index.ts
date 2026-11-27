@@ -13,7 +13,7 @@ import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@sha
 import { withDefaults } from '@shared/preferences'
 import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
 import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
-import { isBusyState } from '@shared/tasks'
+import { deleteConfirmMessage, isBusyState } from '@shared/tasks'
 import { themeById } from '@shared/themes'
 import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
@@ -480,7 +480,7 @@ app.whenReady().then(async () => {
         buttons: ['Excluir', 'Cancelar'],
         defaultId: 1,
         cancelId: 1,
-        message: `Excluir a tarefa ${task.name}? As conversas já criadas continuam no Claude.`
+        message: deleteConfirmMessage(task.name)
       })
       if (response !== 0) return false
       taskStore.remove(id)
