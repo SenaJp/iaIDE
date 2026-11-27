@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "  if (changesNothing(event, notificationType)) return prev ?? 'idle'\n  switch (event) {\n",
+    "new": "  switch (event) {\n    case 'SubagentStop':\n      return 'running'\n",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"SubagentStop keeps the previous state\"",
+    "label": "C1 - SubagentStop back to running"
+  },
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "const keep = changesNothing(ev.event, ev.notificationType) ? prev : undefined",
+    "new": "const keep = undefined as LiveStatus | undefined",
+    "proof": "npx vitest run tests/hook-bridge.test.ts -t \"SubagentStop after a Stop keeps the turn finished and unread\"",
+    "label": "C2 - SubagentStop overwrites lastEvent and at"
+  }
+]

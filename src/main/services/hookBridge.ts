@@ -22,19 +22,21 @@ export interface HookEvent {
   notificationType: string | null
 }
 
-/** `idle_prompt` is Claude's reminder after a while idle: it repeats a Stop and changes nothing. */
-const isIdleReminder = (event: string, notificationType: string | null | undefined): boolean =>
-  event === 'Notification' && notificationType === 'idle_prompt'
+/**
+ * Events that change nothing: `idle_prompt` is Claude's reminder after a while idle, repeating a Stop; `SubagentStop`
+ * also comes after a Stop, from the forked agent that writes the prompt suggestion, and inside a turn it is running already.
+ */
+const changesNothing = (event: string, notificationType: string | null | undefined): boolean =>
+  (event === 'Notification' && notificationType === 'idle_prompt') || event === 'SubagentStop'
 
 export function stateFor(event: string, prev: LiveState | undefined, notificationType?: string | null, toolName?: string | null): LiveState {
-  if (isIdleReminder(event, notificationType)) return prev ?? 'idle'
+  if (changesNothing(event, notificationType)) return prev ?? 'idle'
   switch (event) {
     case 'PreToolUse':
       // A question or plan approval waits for the user; no `Notification` hook comes for it.
       return isQuestionTool(toolName) ? 'waiting' : 'running'
     case 'UserPromptSubmit':
     case 'PostToolUse':
-    case 'SubagentStop':
       return 'running'
     case 'Notification':
       return 'waiting'
@@ -120,8 +122,8 @@ export class HookBridge {
         }
         if (!ev.sessionId) return
         const prev = this.live.get(ev.sessionId)
-        // The reminder keeps the last event and its time too, so a finished turn stays unread.
-        const keep = isIdleReminder(ev.event, ev.notificationType) ? prev : undefined
+        // These keep the last event and its time too, so a finished turn stays unread.
+        const keep = changesNothing(ev.event, ev.notificationType) ? prev : undefined
         const status: LiveStatus = {
           sessionId: ev.sessionId,
           cwd: ev.cwd || prev?.cwd || '',

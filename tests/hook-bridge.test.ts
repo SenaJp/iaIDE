@@ -41,6 +41,14 @@ describe('stateFor', () => {
     expect(lastToolAfter({ event: 'Stop', toolName: null }, 'Edit')).toBe('Edit')
   })
 
+  it('SubagentStop keeps the previous state', () => {
+    // Claude's prompt suggestion runs as a forked agent: its SubagentStop comes after the turn's Stop.
+    expect(stateFor('SubagentStop', 'idle')).toBe('idle')
+    expect(stateFor('SubagentStop', 'running')).toBe('running')
+    expect(stateFor('SubagentStop', 'waiting')).toBe('waiting')
+    expect(stateFor('SubagentStop', undefined)).toBe('idle')
+  })
+
   it('idle_prompt keeps a question waiting', () => {
     expect(stateFor('Notification', 'waiting', 'idle_prompt')).toBe('waiting')
   })
@@ -93,6 +101,16 @@ describe('HookBridge', () => {
     await post({ session_id: 's1', cwd: '/repo', hook_event_name: 'Notification', notification_type: 'idle_prompt', message: 'Claude is waiting for your input' })
     expect(got[1].ev.notificationType).toBe('idle_prompt')
     expect(bridge.live.get('s1')).toEqual(stop)
+  })
+
+  it('SubagentStop after a Stop keeps the turn finished and unread', async () => {
+    await post({ session_id: 's1', cwd: '/repo', hook_event_name: 'PreToolUse', tool_name: 'Bash' })
+    await post({ session_id: 's1', cwd: '/repo', hook_event_name: 'Stop' })
+    const stop = bridge.live.get('s1')!
+    await new Promise((r) => setTimeout(r, 5))
+    await post({ session_id: 's1', cwd: '/repo', hook_event_name: 'SubagentStop' })
+    expect(bridge.live.get('s1')).toEqual(stop)
+    expect(stop).toMatchObject({ state: 'idle', lastEvent: 'Stop' })
   })
 
   it('notification without type is waiting on the bridge', async () => {
