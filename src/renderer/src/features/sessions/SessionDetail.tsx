@@ -4,7 +4,8 @@ import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState }
 import Markdown from 'react-markdown'
 import { timelineMenu } from '@shared/menus'
 import type { SubagentSummary, TimelineItem } from '@shared/types'
-import { Button, Empty, ErrorNote, ExternalLink, IconButton, STATE_LABEL, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
+import { liveLabel } from '@shared/waitReason'
+import { Button, Empty, ErrorNote, ExternalLink, IconButton, Stat, Tabs, TokenBar, TokenLegend, stateColor } from '../../components/ui'
 import { call, copyText, useQuery } from '../../lib/api'
 import { clock, dateTime, duration, homePath, shortModel, tokens, usd } from '../../lib/format'
 import { useStore } from '../../store'
@@ -42,8 +43,7 @@ export function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack
               {state && (
                 <span className="flex items-center gap-1.5 text-ink-muted">
                   <span className={clsx('size-1.5 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} />
-                  {STATE_LABEL[state]}
-                  {state === 'running' && live?.lastTool && <span className="font-mono">{live.lastTool}</span>}
+                  <span className={clsx(state === 'waiting' && 'text-wait')}>{liveLabel(live)?.text}</span>
                 </span>
               )}
               <span className="num">{dateTime(d.startedAt)}</span>

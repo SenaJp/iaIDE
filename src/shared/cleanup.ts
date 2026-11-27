@@ -214,3 +214,26 @@ export function cleanupNotices(skipped: CleanupSkip[], at: number): AttentionIte
       read: false
     }))
 }
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+
+/** Center item after the cleanup that runs when the app starts; null when it removed nothing. */
+export function autoCleanupSummary(result: CleanupResult, days: number, at: number): AttentionItem | null {
+  const parts = [
+    ...(result.trashedChats > 0 ? [`${plural(result.trashedChats, 'conversa', 'conversas')} para a Lixeira`] : []),
+    ...(result.removed.length > 0 ? [`${plural(result.removed.length, 'worktree removida', 'worktrees removidas')}`] : [])
+  ]
+  if (!parts.length) return null
+  const kept = result.skipped.filter((s) => isUnsavedWork(s.reason)).length
+  const keptText = kept > 0 ? ` ${plural(kept, 'worktree com trabalho não salvo ficou', 'worktrees com trabalho não salvo ficaram')}.` : ''
+  return {
+    id: `${CLEANUP_NOTICE_PREFIX}auto-${at}`,
+    sessionId: '',
+    cwd: '',
+    kind: 'cleanup',
+    title: 'Limpeza automática',
+    body: `${parts.join(' e ')} (paradas há mais de ${plural(days, 'dia', 'dias')}).${keptText}`,
+    at,
+    read: false
+  }
+}

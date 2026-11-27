@@ -10,6 +10,8 @@ const live = (sessionId: string, state: LiveState, o: Partial<LiveStatus> = {}):
   lastEvent: state === 'idle' ? 'Stop' : 'PreToolUse',
   lastTool: null,
   at: 100,
+  wait: null,
+  background: [],
   ...o
 })
 const session = (id: string, lastAt: number, pinnedAt: number | null = null): { id: string; title: string; lastAt: number; pinnedAt: number | null } => ({

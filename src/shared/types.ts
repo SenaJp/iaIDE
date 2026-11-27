@@ -6,6 +6,7 @@ import type { MusicSettings } from './music'
 import type { PrincipalInfo } from './principalBranch'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
+import type { WaitReason } from './waitReason'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
 import type { ScheduledTask, TaskDraft, TaskRun } from './tasks'
 
@@ -154,6 +155,10 @@ export interface LiveStatus {
   lastEvent: string
   lastTool: string | null
   at: number
+  /** Why a `waiting` session waits (null otherwise; a text wait also needs no hook beyond `Stop`). */
+  wait: WaitReason | null
+  /** Ids of subagents and tasks the last `Stop` left running in the background. */
+  background: string[]
 }
 
 export type McpScope = 'user' | 'local' | 'project' | 'plugin'
@@ -260,6 +265,8 @@ export interface Preferences {
   skillRepos: string[]
   /** "Limpar conversas e worktrees antigas" takes what is idle for more than this many days (1–3650). */
   cleanupDays: number
+  /** Run that cleanup once each time the app starts. */
+  autoCleanup: boolean
 }
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */

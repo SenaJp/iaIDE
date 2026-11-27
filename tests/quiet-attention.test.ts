@@ -9,7 +9,7 @@ const entry = (o: Partial<ChatEntry> = {}): ChatEntry => ({ sessionId: 's', titl
 describe('question in the sidebar', () => {
   it('question shows Aguardando você in amber', () => {
     for (const tool of ['AskUserQuestion', 'ExitPlanMode']) {
-      const status: LiveStatus = { sessionId: 's', cwd: '/r', state: stateFor('PreToolUse', 'running', null, tool), lastEvent: 'PreToolUse', lastTool: tool, at: 100 }
+      const status: LiveStatus = { sessionId: 's', cwd: '/r', state: stateFor('PreToolUse', 'running', null, tool), lastEvent: 'PreToolUse', lastTool: tool, at: 100, wait: null, background: [] }
       const view = chatCard(entry({ pending: pendingOf(status, undefined) }), status, null, () => '')
       expect(view).toMatchObject({ status: 'Aguardando você', tone: 'wait', edge: 'wait' })
       expect(view.status).not.toContain(tool)

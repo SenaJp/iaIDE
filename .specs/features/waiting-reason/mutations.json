@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/attention.ts",
+    "old": "const wait = ev.event === 'Stop' && !textWait(ev.lastMessage) ? null : status.wait",
+    "new": "const wait = ev.event === 'Stop' ? null : status.wait",
+    "proof": "npx vitest run tests/waiting-reason.test.ts -t \"C21 Stop with wait notifies\"",
+    "label": "C21 the Stop's wait never reaches the announcement, so a text wait never notifies (retargeted: the wiring moved from src/main/index.ts into attentionOf)"
+  },
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "const WOKEN = /^\\s*(<task-notification>|",
+    "new": "const WOKEN = /(<task-notification>|",
+    "proof": "npx vitest run tests/waiting-reason.test.ts -t \"C27 task notification keeps the wait\"",
+    "label": "C27 a user prompt that only mentions <task-notification> mid-text counts as Claude waking up, so the user's answer does not clear the wait"
+  },
+  {
+    "file": "src/main/services/hookBridge.ts",
+    "old": "if (prev && turn.ended && ev.agentId &&",
+    "new": "if (prev && ev.agentId &&",
+    "proof": "npx vitest run tests/waiting-reason.test.ts -t \"C8 subagent inside the turn\"",
+    "label": "C8 a subagent tool inside the turn is frozen like one after Stop (running tool never updates)"
+  }
+]

@@ -2,7 +2,8 @@ import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { type ReactNode, useState } from 'react'
 import type { LiveStatus } from '@shared/types'
-import { Dialog, STATE_LABEL, Tabs, stateColor } from '../../components/ui'
+import { liveLabel } from '@shared/waitReason'
+import { Dialog, Tabs, stateColor } from '../../components/ui'
 import { call } from '../../lib/api'
 import { ago, basename } from '../../lib/format'
 import { useStore } from '../../store'
@@ -75,7 +76,7 @@ function LiveNow({ list, onOpen }: { list: LiveStatus[]; onOpen: (id: string) =>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-cond text-[13px] font-medium">{basename(l.cwd)}</span>
                   <span className={clsx('text-2xs', l.state === 'waiting' ? 'text-wait' : 'text-run')}>
-                    {l.state === 'running' && l.lastTool ? l.lastTool : STATE_LABEL[l.state]}
+                    {liveLabel(l)?.text}
                   </span>
                 </span>
                 <span className="num self-center text-2xs text-ink-faint">{ago(l.at)}</span>

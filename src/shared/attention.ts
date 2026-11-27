@@ -1,5 +1,6 @@
 // Pending chats and how each attention event reaches the user. Pure rules shared by main and renderer.
 import type { LiveStatus } from './types'
+import { textWait, waitBody, type WaitReason } from './waitReason'
 
 /** `waiting` = Claude asks for permission or input; `unread` = it finished its turn and the chat was not seen since. */
 export type Pending = 'waiting' | 'unread' | null
@@ -121,14 +122,38 @@ export function seenOnLive(seen: Record<string, number>, viewing: string | null,
   return { ...seen, [status.sessionId]: Math.max(seen[status.sessionId] ?? 0, status.at) }
 }
 
-/** What a hook event announces: permission prompts and questions do; the idle reminder and a finished turn do not. */
-export function attentionKind(event: string, notificationType: string | null, toolName: string | null = null): AttentionKind | null {
+/**
+ * What a hook event announces: permission prompts and questions do, and so does a turn that ends waiting for the
+ * user (`wait`, from its last message); the idle reminder and a plain finished turn do not.
+ */
+export function attentionKind(event: string, notificationType: string | null, toolName: string | null = null, wait: WaitReason | null = null): AttentionKind | null {
+  if (event === 'Stop') return wait ? 'attention' : null
   if (event === 'Notification') return notificationType === 'idle_prompt' ? null : 'attention'
   return event === 'PreToolUse' && isQuestionTool(toolName) ? 'attention' : null
 }
 
+/** The hook fields the announcement reads. */
+export interface AttentionEvent {
+  event: string
+  notificationType: string | null
+  toolName: string | null
+  message: string | null
+  lastMessage: string | null
+}
+
+/**
+ * What a hook event announces, given the live status it produced, or null. A Stop announces only what its own text
+ * asks: a wait it keeps from an earlier turn (Claude woke up on a background task) was announced already.
+ */
+export function attentionOf(ev: AttentionEvent, status: LiveStatus): { kind: AttentionKind; body: string } | null {
+  const wait = ev.event === 'Stop' && !textWait(ev.lastMessage) ? null : status.wait
+  const kind = attentionKind(ev.event, ev.notificationType, ev.toolName, wait)
+  return kind ? { kind, body: attentionBody(ev.event, ev.toolName, ev.message, wait) } : null
+}
+
 /** Text of an attention notification. */
-export function attentionBody(event: string, toolName: string | null, message: string | null): string {
+export function attentionBody(event: string, toolName: string | null, message: string | null, wait: WaitReason | null = null): string {
+  if (event === 'Stop' && wait) return waitBody(wait)
   if (event === 'PreToolUse' && toolName === 'AskUserQuestion') return 'Claude tem uma pergunta para você'
   if (event === 'PreToolUse' && toolName === 'ExitPlanMode') return 'Claude quer aprovar um plano'
   return message ?? 'Claude aguarda você'

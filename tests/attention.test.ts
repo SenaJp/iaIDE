@@ -33,7 +33,9 @@ const st = (state: LiveState, lastEvent: string, at = T0, cwd = '/repo', session
   state,
   lastEvent,
   lastTool: null,
-  at
+  at,
+  wait: null,
+  background: []
 })
 
 const prefs = (p: Partial<AttentionPrefs> = {}): AttentionPrefs => ({
@@ -314,7 +316,7 @@ describe('attentionKind', () => {
 })
 
 describe('seenOnLive', () => {
-  const stop = (sessionId: string, at: number): LiveStatus => ({ sessionId, cwd: '/r', state: 'idle', lastEvent: 'Stop', lastTool: null, at })
+  const stop = (sessionId: string, at: number): LiveStatus => ({ sessionId, cwd: '/r', state: 'idle', lastEvent: 'Stop', lastTool: null, at, wait: null, background: [] })
 
   it('stop while viewing is not pending', () => {
     const seen = seenOnLive({ a: 100 }, 'a', stop('a', 500))

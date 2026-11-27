@@ -13,7 +13,8 @@ import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, sec
 import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
-import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
+import { liveLabel } from '@shared/waitReason'
+import { Button, IconButton, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
 import { ChatList } from './ChatList'
@@ -450,7 +451,7 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
             <span className="truncate font-mono text-ink-faint">{wt.branch ?? `detached ${wt.head}`}</span>
             {state && state !== 'idle' && (
               <span className={clsx('shrink-0', state === 'waiting' ? 'text-wait' : 'text-run')}>
-                {state === 'running' && live?.lastTool ? live.lastTool : STATE_LABEL[state]}
+                {liveLabel(live ?? undefined)?.text}
               </span>
             )}
           </span>

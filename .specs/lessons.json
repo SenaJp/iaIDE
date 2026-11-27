@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 69,
+  "next_id": 71,
   "lessons": [
     {
       "id": "L-001",
@@ -287,7 +287,7 @@
         "src/renderer/src/features/sessions/sessionMenu.ts openChat (C33) (renderer)"
       ],
       "created": "2026-11-04T13:55:09Z",
-      "last_seen": "2026-11-27T21:20:47Z"
+      "last_seen": "2026-11-27T21:21:32Z"
     },
     {
       "id": "L-016",
@@ -559,7 +559,7 @@
         "tasks.md C36 (specs)"
       ],
       "created": "2026-11-04T19:46:38Z",
-      "last_seen": "2026-11-27T21:20:48Z"
+      "last_seen": "2026-11-27T21:21:33Z"
     },
     {
       "id": "L-031",
@@ -1175,6 +1175,42 @@
     },
     {
       "id": "L-065",
+      "key": "surviving_mutant::put the main process decision of what a hook event announces in a pure shared function tested with the status the bridge returns wiring left in index ts survives mutation",
+      "text": "Put the main-process decision of what a hook event announces in a pure shared function tested with the status the bridge returns; wiring left in index.ts survives mutation.",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "waiting-reason"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:269 (C21) (main)"
+      ],
+      "created": "2026-11-27T20:26:30Z",
+      "last_seen": "2026-11-27T20:26:30Z"
+    },
+    {
+      "id": "L-066",
+      "key": "ac_gap::before writing hook state rules capture real payloads claude p with hooks that dump stdin and walk a real background turn task notification and subagent hand back arrive as userpromptsubmit",
+      "text": "Before writing hook-state rules, capture real payloads (claude -p with hooks that dump stdin) and walk a real background turn: task-notification and subagent hand-back arrive as UserPromptSubmit.",
+      "signal": "ac_gap",
+      "scope": "hooks",
+      "status": "candidate",
+      "features": [
+        "waiting-reason"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "WR-27 (hooks)"
+      ],
+      "created": "2026-11-27T20:26:30Z",
+      "last_seen": "2026-11-27T20:26:30Z"
+    },
+    {
+      "id": "L-067",
       "key": "ac_gap::count user facing text limits in code points not utf 16 units and test them with emoji",
       "text": "Count user-facing text limits in code points, not UTF-16 units, and test them with emoji.",
       "signal": "ac_gap",
@@ -1188,11 +1224,11 @@
       "evidence": [
         "src/shared/tasks.ts:76-78 (C3, C4) (shared)"
       ],
-      "created": "2026-11-27T21:20:46Z",
-      "last_seen": "2026-11-27T21:20:46Z"
+      "created": "2026-11-27T21:21:31Z",
+      "last_seen": "2026-11-27T21:21:31Z"
     },
     {
-      "id": "L-066",
+      "id": "L-068",
       "key": "spec_precision_gap::put main process event routing rules in a pure shared function with a unit test conditions inline in src main index ts have no tests and survive mutation",
       "text": "Put main-process event routing rules in a pure shared function with a unit test; conditions inline in src/main/index.ts have no tests and survive mutation.",
       "signal": "spec_precision_gap",
@@ -1206,11 +1242,11 @@
       "evidence": [
         "src/main/index.ts isBusy (C15) (main)"
       ],
-      "created": "2026-11-27T21:20:48Z",
-      "last_seen": "2026-11-27T21:20:48Z"
+      "created": "2026-11-27T21:21:33Z",
+      "last_seen": "2026-11-27T21:21:33Z"
     },
     {
-      "id": "L-067",
+      "id": "L-069",
       "key": "ac_gap::say in the spec whether each new desktop notification follows the notifications switch in preferencias",
       "text": "Say in the spec whether each new desktop notification follows the notifications switch in Preferências.",
       "signal": "ac_gap",
@@ -1224,11 +1260,11 @@
       "evidence": [
         "src/main/index.ts scheduler notify (TSK-15, TSK-20, TSK-21) (specs)"
       ],
-      "created": "2026-11-27T21:20:49Z",
-      "last_seen": "2026-11-27T21:20:49Z"
+      "created": "2026-11-27T21:21:34Z",
+      "last_seen": "2026-11-27T21:21:34Z"
     },
     {
-      "id": "L-068",
+      "id": "L-070",
       "key": "ac_gap::apply a not in the past rule only to a value the user changed or saved records become uneditable once their date passes",
       "text": "Apply a not-in-the-past rule only to a value the user changed, or saved records become uneditable once their date passes.",
       "signal": "ac_gap",
@@ -1242,8 +1278,8 @@
       "evidence": [
         "src/main/services/taskStore.ts:65 (TSK-06) (shared)"
       ],
-      "created": "2026-11-27T21:20:49Z",
-      "last_seen": "2026-11-27T21:20:49Z"
+      "created": "2026-11-27T21:21:35Z",
+      "last_seen": "2026-11-27T21:21:35Z"
     }
   ]
 }

@@ -282,7 +282,7 @@ describe('cleanup dialog', () => {
   })
 
   it('pending chats sent to the cleanup', () => {
-    const st = (sessionId: string, state: 'waiting' | 'idle' | 'running', lastEvent = 'Stop', at = 100) => ({ sessionId, cwd: '/repo', state, lastEvent, lastTool: null, at })
+    const st = (sessionId: string, state: 'waiting' | 'idle' | 'running', lastEvent = 'Stop', at = 100) => ({ sessionId, cwd: '/repo', state, lastEvent, lastTool: null, at, wait: null, background: [] })
     const live = { a: st('a', 'waiting'), b: st('b', 'idle'), c: st('c', 'idle'), d: st('d', 'running'), e: st('e', 'idle', 'SessionStart') }
     // b finished after it was last seen (unread); c was seen after it finished.
     expect(pendingSessions(live, { c: 200 })).toEqual({ a: 'waiting', b: 'unread' })
