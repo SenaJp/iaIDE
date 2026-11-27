@@ -93,7 +93,7 @@ T1 → T2 → T3 → T4
 **Done when**:
 
 - [ ] Walk: relaunch with an old chat; it is gone and the center has "Limpeza automática"
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none
 **Gate**: build

@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem, type Pending } from '@shared/attention'
+import { type CleanupResult, pendingSessions } from '@shared/cleanup'
 import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
@@ -26,6 +27,7 @@ import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService, git } from './services/git'
 import { HookBridge, rebindsTab } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
+import { StartupCleanup } from './services/startupCleanup'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
@@ -406,6 +408,31 @@ app.whenReady().then(async () => {
   const rootsFor = (f: { projectId?: string; worktreePath?: string }): string[] | null =>
     f.worktreePath ? [f.worktreePath] : f.projectId ? worktrees.roots(f.projectId) : null
 
+  /** The cleanup behind the header's trash and the one at app start; in the sweep's queue, both run `git worktree remove`. */
+  const runCleanup = async (days: number, pending: Record<string, Pending>, tabs: string[]): Promise<CleanupResult> => {
+    const job = sweeping.then(() => cleanup.run(days, pending, tabs))
+    sweeping = job.then(
+      () => undefined,
+      () => undefined
+    )
+    const result = await job
+    const byProject = new Map<string, string[]>()
+    for (const w of result.removed) byProject.set(w.projectId, [...(byProject.get(w.projectId) ?? []), w.path])
+    for (const [projectId, removed] of byProject) send('worktrees:changed', { projectId, removed })
+    send('index:changed', { sessionIds: [] })
+    return result
+  }
+
+  const startupCleanup = new StartupCleanup({
+    enabled: () => prefs().autoCleanup,
+    days: () => prefs().cleanupDays,
+    pending: () => pendingSessions(Object.fromEntries(bridge.live), {}),
+    run: runCleanup,
+    notify: (item) => cleanupItems.push(item),
+    now: () => Date.now(),
+    logError: (message, e) => console.error(message, e)
+  })
+
   const handlers: { [K in keyof IpcApi]: (...args: Parameters<IpcApi[K]>) => ReturnType<IpcApi[K]> | Promise<ReturnType<IpcApi[K]>> } = {
     'projects:list': () => projects.list(),
     'projects:add': async (dir) => {
@@ -504,20 +531,7 @@ app.whenReady().then(async () => {
     },
 
     'cleanup:preview': (days, pending, tabs) => cleanup.preview(days, pending, tabs),
-    'cleanup:run': async (days, pending, tabs) => {
-      // In the sweep's queue: both run `git worktree remove`.
-      const job = sweeping.then(() => cleanup.run(days, pending, tabs))
-      sweeping = job.then(
-        () => undefined,
-        () => undefined
-      )
-      const result = await job
-      const byProject = new Map<string, string[]>()
-      for (const w of result.removed) byProject.set(w.projectId, [...(byProject.get(w.projectId) ?? []), w.path])
-      for (const [projectId, removed] of byProject) send('worktrees:changed', { projectId, removed })
-      send('index:changed', { sessionIds: [] })
-      return result
-    },
+    'cleanup:run': (days, pending, tabs) => runCleanup(days, pending, tabs),
 
     'usage:query': (q: UsageQuery) =>
       queries.usage(q.groupBy, rootsFor(q), q.sinceMs, (cwd) => {
@@ -682,7 +696,8 @@ app.whenReady().then(async () => {
 
   applyNativeTheme(prefs().theme)
   createWindow(prefs().theme)
-  void watcher.start()
+  // The first backfill dates chats used while the app was closed; only then is "old" known.
+  void watcher.start().then(() => startupCleanup.runOnce())
   if (process.env.IAIDE_DRIVER && win) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require(process.env.IAIDE_DRIVER)({ win, app })
