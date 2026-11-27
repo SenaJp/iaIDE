@@ -1,10 +1,10 @@
 [
   {
-    "file": "src/main/index.ts",
-    "old": "attentionKind(ev.event, ev.notificationType, ev.toolName, status.wait)",
-    "new": "attentionKind(ev.event, ev.notificationType, ev.toolName)",
+    "file": "src/shared/attention.ts",
+    "old": "const wait = ev.event === 'Stop' && !textWait(ev.lastMessage) ? null : status.wait",
+    "new": "const wait = ev.event === 'Stop' ? null : status.wait",
     "proof": "npx vitest run tests/waiting-reason.test.ts -t \"C21 Stop with wait notifies\"",
-    "label": "C21 main never hands the Stop's wait to attentionKind, so a text wait never notifies"
+    "label": "C21 the Stop's wait never reaches the announcement, so a text wait never notifies (retargeted: the wiring moved from src/main/index.ts into attentionOf)"
   },
   {
     "file": "src/main/services/hookBridge.ts",

@@ -43,6 +43,8 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 | Assunto da aprovação | "spec" → spec; "tasks"/"tarefas" → tasks; "plano"/"plan" → plano; testados nessa ordem; nenhum → aprovação genérica "Aguardando aprovação" | spec/tasks/plano são os três que o fluxo do usuário pede | y (agente) |
 | Permissão sem nome de ferramenta | `Notification` cuja mensagem não traz "permission to use <X>" mostra "Aguardando você" | O texto existe e o hook não diz o motivo | y (agente) |
 | Turno que o Claude abre sozinho | Um `UserPromptSubmit` com `<task-notification>`, `<agent-message` ou `Another Claude session sent a message:` (hand-back do subagente, visto no segundo walk) não responde a espera; se o turno termina sem pedir nada, a espera anterior volta | Walk de 2026-11-27: o Claude acordou com o fim do subagente, escreveu "Sua aprovação do spec continua pendente." sem `?`, e a conversa caiu para "Parado". Captura confirmou o `UserPromptSubmit` com `<task-notification>` | y (agente, mid-build) |
+| Assunto quando uma aprovação é só relatada antes do pedido ("Spec aprovado. Posso seguir para as tasks?") | O assunto vem da frase que faz o pedido → "Aprovar tasks" | Achado do Verifier: o parágrafo todo dava "Aprovar spec", justo o texto que o usuário quer ler certo | y (agente, após o Verifier) |
+| Aviso repetido quando a espera volta depois de um turno automático | Não avisa de novo; só a espera nova do próprio turno avisa | Usuário em quiet-attention: "só quero que apareça quando realmente tiver uma interação comigo"; a mesma aprovação já foi avisada | y (agente, após o Verifier) |
 | Contagem de segundo plano | Vem de `background_tasks` (só `status: 'running'`) do último `Stop`; o `SubagentStop` de um subagente tira o `agent_id` dele | São os únicos sinais que os hooks dão | y (reproduzido) |
 | Evento de subagente sem `Stop` antes | Dentro do turno, `PreToolUse`/`PostToolUse` com `agent_id` seguem pondo `running`, como hoje | O turno principal está trabalhando | y (agente) |
 
@@ -62,7 +64,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 2. WHEN o hook `Stop` chega, sem palavra de aprovação, e alguma linha do último parágrafo termina em `?` (ignorando espaços, `*`, `_`, `` ` ``, `)` e emoji depois dele) THEN o sistema SHALL pôr a sessão em `waiting` com o motivo `answer`.
 3. WHEN o hook `Stop` chega sem aprovação nem pergunta no último parágrafo, ou sem `last_assistant_message` THEN o sistema SHALL pôr a sessão em `idle`, como hoje.
 4. IF a única pergunta ou palavra de aprovação do texto está dentro de um bloco de código cercado THEN o sistema SHALL não contá-la.
-5. WHEN o motivo é aprovação THEN o sistema SHALL escolher o assunto pelo último parágrafo: `spec` se contém "spec", senão `tasks` se contém "tasks" ou "tarefas", senão `plan` se contém "plano" ou "plan", senão `approval`.
+5. WHEN o motivo é aprovação THEN o sistema SHALL escolher o assunto pela última frase do parágrafo que faz um pedido (`?` ou as palavras de pedido) e cita um assunto, e só sem nenhuma pelo parágrafo todo: `spec` se contém "spec", senão `tasks` se contém "tasks" ou "tarefas", senão `plan` se contém "plano" ou "plan", senão `approval`.
 6. WHEN o hook `UserPromptSubmit` chega numa sessão em espera por texto THEN o sistema SHALL pôr a sessão em `running` e limpar o motivo.
 7. WHEN o hook `UserPromptSubmit` chega com `prompt` começando em `<task-notification>`, `<agent-message` ou `Another Claude session sent a message:` (o Claude acordou com o fim ou a mensagem de uma tarefa em segundo plano, não o usuário) e o `Stop` seguinte não traz espera própria THEN o sistema SHALL voltar a sessão para `waiting` com o motivo da espera anterior, ainda sem resposta.
 
@@ -112,10 +114,11 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 
 **Acceptance Criteria**:
 
-1. WHEN o hook `Stop` põe a sessão em espera por texto THEN o sistema SHALL emitir um aviso de atenção pelos mesmos canais e toggles das perguntas.
+1. WHEN o hook `Stop` põe a sessão em espera pelo texto do próprio turno THEN o sistema SHALL emitir um aviso de atenção pelos mesmos canais e toggles das perguntas.
 2. WHEN o aviso é de aprovação THEN o corpo SHALL ser "Claude quer aprovar o spec", "Claude quer aprovar as tasks", "Claude quer aprovar um plano" ou "Claude aguarda sua aprovação", conforme o assunto.
 3. WHEN o aviso é de pergunta em texto THEN o corpo SHALL ser "Claude tem uma pergunta para você".
 4. WHEN o hook `Stop` deixa a sessão `idle` THEN o sistema SHALL não emitir aviso, como hoje.
+5. WHEN o hook `Stop` só mantém a espera de um turno anterior (WR-27) THEN o sistema SHALL não emitir aviso de novo.
 
 **Independent Test**: Com o app em segundo plano, um turno que termina em "Posso seguir?" dispara a notificação "Claude aguarda sua aprovação".
 
@@ -126,6 +129,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 - IF o último parágrafo só relata uma aprovação, sem pedido THEN o sistema SHALL não contá-lo como espera de aprovação (coberto por WR-01).
 - IF `last_assistant_message` não vem (CLI antigo) THEN o sistema SHALL tratar o `Stop` como hoje (`idle`).
 - IF `background_tasks` não vem ou não é lista THEN o sistema SHALL guardar nenhum id.
+- WHEN chega `SessionEnd`, ou `SessionStart` com `source` diferente de `compact` THEN o sistema SHALL esquecer os ids em segundo plano e a espera ainda sem resposta, pois morreram com o processo.
 - WHEN o texto termina com um bloco de código depois da pergunta THEN o sistema SHALL ler o último parágrafo fora do código.
 
 ---
@@ -134,35 +138,37 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| WR-01 | P1 Fim de turno AC1 | Tasks | Pending |
-| WR-02 | P1 Fim de turno AC2 | Tasks | Pending |
-| WR-03 | P1 Fim de turno AC3 | Tasks | Pending |
-| WR-04 | P1 Fim de turno AC4 | Tasks | Pending |
-| WR-05 | P1 Fim de turno AC5 | Tasks | Pending |
-| WR-06 | P1 Fim de turno AC6 | Tasks | Pending |
-| WR-07 | P1 Segundo plano AC1 | Tasks | Pending |
-| WR-08 | P1 Segundo plano AC2 | Tasks | Pending |
-| WR-09 | P1 Segundo plano AC3 | Tasks | Pending |
-| WR-10 | P1 Segundo plano AC4 | Tasks | Pending |
-| WR-11 | P1 Segundo plano AC5 | Tasks | Pending |
-| WR-12 | P1 Texto AC1 | Tasks | Pending |
-| WR-13 | P1 Texto AC2 | Tasks | Pending |
-| WR-14 | P1 Texto AC3 | Tasks | Pending |
-| WR-15 | P1 Texto AC4 | Tasks | Pending |
-| WR-16 | P1 Texto AC5 | Tasks | Pending |
-| WR-17 | P1 Texto AC6 | Tasks | Pending |
-| WR-18 | P1 Texto AC7 | Tasks | Pending |
-| WR-19 | P1 Texto AC8 | Tasks | Pending |
-| WR-20 | P1 Texto AC9 | Tasks | Pending |
-| WR-21 | P1 Notifica AC1 | Tasks | Pending |
-| WR-22 | P1 Notifica AC2 | Tasks | Pending |
-| WR-23 | P1 Notifica AC3 | Tasks | Pending |
-| WR-24 | P1 Notifica AC4 | Tasks | Pending |
-| WR-25 | Edge: sem `last_assistant_message` | Tasks | Pending |
-| WR-26 | Edge: sem `background_tasks` | Tasks | Pending |
-| WR-27 | P1 Fim de turno AC7 (achado no walk) | Tasks | Pending |
+| WR-01 | P1 Fim de turno AC1 | Tasks | Verified |
+| WR-02 | P1 Fim de turno AC2 | Tasks | Verified |
+| WR-03 | P1 Fim de turno AC3 | Tasks | Verified |
+| WR-04 | P1 Fim de turno AC4 | Tasks | Verified |
+| WR-05 | P1 Fim de turno AC5 | Tasks | Verified |
+| WR-06 | P1 Fim de turno AC6 | Tasks | Verified |
+| WR-07 | P1 Segundo plano AC1 | Tasks | Verified |
+| WR-08 | P1 Segundo plano AC2 | Tasks | Verified |
+| WR-09 | P1 Segundo plano AC3 | Tasks | Verified |
+| WR-10 | P1 Segundo plano AC4 | Tasks | Verified |
+| WR-11 | P1 Segundo plano AC5 | Tasks | Verified |
+| WR-12 | P1 Texto AC1 | Tasks | Verified |
+| WR-13 | P1 Texto AC2 | Tasks | Verified |
+| WR-14 | P1 Texto AC3 | Tasks | Verified |
+| WR-15 | P1 Texto AC4 | Tasks | Verified |
+| WR-16 | P1 Texto AC5 | Tasks | Verified |
+| WR-17 | P1 Texto AC6 | Tasks | Verified |
+| WR-18 | P1 Texto AC7 | Tasks | Verified |
+| WR-19 | P1 Texto AC8 | Tasks | Verified |
+| WR-20 | P1 Texto AC9 | Tasks | Verified |
+| WR-21 | P1 Notifica AC1 | Tasks | Verified |
+| WR-22 | P1 Notifica AC2 | Tasks | Verified |
+| WR-23 | P1 Notifica AC3 | Tasks | Verified |
+| WR-24 | P1 Notifica AC4 | Tasks | Verified |
+| WR-25 | Edge: sem `last_assistant_message` | Tasks | Verified |
+| WR-26 | Edge: sem `background_tasks` | Tasks | Verified |
+| WR-27 | P1 Fim de turno AC7 (achado no walk) | Tasks | Verified |
+| WR-28 | Edge: `SessionEnd`/`SessionStart` zeram segundo plano e espera (achado do Verifier) | Tasks | Verified |
+| WR-29 | P1 Notifica AC5 (achado do Verifier) | Tasks | Verified |
 
-**Coverage:** 27 total, 0 mapped to tasks, 26 unmapped ⚠️ (tasks.md vem após aprovação)
+**Coverage:** 29 total, 29 mapped to checks, 0 unmapped
 
 ## Sources
 
