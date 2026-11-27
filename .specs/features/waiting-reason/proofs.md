@@ -1,8 +1,8 @@
 # waiting-reason proofs
 
-**HEAD**: a35421a
+**HEAD**: 78e4433
 **Tree**: clean
-**Result**: 29 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 31 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -32,6 +32,16 @@
 | C24 | `npx vitest run tests/waiting-reason.test.ts -t "C24 plain Stop silent"` | 1 | 1 | pass |
 | C25 | `npx vitest run tests/waiting-reason.test.ts -t "C25 no message"` | 1 | 1 | pass |
 | C27 | `npx vitest run tests/waiting-reason.test.ts -t "C27 task notification keeps the wait"` | 2 | 2 | pass |
+| C28 | `npx vitest run tests/waiting-reason.test.ts -t "C28 restart forgets background"` | 1 | 1 | pass |
+| C29 | `npx vitest run tests/waiting-reason.test.ts -t "C29 a kept wait does not notify again"` | 1 | 1 | pass |
 | C26 | `npx vitest run tests/waiting-reason.test.ts -t "C26 bad background"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C21 the Stop's wait never reaches the announcement, so a text wait never notifies (retargeted: the wiring moved from src/main/index.ts into attentionOf) | `src/shared/attention.ts:149` | yes |
+| C27 a user prompt that only mentions <task-notification> mid-text counts as Claude waking up, so the user's answer does not clear the wait | `src/main/services/hookBridge.ts:114` | yes |
+| C8 a subagent tool inside the turn is frozen like one after Stop (running tool never updates) | `src/main/services/hookBridge.ts:131` | yes |
