@@ -73,7 +73,7 @@ Implicit-requirement sweep: **state** — once-per-launch flag (AC 1.2); **failu
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| AUTO-01 | P1: Limpeza ao abrir o app | Tasks | Pending |
+| AUTO-01 | P1: Limpeza ao abrir o app | Tasks | Verified |
 
 **Coverage:** 1 total, 1 mapped to tasks, 0 unmapped
 
