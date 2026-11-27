@@ -2,7 +2,8 @@ import clsx from 'clsx'
 import { Bot, GitPullRequest, Network } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SessionSummary } from '@shared/types'
-import { Empty, ErrorNote, STATE_LABEL, TokenBar, stateColor } from '../../components/ui'
+import { liveLabel } from '@shared/waitReason'
+import { Empty, ErrorNote, TokenBar, stateColor } from '../../components/ui'
 import { call, useQuery } from '../../lib/api'
 import { ago, basename, shortModel, tokens, usd } from '../../lib/format'
 import { useStore } from '../../store'
@@ -55,7 +56,7 @@ function SessionRow({ s, onOpen, showCwd }: { s: SessionSummary; onOpen: () => v
         className="block w-full border-b border-line-soft px-4 py-2.5 text-left hover:bg-raised/40">
         <div className="flex items-start gap-2">
           {state && (
-            <span className={clsx('mt-1.5 size-1.5 shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} title={STATE_LABEL[state]} />
+            <span className={clsx('mt-1.5 size-1.5 shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} title={liveLabel(live)?.text} />
           )}
           <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{s.title}</span>
           {s.background && (

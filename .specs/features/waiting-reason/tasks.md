@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline - `LiveStatus` ganha `wait: WaitReason | null` e `background: string[]`. Todas as regras são puras em `src/shared/waitReason.ts` (ler o texto do `Stop`, motivo da `Notification`/ferramenta, texto e corpo do aviso, rótulo ao vivo) (L-001). `HookBridge` lê `agent_id`, `last_assistant_message` e `background_tasks` do payload e monta o próximo `LiveStatus` numa função pura `nextStatus(prev, ev)`. `attentionKind`/`attentionBody` passam a receber o motivo. Os componentes só chamam `liveLabel`.
-**Status**: Approved
+**Status**: Done
 **Approved**: 2026-11-27 - user: "Aprovado"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -120,14 +120,14 @@ T1 → T2 → T3 → T4 → T5
 ### T5: Mesmo texto na worktree, visão geral e detalhe
 
 **What**: `Sidebar.tsx`, `Overview.tsx` e `SessionDetail.tsx` trocam `STATE_LABEL`/`lastTool` por `liveLabel`.
-**Where**: `src/renderer/src/features/sidebar/Sidebar.tsx` (e `Overview.tsx`, `SessionDetail.tsx`)
+**Where**: `src/renderer/src/features/sidebar/Sidebar.tsx` (e `Overview.tsx`, `SessionDetail.tsx`, tooltip de `SessionsList.tsx`)
 **Depends on**: T4
 **Requirement**: WR-19
 
 **Done when**:
 
-- [ ] typecheck + build verdes; walk mostra o mesmo texto nas três vistas (C19)
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] typecheck + build verdes; walk mostra o mesmo texto nas três vistas (C19)
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: none - componentes React sem DOM tests; regra coberta em T4
 **Gate**: build
