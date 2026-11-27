@@ -38,3 +38,9 @@ export class StartupCleanup {
     }
   }
 }
+
+/** Start the transcript watcher, then clean: its first backfill dates chats used while the app was closed. */
+export async function startThenClean(startWatcher: () => Promise<void>, cleanup: Pick<StartupCleanup, 'runOnce'>): Promise<void> {
+  await startWatcher()
+  await cleanup.runOnce()
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { StartupCleanup, type StartupCleanupDeps } from '../src/main/services/startupCleanup'
+import { StartupCleanup, type StartupCleanupDeps, startThenClean } from '../src/main/services/startupCleanup'
 import type { AttentionItem } from '../src/shared/attention'
 import { type CleanupResult, type CleanupSkip, autoCleanupSummary } from '../src/shared/cleanup'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
@@ -81,6 +81,17 @@ describe('startup cleanup', () => {
     expect(t.runs).toEqual([{ days: 14, pending: { s1: 'waiting', s2: 'unread' }, tabs: [] }])
     expect(r).toEqual(result(2, 1))
     expect(t.notes).toEqual([autoCleanupSummary(result(2, 1), 14, 42)])
+  })
+
+  it('runs once with the configured days only after the first backfill', async () => {
+    const t = setup()
+    let finishBackfill = (): void => {}
+    const started = startThenClean(() => new Promise<void>((r) => (finishBackfill = r)), t.svc)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.runs).toEqual([])
+    finishBackfill()
+    await started
+    expect(t.runs).toHaveLength(1)
   })
 
   it('only once per launch', async () => {

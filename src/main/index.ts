@@ -27,7 +27,7 @@ import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService, git } from './services/git'
 import { HookBridge, rebindsTab } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
-import { StartupCleanup } from './services/startupCleanup'
+import { StartupCleanup, startThenClean } from './services/startupCleanup'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { Queries } from './services/queries'
@@ -696,8 +696,7 @@ app.whenReady().then(async () => {
 
   applyNativeTheme(prefs().theme)
   createWindow(prefs().theme)
-  // The first backfill dates chats used while the app was closed; only then is "old" known.
-  void watcher.start().then(() => startupCleanup.runOnce())
+  void startThenClean(() => watcher.start(), startupCleanup)
   if (process.env.IAIDE_DRIVER && win) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require(process.env.IAIDE_DRIVER)({ win, app })

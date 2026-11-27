@@ -152,5 +152,5 @@ Proof: `npx vitest run tests/startup-cleanup.test.ts -t "failure is logged"`
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier at `28de8a1` (feature commits `6aacba7..28de8a1`) - returned FAIL, 1 finding
 **Walked:** 2026-11-27, built worktree app (`npm run build`) launched with `env -u ELECTRON_RENDERER_URL` (this session runs inside the dev app, whose env points windows at the main checkout's dev server), `CLAUDE_CONFIG_DIR` = scratch transcripts, `IAIDE_USER_DATA` = scratch profile, a scratch git repo as the project. Transcripts `old*` dated 2026-10-20 (38 days), `new1` dated today; `cleanupDays` 7. Launch 1 registers the project (no projects yet when its cleanup runs). Launch 2: `old1` gone, `new1` stays, center item "Limpeza automática: 1 conversa para a Lixeira (paradas há mais de 7 dias)." Preferências › Limpeza › "Limpar automaticamente ao abrir o app" unchecked → next launch keeps `old3`, no center item; checked again → next launch removes `old3` and `old4` with "Limpeza automática: 2 conversas para a Lixeira (paradas há mais de 7 dias)."; reloading the window adds no new item.
