@@ -102,7 +102,27 @@ const MIGRATIONS: string[] = [
   // Emoji shown left of the project name in the sidebar; null = none.
   `ALTER TABLE projects ADD COLUMN emoji TEXT;`,
   // Branch the user picked as the project's principal; null = detected automatically.
-  `ALTER TABLE projects ADD COLUMN principal_branch TEXT;`
+  `ALTER TABLE projects ADD COLUMN principal_branch TEXT;`,
+  // Scheduled tasks (a prompt run in a folder on a schedule) and the chats each run opened; user-owned.
+  `CREATE TABLE scheduled_tasks (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    cwd TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    schedule TEXT NOT NULL,
+    skip_permissions INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    armed_at INTEGER NOT NULL,
+    last_error TEXT
+  );
+  CREATE TABLE task_runs (
+    session_id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES scheduled_tasks(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    started_at INTEGER NOT NULL
+  );
+  CREATE INDEX task_runs_task ON task_runs(task_id, started_at);`
 ]
 
 export type Db = DatabaseSync

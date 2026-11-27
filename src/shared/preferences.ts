@@ -5,7 +5,9 @@ import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
 import { DEFAULT_SOUNDS, clampSounds } from './sounds'
 import { DEFAULT_THEME } from './themes'
-import type { Preferences } from './types'
+import type { Preferences, SidebarSection } from './types'
+
+const SIDEBAR_SECTIONS: SidebarSection[] = ['tasks', 'projects']
 
 export const DEFAULT_PREFERENCES: Preferences = {
   notifications: {
@@ -28,6 +30,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarRunningOnly: false,
   collapsedProjects: [],
   collapsedChats: [],
+  collapsedSections: [],
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
@@ -71,6 +74,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     cleanupDays: clampCleanupDays(stored?.cleanupDays),
     autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
     collapsedProjects: stringList(stored?.collapsedProjects),
-    collapsedChats: stringList(stored?.collapsedChats)
+    collapsedChats: stringList(stored?.collapsedChats),
+    collapsedSections: stringList(stored?.collapsedSections).filter((s): s is SidebarSection => SIDEBAR_SECTIONS.includes(s as SidebarSection))
   }
 }

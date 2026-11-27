@@ -128,6 +128,11 @@ export function focusTerm(ptyId: string): void {
   entries.get(ptyId)?.term.focus()
 }
 
+/** Output main held while no window listened (a task run with the window closed), written before live output. */
+export function writeHeld(held: Record<string, string>): void {
+  for (const [ptyId, data] of Object.entries(held)) getTerm(ptyId).term.write(data)
+}
+
 /** Wire PTY output to terminals once per app. */
 export function startPtyStream(onExit: (ptyId: string, code: number) => void): () => void {
   const offData = api.on('pty:data', ({ ptyId, data }) => getTerm(ptyId).term.write(data))

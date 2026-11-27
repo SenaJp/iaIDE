@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/scheduler.ts",
+    "old": "if (scheduled) store.rearm(task.id, now)",
+    "new": "if (scheduled) store.rearm(task.id, dueAt(task, now) ?? now)",
+    "proof": "npx vitest run tests/scheduler-service.test.ts -t \"catch-up\"",
+    "label": "C14 catch-up rearms to the missed time instead of now (fires once per missed time)"
+  },
+  {
+    "file": "src/shared/tasks.ts",
+    "old": "if (d.getTime() <= after) continue",
+    "new": "if (d.getTime() < after) continue",
+    "proof": "npx vitest run tests/scheduled-tasks.test.ts -t \"next run\"",
+    "label": "C9/C40 next run strictly after -> at or after (refires the instant just run)"
+  },
+  {
+    "file": "src/main/services/taskStore.ts",
+    "old": "|| (draft.active && !prev.active)",
+    "new": "|| false",
+    "proof": "npx vitest run tests/task-store.test.ts -t \"deactivate\"",
+    "label": "C35 reactivating a paused task no longer rearms (old missed time fires on reactivation)"
+  }
+]

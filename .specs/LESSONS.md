@@ -14,6 +14,18 @@ Corroborated across multiple features. Safe to apply as guidance.
 - evidence: mutations.json C18 (renderer) (+6 more)
 - last seen: 2026-11-27T13:33:31Z
 
+### L-015 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
+- signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `renderer` · harmful: 0
+- features: env-editor, scheduled-tasks
+- evidence: C9 C10 EnvPanel.tsx reveal wiring (renderer) (+1 more)
+- last seen: 2026-11-27T21:21:32Z
+
+### L-030 - Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.
+- signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `specs` · harmful: 0
+- features: attention, scheduled-tasks
+- evidence: proofs.md C24 (specs) (+1 more)
+- last seen: 2026-11-27T21:21:33Z
+
 ## Candidates (under observation - do NOT load as guidance yet)
 
 Seen once or not yet corroborated. Tracked, not trusted.
@@ -94,12 +106,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
 - features: env-editor
 - evidence: EnvPanel.tsx textarea onChange (renderer)
-- last seen: 2026-11-04T13:55:09Z
-
-### L-015 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
-- features: env-editor
-- evidence: C9 C10 EnvPanel.tsx reveal wiring (renderer)
 - last seen: 2026-11-04T13:55:09Z
 
 ### L-016 - When a caller detects a no-op by reference identity, assert the reducer returns the same object with toBe, not an equal one with toEqual.
@@ -184,12 +190,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: attention
 - evidence: mutations.json C5/C45 (src/main/index.ts) (main)
-- last seen: 2026-11-04T19:46:38Z
-
-### L-030 - Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.
-- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
-- features: attention
-- evidence: proofs.md C24 (specs)
 - last seen: 2026-11-04T19:46:38Z
 
 ### L-031 - On macOS the app runs with no window; main must not rely on the renderer for sound, navigation or state when no window exists.
@@ -407,6 +407,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: waiting-reason
 - evidence: WR-27 (hooks)
 - last seen: 2026-11-27T20:26:30Z
+
+### L-067 - Count user-facing text limits in code points, not UTF-16 units, and test them with emoji.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: scheduled-tasks
+- evidence: src/shared/tasks.ts:76-78 (C3, C4) (shared)
+- last seen: 2026-11-27T21:21:31Z
+
+### L-068 - Put main-process event routing rules in a pure shared function with a unit test; conditions inline in src/main/index.ts have no tests and survive mutation.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: scheduled-tasks
+- evidence: src/main/index.ts isBusy (C15) (main)
+- last seen: 2026-11-27T21:21:33Z
+
+### L-069 - Say in the spec whether each new desktop notification follows the notifications switch in Preferências.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
+- features: scheduled-tasks
+- evidence: src/main/index.ts scheduler notify (TSK-15, TSK-20, TSK-21) (specs)
+- last seen: 2026-11-27T21:21:34Z
+
+### L-070 - Apply a not-in-the-past rule only to a value the user changed, or saved records become uneditable once their date passes.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: scheduled-tasks
+- evidence: src/main/services/taskStore.ts:65 (TSK-06) (shared)
+- last seen: 2026-11-27T21:21:35Z
 
 ## Quarantined (failed when applied - ignore)
 

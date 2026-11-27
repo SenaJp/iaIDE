@@ -14,7 +14,9 @@ import { PreferencesView, toggleSidebar } from './features/settings/PreferencesV
 import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects, toggleAllCollapsed } from './features/sidebar/Sidebar'
 import { closeTerminals } from './features/terminal/actions'
-import { clearScrollback, setTerminalTheme, startPtyStream } from './features/terminal/registry'
+import { reloadTasks, startTaskStream } from './features/tasks/actions'
+import { TaskView } from './features/tasks/TaskView'
+import { clearScrollback, setTerminalTheme, startPtyStream, writeHeld } from './features/terminal/registry'
 import { WorktreeView } from './features/worktree/WorktreeView'
 import { api, call } from './lib/api'
 import { applyBackground } from './lib/background'
@@ -42,13 +44,18 @@ export function App(): ReactNode {
       .then(() => call('attention:takeHeld'))
       .then((items) => items.forEach(receiveAttention))
     call('live:list').then((list) => list.forEach((l) => useStore.getState().setLive(l)))
-    // Re-adopt PTYs that survived a renderer reload.
-    call('pty:list')
+    // Output made while no window listened first, then re-adopt PTYs that survived a reload or ran with the window closed.
+    call('pty:takeHeld')
+      .then(writeHeld)
+      .then(() => call('pty:list'))
       .then((list) => list.forEach((t) => useStore.getState().addTerminal(t)))
+      // A task run's chat opens on its task screen: the tasks must be known before a pending chat opens.
+      .then(reloadTasks)
       // A notification clicked while the window was closed opens its chat once the tabs are known.
       .then(() => call('attention:takePending'))
       .then((t) => t && openAttentionChat(t.sessionId, t.cwd))
     const offStream = startPtyStream((ptyId, code) => s.markExited(ptyId, code))
+    const offTasks = startTaskStream()
     const offLive = api.on('live:status', (l) => useStore.getState().setLive(l))
     const offSession = api.on('pty:session', ({ ptyId, sessionId, fresh }) => {
       // After /clear the tab becomes a new chat: previous conversation stays resumable from the sidebar.
@@ -78,6 +85,7 @@ export function App(): ReactNode {
     window.addEventListener('keydown', onKey, true)
     return () => {
       offStream()
+      offTasks()
       offLive()
       offSession()
       offWorktrees()
@@ -93,6 +101,7 @@ export function App(): ReactNode {
   } else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
   else if (view.kind === 'preferences') main = <PreferencesView />
+  else if (view.kind === 'task') main = <TaskView key={view.id} id={view.id} />
   else if (view.kind === 'marketplace') main = <MarketplaceView key={view.worktreePath ?? view.projectId ?? ''} projectId={view.projectId} worktreePath={view.worktreePath} />
   else main = <Overview />
 
