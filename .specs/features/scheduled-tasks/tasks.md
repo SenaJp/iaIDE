@@ -145,7 +145,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T5: Task store
+### T5: Task store ✅
 
 **What**: Migração `scheduled_tasks` + `task_runs` e `TaskStore` (list, get, save com validação e rearm, remove, rearm, pause, setError, addRun, runs, lastRun, sessions).
 **Where**: `src/main/services/taskStore.ts`
@@ -155,10 +155,10 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Tarefa salva continua depois de reabrir o banco; pasta escolhida não ganha `.git`
-- [ ] Editar agenda ou reativar arma em `now`; editar só o nome não
-- [ ] Excluir remove a tarefa e suas execuções
-- [ ] Gate check passes: `npm test`
+- [x] Tarefa salva continua depois de reabrir o banco; pasta escolhida não ganha `.git`
+- [x] Editar agenda ou reativar arma em `now`; editar só o nome não
+- [x] Excluir remove a tarefa e suas execuções
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: quick
