@@ -266,7 +266,7 @@ app.whenReady().then(async () => {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)
-    const kind = attentionKind(ev.event, ev.notificationType, ev.toolName)
+    const kind = attentionKind(ev.event, ev.notificationType, ev.toolName, status.wait)
     if (!kind) return
     const n = prefs().notifications
     if (!n.onAttention) return
@@ -277,7 +277,7 @@ app.whenReady().then(async () => {
       cwd: ev.cwd,
       kind,
       title: wt ? wt.title : 'Claude',
-      body: attentionBody(ev.event, ev.toolName, ev.message),
+      body: attentionBody(ev.event, ev.toolName, ev.message, status.wait),
       at: status.at,
       read: false
     }

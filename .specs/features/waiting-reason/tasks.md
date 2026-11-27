@@ -92,8 +92,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/waiting-reason.test.ts` cobre C21, C24; `quiet-attention.test.ts` segue verde
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/waiting-reason.test.ts` cobre C21, C24; `quiet-attention.test.ts` segue verde
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

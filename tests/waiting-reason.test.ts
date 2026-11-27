@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HookBridge, nextStatus, turnEndedAfter, type HookEvent } from '../src/main/services/hookBridge'
+import { attentionBody, attentionKind } from '../src/shared/attention'
 import type { LiveStatus } from '../src/shared/types'
 import { backgroundSuffix, notificationWait, textWait, toolWait, waitBody, waitLabel } from '../src/shared/waitReason'
 
@@ -258,5 +259,28 @@ describe('HookBridge payload', () => {
     expect(bridge.live.get('s1')).toEqual(stop)
     await post({ hook_event_name: 'SubagentStop', agent_id: 'ae7729c30f3af9906', last_assistant_message: 'done' })
     expect(bridge.live.get('s1')).toEqual({ ...stop, background: [] })
+  })
+})
+
+describe('attention for a text wait', () => {
+  it('C21 Stop with wait notifies', () => {
+    expect(attentionKind('Stop', null, null, { kind: 'spec' })).toBe('attention')
+    expect(attentionKind('Stop', null, null, { kind: 'answer' })).toBe('attention')
+    expect(attentionBody('Stop', null, null, { kind: 'spec' })).toBe('Claude quer aprovar o spec')
+    expect(attentionBody('Stop', null, null, { kind: 'answer' })).toBe('Claude tem uma pergunta para você')
+    // The status the bridge hands over for a Stop asking for approval carries that wait.
+    const st = feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova as tasks?' }))
+    expect(attentionKind('Stop', null, null, st.wait)).toBe('attention')
+    expect(attentionBody('Stop', null, null, st.wait)).toBe('Claude quer aprovar as tasks')
+  })
+
+  it('C24 plain Stop silent', () => {
+    expect(attentionKind('Stop', null, null, null)).toBeNull()
+    expect(attentionKind('Stop', null)).toBeNull()
+    const st = feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Merge feito.' }))
+    expect(attentionKind('Stop', null, null, st.wait)).toBeNull()
+    // Other events keep their rules.
+    expect(attentionKind('Notification', 'idle_prompt', null, { kind: 'spec' })).toBeNull()
+    expect(attentionKind('PreToolUse', null, 'Bash', null)).toBeNull()
   })
 })
