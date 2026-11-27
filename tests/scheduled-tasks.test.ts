@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { type ScheduledTask, type TaskSchedule, dueAt, nextRunAt } from '@shared/tasks'
+import {
+  type ScheduledTask,
+  type TaskDraft,
+  type TaskRun,
+  type TaskSchedule,
+  dueAt,
+  fromLocalInput,
+  nextRunAt,
+  runTitle,
+  scheduleLabel,
+  sidebarRuns,
+  toLocalInput,
+  validateTask
+} from '@shared/tasks'
 
 /** Local wall-clock time, so the tests hold in any timezone. */
 const at = (y: number, mo: number, d: number, h = 0, mi = 0): number => new Date(y, mo - 1, d, h, mi).getTime()
@@ -74,5 +87,84 @@ describe('due', () => {
   it('a manual task is never due, even days later', () => {
     const t = task({ kind: 'manual' }, at(2026, 11, 1))
     expect(dueAt(t, at(2026, 12, 31))).toBeNull()
+  })
+})
+
+describe('validate', () => {
+  const now = at(2026, 11, 27, 12, 0)
+  const ok: TaskDraft = { name: 'Relatório', cwd: '/pasta', prompt: 'resuma', schedule: { kind: 'daily', time: '18:00' }, skipPermissions: false, active: true }
+  const exists = (p: string): boolean => p === '/pasta'
+  const check = (over: Partial<TaskDraft>): string | null => validateTask({ ...ok, ...over }, now, exists)
+
+  it('accepts a valid task', () => {
+    expect(check({})).toBeNull()
+  })
+
+  it('validate name: 1 to 60 characters after trimming', () => {
+    const msg = 'Nome deve ter de 1 a 60 caracteres'
+    expect(check({ name: '' })).toBe(msg)
+    expect(check({ name: '   ' })).toBe(msg)
+    expect(check({ name: 'a'.repeat(61) })).toBe(msg)
+    expect(check({ name: 'a'.repeat(60) })).toBeNull()
+    expect(check({ name: `  ${'a'.repeat(60)}  ` })).toBeNull()
+  })
+
+  it('validate prompt: 1 to 20000 characters', () => {
+    const msg = 'Prompt deve ter de 1 a 20000 caracteres'
+    expect(check({ prompt: '' })).toBe(msg)
+    expect(check({ prompt: '  \n ' })).toBe(msg)
+    expect(check({ prompt: 'a'.repeat(20001) })).toBe(msg)
+    expect(check({ prompt: 'a'.repeat(20000) })).toBeNull()
+  })
+
+  it('validate folder: must exist', () => {
+    expect(check({ cwd: '/sumiu' })).toBe('Pasta não encontrada')
+  })
+
+  it('validate schedule: weekly without days, bad time or past once are rejected', () => {
+    const msg = 'Agenda inválida'
+    expect(check({ schedule: { kind: 'weekly', days: [], time: '09:00' } })).toBe(msg)
+    expect(check({ schedule: { kind: 'weekly', days: [7], time: '09:00' } })).toBe(msg)
+    expect(check({ schedule: { kind: 'daily', time: '24:00' } })).toBe(msg)
+    expect(check({ schedule: { kind: 'daily', time: '9:00' } })).toBe(msg)
+    expect(check({ schedule: { kind: 'once', at: now - 60_000 } })).toBe(msg)
+    expect(check({ schedule: { kind: 'once', at: now } })).toBe(msg)
+    expect(check({ schedule: { kind: 'daily', time: '23:59' } })).toBeNull()
+    expect(check({ schedule: { kind: 'daily', time: '00:00' } })).toBeNull()
+    expect(check({ schedule: { kind: 'weekly', days: [0, 6], time: '09:00' } })).toBeNull()
+    expect(check({ schedule: { kind: 'once', at: now + 60_000 } })).toBeNull()
+    expect(check({ schedule: { kind: 'manual' } })).toBeNull()
+  })
+})
+
+describe('labels', () => {
+  it('run title: name, dash, local dd/mm HH:MM with zero padding', () => {
+    expect(runTitle('Relatório', at(2026, 3, 5, 9, 7))).toBe('Relatório — 05/03 09:07')
+    expect(runTitle('Relatório', at(2026, 11, 30, 18, 0))).toBe('Relatório — 30/11 18:00')
+  })
+
+  it('schedule label per kind, Pausada when paused', () => {
+    const t = (schedule: TaskSchedule, active = true): ScheduledTask => task(schedule, 0, { active })
+    expect(scheduleLabel(t({ kind: 'daily', time: '18:00' }))).toBe('Todo dia 18:00')
+    expect(scheduleLabel(t({ kind: 'weekly', days: [3, 1], time: '09:00' }))).toBe('Seg, Qua 09:00')
+    expect(scheduleLabel(t({ kind: 'once', at: at(2026, 11, 30, 14, 0) }))).toBe('30/11 14:00')
+    expect(scheduleLabel(t({ kind: 'manual' }))).toBe('Manual')
+    expect(scheduleLabel(t({ kind: 'daily', time: '18:00' }, false))).toBe('Pausada')
+    expect(scheduleLabel(t({ kind: 'manual' }, false))).toBe('Pausada')
+  })
+
+  it('sidebar runs: the 3 newest first, more only above 3', () => {
+    const run = (n: number): TaskRun => ({ taskId: 't1', sessionId: `s${n}`, title: `r${n}`, startedAt: n * 1000 })
+    const five = [run(2), run(5), run(1), run(4), run(3)]
+    expect(sidebarRuns(five)).toEqual({ shown: [run(5), run(4), run(3)], more: true })
+    expect(sidebarRuns([run(1), run(3), run(2)])).toEqual({ shown: [run(3), run(2), run(1)], more: false })
+    expect(sidebarRuns([])).toEqual({ shown: [], more: false })
+  })
+
+  it('datetime-local input round trip in local time', () => {
+    expect(toLocalInput(at(2026, 3, 5, 9, 7))).toBe('2026-03-05T09:07')
+    expect(fromLocalInput('2026-03-05T09:07')).toBe(at(2026, 3, 5, 9, 7))
+    expect(fromLocalInput('')).toBeNull()
+    expect(fromLocalInput('amanhã')).toBeNull()
   })
 })

@@ -81,7 +81,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T2: Validation and labels
+### T2: Validation and labels ✅
 
 **What**: `validateTask`, `runTitle`, `scheduleLabel`, `sidebarRuns`, `toLocalInput`/`fromLocalInput`.
 **Where**: `src/shared/tasks.ts`
@@ -91,10 +91,10 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Cada mensagem da spec sai na condição dela, e só nela
-- [ ] Título "<nome> — dd/mm HH:MM" com zeros à esquerda
-- [ ] Rótulos "Todo dia HH:MM", "Seg, Qua HH:MM", "dd/mm HH:MM", "Manual", "Pausada"
-- [ ] Gate check passes: `npm test`
+- [x] Cada mensagem da spec sai na condição dela, e só nela
+- [x] Título "<nome> — dd/mm HH:MM" com zeros à esquerda
+- [x] Rótulos "Todo dia HH:MM", "Seg, Qua HH:MM", "dd/mm HH:MM", "Manual", "Pausada"
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
