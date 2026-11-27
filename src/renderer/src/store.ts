@@ -19,7 +19,6 @@ interface State {
   worktrees: Record<string, Worktree[]>
   /** Principal branch of each project, by project id. */
   principals: Record<string, PrincipalInfo>
-  expanded: Record<string, boolean>
   view: View
   inspectorTab: InspectorTab
   /** Session opened in the inspector (detail view), per worktree path. */
@@ -44,7 +43,6 @@ interface State {
   setProjects: (p: Project[]) => void
   setWorktrees: (projectId: string, list: Worktree[]) => void
   setPrincipal: (projectId: string, info: PrincipalInfo) => void
-  toggleProject: (id: string, open?: boolean) => void
   setView: (v: View) => void
   setInspectorTab: (t: InspectorTab) => void
   setOpenSession: (wt: string, id: string | null) => void
@@ -74,7 +72,6 @@ export const useStore = create<State>((set) => ({
   projects: [],
   worktrees: {},
   principals: {},
-  expanded: {},
   view: { kind: 'overview' },
   inspectorTab: 'sessions',
   openSession: {},
@@ -93,7 +90,6 @@ export const useStore = create<State>((set) => ({
   setProjects: (projects) => set({ projects }),
   setWorktrees: (projectId, list) => set((s) => ({ worktrees: { ...s.worktrees, [projectId]: list } })),
   setPrincipal: (projectId, info) => set((s) => ({ principals: { ...s.principals, [projectId]: info } })),
-  toggleProject: (id, open) => set((s) => ({ expanded: { ...s.expanded, [id]: open ?? !s.expanded[id] } })),
   setView: (view) => set({ view }),
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
   setOpenSession: (wt, id) => set((s) => ({ openSession: { ...s.openSession, [wt]: id } })),

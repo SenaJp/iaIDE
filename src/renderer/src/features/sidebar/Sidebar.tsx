@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
@@ -9,6 +9,8 @@ import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
 import { checkoutConfirm, principalRows } from '@shared/principalBranch'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
+import { COLLAPSE_ALL, afterWorktreeClick, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '@shared/sidebarCollapse'
+import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
 import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui'
@@ -32,6 +34,16 @@ const NO_WORKTREES: Worktree[] = []
 function hiddenByFilter(s: ReturnType<typeof useStore.getState>, paths: string[]): boolean {
   const viewing = s.view.kind === 'worktree' ? s.view.path : null
   return filterHides({ runningOnly: s.prefs.sidebarRunningOnly, live: s.live, seen: s.seen, paths, worktrees: worktreePaths(s.worktrees), viewing })
+}
+
+/** The button next to the eye and ⌘⇧E: collapse or expand every project and chat list, also those the eye filter hides. */
+export function toggleAllCollapsed(): Promise<void> {
+  const s = useStore.getState()
+  return savePrefs(withAllToggled(s.prefs, s.projects.map((p) => p.id), worktreePaths(s.worktrees)))
+}
+
+function setProjectOpen(id: string, open: boolean): void {
+  void savePrefs(withProjectOpen(useStore.getState().prefs, id, open))
 }
 
 export async function reloadProjects(): Promise<void> {
@@ -59,6 +71,7 @@ export function Sidebar(): ReactNode {
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
+  const collapseLabel = useStore((s) => collapseAllLabel(s.prefs, s.projects.map((p) => p.id)))
   // With a worktree open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
@@ -73,7 +86,7 @@ export function Sidebar(): ReactNode {
     try {
       const p = await call('projects:add', dir)
       await reloadProjects()
-      useStore.getState().toggleProject(p.id, true)
+      setProjectOpen(p.id, true)
     } catch (e) {
       setError(errorText(e))
     }
@@ -119,6 +132,11 @@ export function Sidebar(): ReactNode {
           <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
           </IconButton>
+          {collapseLabel && (
+            <IconButton label={`${collapseLabel} (${collapseAllShortcut(window.iaide.platform)})`} onClick={() => void toggleAllCollapsed()}>
+              {collapseLabel === COLLAPSE_ALL ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+            </IconButton>
+          )}
           <IconButton label="Novo chat em um projeto" onClick={() => void newChatInProject()}>
             <Plus size={14} />
           </IconButton>
@@ -184,8 +202,7 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
 const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
 
 function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
-  const open = useStore((s) => s.expanded[project.id] ?? true)
-  const toggle = useStore((s) => s.toggleProject)
+  const open = useStore((s) => projectOpen(s.prefs, project.id))
   const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
   const principal = useStore((s) => s.principals[project.id] ?? null)
   const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
@@ -212,7 +229,7 @@ function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project;
     else if (choice === 'copyPath') await copyText(project.repoPath)
     else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
     else if (choice === 'pin') setProjectPinned(project, pinTarget(project))
-    else if (choice === 'toggle') toggle(project.id, !open)
+    else if (choice === 'toggle') setProjectOpen(project.id, !open)
     else if (choice === 'remove') {
       const ok = await call('dialog:confirm', `Remover “${project.name}” do IAide?`, 'O repositório, as worktrees e as conversas continuam no disco; o projeto só sai da lista.', 'Remover')
       if (ok) await call('projects:remove', project.id).then(reloadProjects)
@@ -241,11 +258,11 @@ function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project;
           void menu()
         }}
       >
-        <button className="flex h-full shrink-0 items-center pl-1.5" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => toggle(project.id, !open)}>
+        <button className="flex h-full shrink-0 items-center pl-1.5" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => setProjectOpen(project.id, !open)}>
           <ChevronRight size={13} className={clsx('text-[var(--plate-muted)] transition-transform', open && 'rotate-90')} />
         </button>
         <ProjectAppearance project={project} reload={reloadProjects} />
-        <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => toggle(project.id, !open)}>
+        <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => setProjectOpen(project.id, !open)}>
           <span className="truncate text-[13px] font-semibold tracking-[0.01em]">{project.name}</span>
           {pinned && <Pin size={10} className="shrink-0 text-[var(--plate-muted)]" aria-label="Fixado" />}
           <span className="num ml-1 text-2xs text-[var(--plate-muted)]">{list.length}</span>
@@ -354,6 +371,8 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
   const setView = useStore((s) => s.setView)
   const state = live?.state ?? null
   const hidden = useStore((s) => hiddenByFilter(s, [wt.path]))
+  const showChats = useStore((s) => chatsOpen(s.prefs, wt.path))
+  const hint = useStore((s) => worktreeHint(s.prefs, wt.path, active))
   const [removing, setRemoving] = useState<number | null>(null)
 
   async function deleteChats(): Promise<void> {
@@ -382,6 +401,14 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
     else if (choice === 'removeWorktree') await startRemove()
   }
 
+  // A click on the open worktree flips its chat cards; on another one it opens it with its cards shown.
+  function select(): void {
+    const s = useStore.getState()
+    const next = afterWorktreeClick(s.prefs, wt.path, s.view.kind === 'worktree' ? s.view.path : null)
+    if (chatsOpen(next, wt.path) !== chatsOpen(s.prefs, wt.path)) void savePrefs(next)
+    setView({ kind: 'worktree', path: wt.path })
+  }
+
   if (hidden && removing === null) return null
   return (
     <div
@@ -394,7 +421,8 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
       }}
     >
       <button
-        onClick={() => setView({ kind: 'worktree', path: wt.path })}
+        onClick={select}
+        title={hint}
         className={clsx(
           'relative flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 text-left',
           // A chat waiting inside tints the whole row, not only the strip.
@@ -432,7 +460,7 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
           <Trash2 size={12} />
         </IconButton>
       )}
-      <ChatList path={wt.path} active={active} />
+      {showChats && <ChatList path={wt.path} active={active} />}
       {removing !== null && <RemoveDialog wt={wt} dirty={removing} onClose={() => setRemoving(null)} />}
     </div>
   )
