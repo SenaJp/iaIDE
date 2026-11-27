@@ -25,10 +25,18 @@ describe('collapsed preferences', () => {
     }
   })
 
-  it('stored strings are kept and other entries dropped', () => {
-    const p = withDefaults({ collapsedProjects: ['p1', 3, 'p2'], collapsedChats: [null, '/repo/wt'] } as unknown as Partial<Preferences>)
+  it('a stored list of strings is kept', () => {
+    const p = withDefaults({ collapsedProjects: ['p1', 'p2'], collapsedChats: ['/repo/wt'] })
     expect(p.collapsedProjects).toEqual(['p1', 'p2'])
     expect(p.collapsedChats).toEqual(['/repo/wt'])
+  })
+
+  it('a stored list with anything but strings collapses nothing', () => {
+    const p = withDefaults({ collapsedProjects: ['p1', 3, 'p2'], collapsedChats: [null, '/repo/wt'] } as unknown as Partial<Preferences>)
+    expect(p.collapsedProjects).toEqual([])
+    expect(p.collapsedChats).toEqual([])
+    expect(projectOpen(p, 'p1')).toBe(true)
+    expect(chatsOpen(p, '/repo/wt')).toBe(true)
   })
 })
 

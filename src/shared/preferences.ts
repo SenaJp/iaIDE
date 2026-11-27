@@ -50,9 +50,9 @@ export function toggleRunningOnly(prefs: Preferences): Preferences {
   return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
 }
 
-/** A stored list of ids or paths: its string entries; anything but an array gives none. */
+/** A stored list of ids or paths; anything but an array of strings gives none. */
 function stringList(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : []
 }
 
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */

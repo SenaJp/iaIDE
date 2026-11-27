@@ -162,7 +162,7 @@ Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "toggle all projects"`
 **C6** - Collapse-all hides the chats of every given worktree; expand-all shows them all (COL-06, P1 recolher AC 4, 6)
 Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "toggle all chats"`
 
-**C7** - Default and old stored preferences give empty collapsed lists; a non-array gives `[]`; non-string entries are dropped; stored strings are kept (COL-07, P2 lembrar AC 1-3)
+**C7** - Default and old stored preferences give empty collapsed lists; a non-array gives `[]`; a list with any non-string entry gives `[]`; a list of strings is kept (COL-07, P2 lembrar AC 1-3)
 Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "collapsed preferences"`
 
 **C8** - ⌘⇧E (Ctrl+Shift+E off macOS) matches; without Shift, with Option/Alt, the other platform's modifier, another key or auto-repeat it does not; label suffix is "⌘⇧E" / "Ctrl+Shift+E" (COL-08, P2 atalho AC 1, 3, 4)
