@@ -6,6 +6,7 @@ import type { MusicSettings } from './music'
 import type { PrincipalInfo } from './principalBranch'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
+import type { WaitReason } from './waitReason'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
 
 export interface Project {
@@ -153,6 +154,10 @@ export interface LiveStatus {
   lastEvent: string
   lastTool: string | null
   at: number
+  /** Why a `waiting` session waits (null otherwise; a text wait also needs no hook beyond `Stop`). */
+  wait: WaitReason | null
+  /** Ids of subagents and tasks the last `Stop` left running in the background. */
+  background: string[]
 }
 
 export type McpScope = 'user' | 'local' | 'project' | 'plugin'

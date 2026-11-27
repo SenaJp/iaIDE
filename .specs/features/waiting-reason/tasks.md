@@ -75,8 +75,8 @@ T1 → T2 → T3 → T4 → T5
 
 **Done when**:
 
-- [ ] `tests/waiting-reason.test.ts` cobre C6-C11, C26 (unidade e pelo servidor HTTP); `hook-bridge.test.ts` segue verde
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/waiting-reason.test.ts` cobre C6-C11, C26 (unidade e pelo servidor HTTP); `hook-bridge.test.ts` segue verde
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { HookBridge, nextStatus, turnEndedAfter, type HookEvent } from '../src/main/services/hookBridge'
+import type { LiveStatus } from '../src/shared/types'
 import { backgroundSuffix, notificationWait, textWait, toolWait, waitBody, waitLabel } from '../src/shared/waitReason'
 
 describe('textWait', () => {
@@ -102,5 +107,156 @@ describe('backgroundSuffix', () => {
     expect(backgroundSuffix(0)).toBe('')
     expect(backgroundSuffix(1)).toBe(' · 1 em segundo plano')
     expect(backgroundSuffix(3)).toBe(' · 3 em segundo plano')
+  })
+})
+
+const ev = (event: string, extra: Partial<HookEvent> = {}): HookEvent => ({
+  ptyId: null,
+  sessionId: 's1',
+  cwd: '/repo',
+  event,
+  toolName: null,
+  message: null,
+  source: null,
+  notificationType: null,
+  agentId: null,
+  lastMessage: null,
+  backgroundTasks: null,
+  ...extra
+})
+
+/** Feeds events in order the way the bridge does; each gets a later time. */
+function feed(...events: HookEvent[]): LiveStatus {
+  let st: LiveStatus | undefined
+  let ended = false
+  events.forEach((e, i) => {
+    st = nextStatus(st, e, ended, 1000 + i)
+    ended = turnEndedAfter(e, ended)
+  })
+  return st!
+}
+
+describe('nextStatus', () => {
+  it('C1 Stop asking to approve the spec waits for it', () => {
+    expect(feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Pronto.\n\nAprova o spec?' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, lastEvent: 'Stop' })
+  })
+
+  it('C25 Stop without a message stays idle', () => {
+    expect(feed(ev('UserPromptSubmit'), ev('Stop'))).toMatchObject({ state: 'idle', wait: null, lastEvent: 'Stop' })
+    expect(feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Merge feito.' }))).toMatchObject({ state: 'idle', wait: null })
+  })
+
+  it('C6 prompt clears a text wait', () => {
+    expect(feed(ev('Stop', { lastMessage: 'Aprova o spec?' }), ev('UserPromptSubmit'))).toMatchObject({ state: 'running', wait: null, lastEvent: 'UserPromptSubmit' })
+  })
+
+  it('C7 subagent after Stop changes nothing', () => {
+    const stop = feed(ev('UserPromptSubmit'), ev('PreToolUse', { toolName: 'Agent' }), ev('Stop', { lastMessage: 'Aprova o spec?', backgroundTasks: [{ id: 'a1', status: 'running' }] }))
+    const after = feed(
+      ev('UserPromptSubmit'),
+      ev('PreToolUse', { toolName: 'Agent' }),
+      ev('Stop', { lastMessage: 'Aprova o spec?', backgroundTasks: [{ id: 'a1', status: 'running' }] }),
+      ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }),
+      ev('PostToolUse', { toolName: 'Bash', agentId: 'a1' })
+    )
+    expect(after).toEqual(stop)
+    expect(after).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, lastEvent: 'Stop', lastTool: 'Agent', at: 1002 })
+    // A finished turn with no wait stays idle (and unread) too.
+    expect(feed(ev('Stop'), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'idle', lastEvent: 'Stop', at: 1000, lastTool: null })
+  })
+
+  it('C8 subagent inside the turn keeps running', () => {
+    expect(feed(ev('UserPromptSubmit'), ev('PreToolUse', { toolName: 'Agent' }), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'running', lastTool: 'Bash' })
+    // A new turn reopens: the next subagent tool after a prompt is running again.
+    expect(feed(ev('Stop'), ev('UserPromptSubmit'), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'running', lastEvent: 'PreToolUse' })
+    // A main tool call (woken by a task notification, no prompt) reopens the turn too.
+    expect(feed(ev('Stop'), ev('PreToolUse', { toolName: 'Read' }), ev('PreToolUse', { toolName: 'Bash', agentId: 'a1' }))).toMatchObject({ state: 'running', lastTool: 'Bash' })
+  })
+
+  it('C9 Stop keeps only running background ids', () => {
+    const st = feed(
+      ev('Stop', {
+        backgroundTasks: [
+          { id: 'a1', type: 'subagent', status: 'running' },
+          { id: 'b2', type: 'bash', status: 'completed' },
+          { id: 'c3', type: 'subagent', status: 'running' }
+        ]
+      })
+    )
+    expect(st.background).toEqual(['a1', 'c3'])
+    // The next Stop replaces the list.
+    expect(feed(ev('Stop', { backgroundTasks: [{ id: 'a1', status: 'running' }] }), ev('UserPromptSubmit'), ev('Stop', { backgroundTasks: [] })).background).toEqual([])
+  })
+
+  it('C10 SubagentStop drops its id and keeps the rest', () => {
+    const before = feed(ev('Stop', { lastMessage: 'Aprova o spec?', backgroundTasks: [{ id: 'a1', status: 'running' }, { id: 'c3', status: 'running' }] }))
+    const after = feed(
+      ev('Stop', { lastMessage: 'Aprova o spec?', backgroundTasks: [{ id: 'a1', status: 'running' }, { id: 'c3', status: 'running' }] }),
+      ev('SubagentStop', { agentId: 'a1' })
+    )
+    expect(after.background).toEqual(['c3'])
+    expect(after).toEqual({ ...before, background: ['c3'] })
+    // Without an agent id (the prompt-suggestion fork) nothing is dropped.
+    expect(feed(ev('Stop', { backgroundTasks: [{ id: 'a1', status: 'running' }] }), ev('SubagentStop')).background).toEqual(['a1'])
+  })
+
+  it('C11 prompt keeps background ids', () => {
+    expect(feed(ev('Stop', { backgroundTasks: [{ id: 'a1', status: 'running' }] }), ev('UserPromptSubmit')).background).toEqual(['a1'])
+  })
+
+  it('C26 bad background is no ids', () => {
+    expect(feed(ev('Stop')).background).toEqual([])
+    expect(feed(ev('Stop', { backgroundTasks: 'x' as unknown as unknown[] })).background).toEqual([])
+    expect(feed(ev('Stop', { backgroundTasks: [null, 3, { status: 'running' }, { id: 7, status: 'running' }] })).background).toEqual([])
+  })
+
+  it('question tools and notifications carry their reason', () => {
+    expect(feed(ev('PreToolUse', { toolName: 'AskUserQuestion' }))).toMatchObject({ state: 'waiting', wait: { kind: 'question' } })
+    expect(feed(ev('PreToolUse', { toolName: 'ExitPlanMode' }))).toMatchObject({ state: 'waiting', wait: { kind: 'plan' } })
+    expect(feed(ev('Notification', { message: 'Claude needs your permission to use Bash' }))).toMatchObject({ state: 'waiting', wait: { kind: 'permission', tool: 'Bash' } })
+    expect(feed(ev('PreToolUse', { toolName: 'AskUserQuestion' }), ev('PostToolUse', { toolName: 'AskUserQuestion' }))).toMatchObject({ state: 'running', wait: null })
+    expect(feed(ev('Stop', { lastMessage: 'Aprova o spec?' }), ev('Notification', { notificationType: 'idle_prompt' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, lastEvent: 'Stop' })
+  })
+})
+
+describe('HookBridge payload', () => {
+  let dir: string
+  let bridge: HookBridge
+  const got: LiveStatus[] = []
+
+  beforeEach(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iaide-wait-'))
+    got.length = 0
+    bridge = new HookBridge(path.join(dir, 'hook-settings.json'), (_ev, status) => got.push(status))
+    await bridge.start()
+  })
+  afterEach(() => {
+    bridge.stop()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  async function post(body: Record<string, unknown>): Promise<void> {
+    const settings = JSON.parse(fs.readFileSync(path.join(dir, 'hook-settings.json'), 'utf8'))
+    const url = /'(http:\/\/127\.0\.0\.1:\d+\/hook\?t=[0-9a-f]+)'/.exec(settings.hooks.Stop[0].hooks[0].command)![1]
+    const n = got.length
+    await fetch(url, { method: 'POST', body: JSON.stringify({ session_id: 's1', cwd: '/repo', ...body }) })
+    while (got.length === n) await new Promise((r) => setTimeout(r, 5))
+  }
+
+  it('C7 subagent after Stop changes nothing (captured payload shape)', async () => {
+    await post({ hook_event_name: 'UserPromptSubmit' })
+    await post({ hook_event_name: 'PreToolUse', tool_name: 'Agent' })
+    await post({
+      hook_event_name: 'Stop',
+      last_assistant_message: 'Agent launched in background.\n\nAprova o spec?',
+      background_tasks: [{ id: 'ae7729c30f3af9906', type: 'subagent', status: 'running', agent_type: 'general-purpose' }]
+    })
+    const stop = bridge.live.get('s1')!
+    expect(stop).toMatchObject({ state: 'waiting', wait: { kind: 'spec' }, background: ['ae7729c30f3af9906'] })
+    await new Promise((r) => setTimeout(r, 5))
+    await post({ hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: 'ae7729c30f3af9906', agent_type: 'general-purpose' })
+    expect(bridge.live.get('s1')).toEqual(stop)
+    await post({ hook_event_name: 'SubagentStop', agent_id: 'ae7729c30f3af9906', last_assistant_message: 'done' })
+    expect(bridge.live.get('s1')).toEqual({ ...stop, background: [] })
   })
 })
