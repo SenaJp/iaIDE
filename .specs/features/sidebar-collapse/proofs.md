@@ -1,6 +1,6 @@
 # sidebar-collapse proofs
 
-**HEAD**: de84692
+**HEAD**: 9f38198
 **Tree**: clean
 **Result**: 11 pass, 0 fail; mutations 3 killed, 0 not
 
