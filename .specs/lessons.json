@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 65,
+  "next_id": 67,
   "lessons": [
     {
       "id": "L-001",
@@ -1168,6 +1168,42 @@
       ],
       "created": "2026-11-27T13:33:31Z",
       "last_seen": "2026-11-27T13:33:31Z"
+    },
+    {
+      "id": "L-065",
+      "key": "surviving_mutant::put the main process decision of what a hook event announces in a pure shared function tested with the status the bridge returns wiring left in index ts survives mutation",
+      "text": "Put the main-process decision of what a hook event announces in a pure shared function tested with the status the bridge returns; wiring left in index.ts survives mutation.",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "waiting-reason"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts:269 (C21) (main)"
+      ],
+      "created": "2026-11-27T20:26:30Z",
+      "last_seen": "2026-11-27T20:26:30Z"
+    },
+    {
+      "id": "L-066",
+      "key": "ac_gap::before writing hook state rules capture real payloads claude p with hooks that dump stdin and walk a real background turn task notification and subagent hand back arrive as userpromptsubmit",
+      "text": "Before writing hook-state rules, capture real payloads (claude -p with hooks that dump stdin) and walk a real background turn: task-notification and subagent hand-back arrive as UserPromptSubmit.",
+      "signal": "ac_gap",
+      "scope": "hooks",
+      "status": "candidate",
+      "features": [
+        "waiting-reason"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "WR-27 (hooks)"
+      ],
+      "created": "2026-11-27T20:26:30Z",
+      "last_seen": "2026-11-27T20:26:30Z"
     }
   ]
 }

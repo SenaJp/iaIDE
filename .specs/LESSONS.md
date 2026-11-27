@@ -396,6 +396,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: shortcuts.ts:21 (C8) (shortcuts)
 - last seen: 2026-11-27T13:33:31Z
 
+### L-065 - Put the main-process decision of what a hook event announces in a pure shared function tested with the status the bridge returns; wiring left in index.ts survives mutation.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: waiting-reason
+- evidence: src/main/index.ts:269 (C21) (main)
+- last seen: 2026-11-27T20:26:30Z
+
+### L-066 - Before writing hook-state rules, capture real payloads (claude -p with hooks that dump stdin) and walk a real background turn: task-notification and subagent hand-back arrive as UserPromptSubmit.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `hooks` · harmful: 0
+- features: waiting-reason
+- evidence: WR-27 (hooks)
+- last seen: 2026-11-27T20:26:30Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
