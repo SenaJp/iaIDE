@@ -39,6 +39,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 | Segundo plano após o turno | Estado do turno + " · N em segundo plano"; nunca "Rodando" | Usuário: "Estado do turno + 'N em segundo plano' (Recomendado)" | y |
 | Qual trecho do texto é lido | O último parágrafo depois de tirar blocos de código cercados (```` ``` ````) | A pergunta ou pedido fica no fim; código citado não é pergunta | y (agente; segue a escolha "qualquer pergunta") |
 | Palavras de aprovação | `aprov`, `approv`, `confirm`, "posso/podemos seguir/prosseguir/continuar/começar/implementar", "sigo?", "go ahead", "proceed" | Formas comuns em pt-BR e inglês que o Claude usa para pedir aprovação | y (agente) |
+| Aprovação só relatada ("Spec aprovado e mergeado.") | Não é espera: a palavra de aprovação só conta com um pedido no parágrafo (`?` ou "aguardo", "me diz", "me avisa", "seu ok", "teu ok", "let me know") | Ajuste do agente durante o build: sem o pedido, todo relatório de merge ficaria âmbar | y (agente, mid-build) |
 | Assunto da aprovação | "spec" → spec; "tasks"/"tarefas" → tasks; "plano"/"plan" → plano; testados nessa ordem; nenhum → aprovação genérica "Aguardando aprovação" | spec/tasks/plano são os três que o fluxo do usuário pede | y (agente) |
 | Permissão sem nome de ferramenta | `Notification` cuja mensagem não traz "permission to use <X>" mostra "Aguardando você" | O texto existe e o hook não diz o motivo | y (agente) |
 | Contagem de segundo plano | Vem de `background_tasks` (só `status: 'running'`) do último `Stop`; o `SubagentStop` de um subagente tira o `agent_id` dele | São os únicos sinais que os hooks dão | y (reproduzido) |
@@ -56,7 +57,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 
 **Acceptance Criteria**:
 
-1. WHEN o hook `Stop` chega e o último parágrafo de `last_assistant_message` (sem blocos de código) tem palavra de aprovação THEN o sistema SHALL pôr a sessão em `waiting` com o motivo de aprovação.
+1. WHEN o hook `Stop` chega e o último parágrafo de `last_assistant_message` (sem blocos de código) tem palavra de aprovação e um pedido (`?` no parágrafo, ou "aguardo", "me diz", "me avisa", "seu ok", "teu ok", "let me know") THEN o sistema SHALL pôr a sessão em `waiting` com o motivo de aprovação.
 2. WHEN o hook `Stop` chega, sem palavra de aprovação, e alguma linha do último parágrafo termina em `?` (ignorando espaços, `*`, `_`, `` ` ``, `)` e emoji depois dele) THEN o sistema SHALL pôr a sessão em `waiting` com o motivo `answer`.
 3. WHEN o hook `Stop` chega sem aprovação nem pergunta no último parágrafo, ou sem `last_assistant_message` THEN o sistema SHALL pôr a sessão em `idle`, como hoje.
 4. IF a única pergunta ou palavra de aprovação do texto está dentro de um bloco de código cercado THEN o sistema SHALL não contá-la.
@@ -120,6 +121,7 @@ Duas causas, as duas reproduzidas capturando os hooks do `claude` 2.1.303 (`clau
 
 ## Edge Cases
 
+- IF o último parágrafo só relata uma aprovação, sem pedido THEN o sistema SHALL não contá-lo como espera de aprovação (coberto por WR-01).
 - IF `last_assistant_message` não vem (CLI antigo) THEN o sistema SHALL tratar o `Stop` como hoje (`idle`).
 - IF `background_tasks` não vem ou não é lista THEN o sistema SHALL guardar nenhum id.
 - WHEN o texto termina com um bloco de código depois da pergunta THEN o sistema SHALL ler o último parágrafo fora do código.

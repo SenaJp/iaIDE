@@ -1,0 +1,90 @@
+// Why a live session waits for the user, and the text each view shows for it. Pure rules shared by main and renderer.
+
+/**
+ * `spec`/`tasks`/`plan`/`approval` = asks for an approval; `answer` = ends the turn with a question in text;
+ * `question` = `AskUserQuestion`; `permission` = a permission prompt for `tool`; `input` = any other `Notification`.
+ */
+export type WaitKind = 'spec' | 'tasks' | 'plan' | 'approval' | 'answer' | 'question' | 'permission' | 'input'
+
+export interface WaitReason {
+  kind: WaitKind
+  tool?: string
+}
+
+const APPROVAL = /aprov|approv|confirm|\b(posso|podemos)\s+(seguir|prosseguir|continuar|come[cç]ar|implementar)\b|\bsigo\?|\bgo ahead\b|\bproceed\b/i
+/** Without one of these, an approval word only reports ("Spec aprovado e mergeado."). */
+const REQUEST = /\?|\baguardo\b|\bme (diz|avisa)\b|\b(seu|teu) ok\b|\blet me know\b/i
+/** What may follow the `?` of a question line: markdown closers and emoji. */
+const TRAILER = /[\s*_`)\p{Extended_Pictographic}️‍]+$/u
+
+/** Last paragraph of the text outside fenced code blocks: where Claude puts its question or request. */
+function lastParagraph(text: string): string {
+  const prose = text.replace(/```[\s\S]*?(```|$)/g, '')
+  const paragraphs = prose.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  return paragraphs[paragraphs.length - 1] ?? ''
+}
+
+function approvalSubject(p: string): WaitKind {
+  if (/\bspecs?\b/i.test(p)) return 'spec'
+  if (/\b(tasks?|tarefas?)\b/i.test(p)) return 'tasks'
+  if (/\b(plano|plan)\b/i.test(p)) return 'plan'
+  return 'approval'
+}
+
+/** What the last message of a turn (`Stop`'s `last_assistant_message`) waits for, or null when it waits for nothing. */
+export function textWait(message: string | null | undefined): WaitReason | null {
+  const p = lastParagraph(message ?? '')
+  if (!p) return null
+  if (APPROVAL.test(p) && REQUEST.test(p)) return { kind: approvalSubject(p) }
+  if (p.split('\n').some((line) => line.replace(TRAILER, '').endsWith('?'))) return { kind: 'answer' }
+  return null
+}
+
+/** A `Notification` (not the idle reminder): a permission prompt names its tool. */
+export function notificationWait(message: string | null | undefined): WaitReason {
+  const tool = /permission to use ([^\s.,;:!?]+)/i.exec(message ?? '')?.[1]
+  return tool ? { kind: 'permission', tool } : { kind: 'input' }
+}
+
+/** Tools that stop the turn until the user answers. */
+export function toolWait(toolName: string | null | undefined): WaitReason | null {
+  if (toolName === 'AskUserQuestion') return { kind: 'question' }
+  if (toolName === 'ExitPlanMode') return { kind: 'plan' }
+  return null
+}
+
+const LABEL: Record<WaitKind, string> = {
+  spec: 'Aprovar spec',
+  tasks: 'Aprovar tasks',
+  plan: 'Aprovar plano',
+  approval: 'Aguardando aprovação',
+  answer: 'Aguardando resposta',
+  question: 'Pergunta pra você',
+  permission: 'Aguardando você',
+  input: 'Aguardando você'
+}
+
+export function waitLabel(w: WaitReason): string {
+  return w.kind === 'permission' && w.tool ? `Permissão · ${w.tool}` : LABEL[w.kind]
+}
+
+const BODY: Record<WaitKind, string> = {
+  spec: 'Claude quer aprovar o spec',
+  tasks: 'Claude quer aprovar as tasks',
+  plan: 'Claude quer aprovar um plano',
+  approval: 'Claude aguarda sua aprovação',
+  answer: 'Claude tem uma pergunta para você',
+  question: 'Claude tem uma pergunta para você',
+  permission: 'Claude aguarda você',
+  input: 'Claude aguarda você'
+}
+
+/** Text of the notification a wait announces. */
+export function waitBody(w: WaitReason): string {
+  return BODY[w.kind]
+}
+
+/** Appended to a stopped or waiting session's text while subagents or tasks still run in the background. */
+export function backgroundSuffix(n: number): string {
+  return n > 0 ? ` · ${n} em segundo plano` : ''
+}
