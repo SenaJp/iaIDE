@@ -16,8 +16,8 @@ export interface WaitReason {
 const APPROVAL = /aprov|approv|confirm|\b(posso|podemos)\s+(seguir|prosseguir|continuar|come[cç]ar|implementar)\b|\bsigo\?|\bgo ahead\b|\bproceed\b/i
 /** Without one of these, an approval word only reports ("Spec aprovado e mergeado."). */
 const REQUEST = /\?|\baguardo\b|\bme (diz|avisa)\b|\b(seu|teu) ok\b|\blet me know\b/i
-/** What may follow the `?` of a question line: markdown closers and emoji. */
-const TRAILER = /[\s*_`)\p{Extended_Pictographic}️‍]+$/u
+/** What may follow the `?` of a question line: markdown closers and emoji, with skin tones, flags and keycaps. */
+const TRAILER = /(?:[\s*_`)\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0F\u200D]|[0-9#*]\uFE0F?\u20E3)+$/u
 
 /** Last paragraph of the text outside fenced code blocks: where Claude puts its question or request. */
 function lastParagraph(text: string): string {

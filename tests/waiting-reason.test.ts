@@ -23,6 +23,12 @@ describe('textWait', () => {
     expect(textWait('Duas opções:\n\n- A\n- B\n\n**Qual prefere?** 🤔')).toEqual({ kind: 'answer' })
     expect(textWait('Antes de seguir:\n1. Usa Postgres?\n2. Mantém a API antiga')).toEqual({ kind: 'answer' })
     expect(textWait('Pergunta (`foo?`)')).toEqual({ kind: 'answer' })
+    expect(textWait('Fiz.\n\nQual prefere? 👍🏽')).toEqual({ kind: 'answer' })
+    expect(textWait('Fiz.\n\nQual prefere? 🇧🇷')).toEqual({ kind: 'answer' })
+    expect(textWait('Fiz.\n\nQual prefere? 1️⃣')).toEqual({ kind: 'answer' })
+    expect(textWait('Fiz.\n\nQual prefere? 👨‍💻 ✅')).toEqual({ kind: 'answer' })
+    // A number after the question is text, not a keycap.
+    expect(textWait('Fiz.\n\nQual prefere? 1')).toBeNull()
   })
 
   it('C3 plain text is no wait', () => {
