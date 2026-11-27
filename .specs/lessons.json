@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 65,
+  "next_id": 69,
   "lessons": [
     {
       "id": "L-001",
@@ -275,17 +275,19 @@
       "text": "Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.",
       "signal": "spec_precision_gap",
       "scope": "renderer",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "env-editor"
+        "env-editor",
+        "scheduled-tasks"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "C9 C10 EnvPanel.tsx reveal wiring (renderer)"
+        "C9 C10 EnvPanel.tsx reveal wiring (renderer)",
+        "src/renderer/src/features/sessions/sessionMenu.ts openChat (C33) (renderer)"
       ],
       "created": "2026-11-04T13:55:09Z",
-      "last_seen": "2026-11-04T13:55:09Z"
+      "last_seen": "2026-11-27T21:20:47Z"
     },
     {
       "id": "L-016",
@@ -545,17 +547,19 @@
       "text": "Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.",
       "signal": "spec_precision_gap",
       "scope": "specs",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "attention"
+        "attention",
+        "scheduled-tasks"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "proofs.md C24 (specs)"
+        "proofs.md C24 (specs)",
+        "tasks.md C36 (specs)"
       ],
       "created": "2026-11-04T19:46:38Z",
-      "last_seen": "2026-11-04T19:46:38Z"
+      "last_seen": "2026-11-27T21:20:48Z"
     },
     {
       "id": "L-031",
@@ -1168,6 +1172,78 @@
       ],
       "created": "2026-11-27T13:33:31Z",
       "last_seen": "2026-11-27T13:33:31Z"
+    },
+    {
+      "id": "L-065",
+      "key": "ac_gap::count user facing text limits in code points not utf 16 units and test them with emoji",
+      "text": "Count user-facing text limits in code points, not UTF-16 units, and test them with emoji.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "scheduled-tasks"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/tasks.ts:76-78 (C3, C4) (shared)"
+      ],
+      "created": "2026-11-27T21:20:46Z",
+      "last_seen": "2026-11-27T21:20:46Z"
+    },
+    {
+      "id": "L-066",
+      "key": "spec_precision_gap::put main process event routing rules in a pure shared function with a unit test conditions inline in src main index ts have no tests and survive mutation",
+      "text": "Put main-process event routing rules in a pure shared function with a unit test; conditions inline in src/main/index.ts have no tests and survive mutation.",
+      "signal": "spec_precision_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "scheduled-tasks"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts isBusy (C15) (main)"
+      ],
+      "created": "2026-11-27T21:20:48Z",
+      "last_seen": "2026-11-27T21:20:48Z"
+    },
+    {
+      "id": "L-067",
+      "key": "ac_gap::say in the spec whether each new desktop notification follows the notifications switch in preferencias",
+      "text": "Say in the spec whether each new desktop notification follows the notifications switch in Preferências.",
+      "signal": "ac_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "scheduled-tasks"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/index.ts scheduler notify (TSK-15, TSK-20, TSK-21) (specs)"
+      ],
+      "created": "2026-11-27T21:20:49Z",
+      "last_seen": "2026-11-27T21:20:49Z"
+    },
+    {
+      "id": "L-068",
+      "key": "ac_gap::apply a not in the past rule only to a value the user changed or saved records become uneditable once their date passes",
+      "text": "Apply a not-in-the-past rule only to a value the user changed, or saved records become uneditable once their date passes.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "scheduled-tasks"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/taskStore.ts:65 (TSK-06) (shared)"
+      ],
+      "created": "2026-11-27T21:20:49Z",
+      "last_seen": "2026-11-27T21:20:49Z"
     }
   ]
 }

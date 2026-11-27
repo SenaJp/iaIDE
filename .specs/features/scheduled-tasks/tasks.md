@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/scheduled-tasks/design.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-27 - user: "Aprovo"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`

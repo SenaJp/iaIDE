@@ -184,47 +184,47 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| TSK-01 | P1: Criar e editar | Tasks | Pending |
-| TSK-02 | P1: Criar e editar | Tasks | Pending |
-| TSK-03 | P1: Criar e editar | Tasks | Pending |
-| TSK-04 | P1: Criar e editar | Tasks | Pending |
-| TSK-05 | P1: Criar e editar | Tasks | Pending |
-| TSK-06 | P1: Criar e editar | Tasks | Pending |
-| TSK-07 | P1: Criar e editar | Tasks | Pending |
-| TSK-08 | P1: Criar e editar | Tasks | Pending |
-| TSK-09 | P1: Disparo agendado | Tasks | Pending |
-| TSK-10 | P1: Disparo agendado | Tasks | Pending |
-| TSK-11 | P1: Disparo agendado | Tasks | Pending |
-| TSK-12 | P1: Disparo agendado | Tasks | Pending |
-| TSK-13 | P1: Disparo agendado | Tasks | Pending |
-| TSK-14 | P1: Disparo agendado | Tasks | Pending |
-| TSK-15 | P1: Disparo agendado | Tasks | Pending |
-| TSK-16 | P1: Disparo agendado | Tasks | Pending |
-| TSK-17 | P1: Disparo agendado | Tasks | Pending |
-| TSK-18 | P1: Disparo agendado | Tasks | Pending |
-| TSK-19 | P1: Disparo agendado | Tasks | Pending |
-| TSK-20 | P1: Disparo agendado | Tasks | Pending |
-| TSK-21 | P1: Disparo agendado | Tasks | Pending |
-| TSK-22 | P1: Disparo agendado | Tasks | Pending |
-| TSK-23 | P1: Rodar agora | Tasks | Pending |
-| TSK-24 | P1: Rodar agora | Tasks | Pending |
-| TSK-25 | P1: Minimizar seções | Tasks | Pending |
-| TSK-26 | P1: Minimizar seções | Tasks | Pending |
-| TSK-27 | P1: Minimizar seções | Tasks | Pending |
-| TSK-28 | P1: Minimizar seções | Tasks | Pending |
-| TSK-29 | P1: Minimizar seções | Tasks | Pending |
-| TSK-30 | P2: Lista e histórico | Tasks | Pending |
-| TSK-31 | P2: Lista e histórico | Tasks | Pending |
-| TSK-32 | P2: Lista e histórico | Tasks | Pending |
-| TSK-33 | P2: Lista e histórico | Tasks | Pending |
-| TSK-34 | P2: Lista e histórico | Tasks | Pending |
-| TSK-35 | P2: Pausar e excluir | Tasks | Pending |
-| TSK-36 | P2: Pausar e excluir | Tasks | Pending |
-| TSK-37 | P2: Pausar e excluir | Tasks | Pending |
-| TSK-38 | P1: Criar e editar | Tasks | Pending |
-| TSK-39 | P1: Disparo agendado | Tasks | Pending |
+| TSK-01 | P1: Criar e editar | Done | Verified |
+| TSK-02 | P1: Criar e editar | Done | Verified |
+| TSK-03 | P1: Criar e editar | Done | Verified |
+| TSK-04 | P1: Criar e editar | Done | Verified |
+| TSK-05 | P1: Criar e editar | Done | Verified |
+| TSK-06 | P1: Criar e editar | Done | Verified |
+| TSK-07 | P1: Criar e editar | Done | Verified |
+| TSK-08 | P1: Criar e editar | Done | Verified |
+| TSK-09 | P1: Disparo agendado | Done | Verified |
+| TSK-10 | P1: Disparo agendado | Done | Verified |
+| TSK-11 | P1: Disparo agendado | Done | Verified |
+| TSK-12 | P1: Disparo agendado | Done | Verified |
+| TSK-13 | P1: Disparo agendado | Done | Verified |
+| TSK-14 | P1: Disparo agendado | Done | Verified |
+| TSK-15 | P1: Disparo agendado | Done | Verified |
+| TSK-16 | P1: Disparo agendado | Done | Verified |
+| TSK-17 | P1: Disparo agendado | Done | Verified |
+| TSK-18 | P1: Disparo agendado | Done | Verified |
+| TSK-19 | P1: Disparo agendado | Done | Verified |
+| TSK-20 | P1: Disparo agendado | Done | Verified |
+| TSK-21 | P1: Disparo agendado | Done | Verified |
+| TSK-22 | P1: Disparo agendado | Done | Verified |
+| TSK-23 | P1: Rodar agora | Done | Verified |
+| TSK-24 | P1: Rodar agora | Done | Verified |
+| TSK-25 | P1: Minimizar seções | Done | Verified |
+| TSK-26 | P1: Minimizar seções | Done | Verified |
+| TSK-27 | P1: Minimizar seções | Done | Verified |
+| TSK-28 | P1: Minimizar seções | Done | Verified |
+| TSK-29 | P1: Minimizar seções | Done | Verified |
+| TSK-30 | P2: Lista e histórico | Done | Verified |
+| TSK-31 | P2: Lista e histórico | Done | Verified |
+| TSK-32 | P2: Lista e histórico | Done | Verified |
+| TSK-33 | P2: Lista e histórico | Done | Verified |
+| TSK-34 | P2: Lista e histórico | Done | Verified |
+| TSK-35 | P2: Pausar e excluir | Done | Verified |
+| TSK-36 | P2: Pausar e excluir | Done | Verified |
+| TSK-37 | P2: Pausar e excluir | Done | Verified |
+| TSK-38 | P1: Criar e editar | Done | Verified |
+| TSK-39 | P1: Disparo agendado | Done | Verified |
 
-**Coverage:** 37 total, 0 mapped to tasks, 37 unmapped ⚠️ (mapped in tasks.md)
+**Coverage:** 39 total, 39 mapped to tasks and checks, 0 unmapped
 
 ---
 
