@@ -9,7 +9,7 @@ import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
 import { checkoutConfirm, principalRows } from '@shared/principalBranch'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
-import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, withProjectOpen, worktreeClick, worktreeHint } from '@shared/sidebarCollapse'
+import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, sectionOpen, withProjectOpen, worktreeClick, worktreeHint } from '@shared/sidebarCollapse'
 import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
@@ -17,6 +17,7 @@ import { Button, IconButton, STATE_LABEL, stateColor } from '../../components/ui
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
 import { ChatList } from './ChatList'
+import { SectionTitle, TaskSection } from '../tasks/TaskSection'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
@@ -71,6 +72,7 @@ export function Sidebar(): ReactNode {
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
   const collapseLabel = useStore((s) => collapseAllLabel(s.prefs, s.projects.map((p) => p.id)))
+  const projectsOpen = useStore((s) => sectionOpen(s.prefs, 'projects'))
   // With a worktree open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
@@ -125,8 +127,10 @@ export function Sidebar(): ReactNode {
         </NavItem>
       </nav>
 
+      <TaskSection />
+
       <div className="flex items-center justify-between px-3 pt-2 pb-1">
-        <span className="text-2xs font-medium text-ink-faint">Projetos</span>
+        <SectionTitle section="projects">Projetos</SectionTitle>
         <div className="flex items-center gap-0.5">
           <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
@@ -147,18 +151,22 @@ export function Sidebar(): ReactNode {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {error && <p className="mx-1 mb-2 text-2xs text-err selectable">{error}</p>}
-        {projects.length === 0 && (
-          <div className="mx-1 mt-2 rounded-[6px] border border-dashed border-line p-3 text-xs text-ink-muted">
-            Adicione um repositório git para criar demandas em worktrees separadas.
-            <Button className="mt-3" size="sm" onClick={addProject}>
-              <FolderPlus size={13} /> Adicionar projeto
-            </Button>
-          </div>
+        {projectsOpen && (
+          <>
+            {projects.length === 0 && (
+              <div className="mx-1 mt-2 rounded-[6px] border border-dashed border-line p-3 text-xs text-ink-muted">
+                Adicione um repositório git para criar demandas em worktrees separadas.
+                <Button className="mt-3" size="sm" onClick={addProject}>
+                  <FolderPlus size={13} /> Adicionar projeto
+                </Button>
+              </div>
+            )}
+            {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
+            {sortProjects(projects).map((p) => (
+              <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
+            ))}
+          </>
         )}
-        {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
-        {sortProjects(projects).map((p) => (
-          <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
-        ))}
       </div>
 
       <div className="border-t border-line px-2 py-2">

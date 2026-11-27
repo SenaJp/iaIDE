@@ -268,7 +268,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T11: Tasks section in the sidebar
+### T11: Tasks section in the sidebar ✅
 
 **What**: `TaskSection` acima de "Projetos" (cabeçalho no estilo do print, chevron, "+", linhas com rótulo da agenda, 3 execuções, "Ver todas", vazio) e título "Projetos" minimizável.
 **Where**: `src/renderer/src/features/tasks/TaskSection.tsx`
@@ -278,8 +278,8 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Seção desenhada como `.specs/features/scheduled-tasks/captures/sidebar-current.png` no cabeçalho
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Seção desenhada como `.specs/features/scheduled-tasks/captures/sidebar-current.png` no cabeçalho
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

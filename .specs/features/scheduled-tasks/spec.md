@@ -225,7 +225,11 @@ Implicit-requirement dimensions: validation (TSK-03..06), failure states (TSK-21
 
 ## Differences from the source
 
-None - the product matches the source; the "Tarefas" section is an addition above it.
+The "Tarefas" section is an addition above the source's "Projetos" header.
+
+| Source shows | Product shows | Confirmed |
+| ------------ | ------------- | --------- |
+| "Projetos" title without a chevron | Chevron before "Projetos" (and "Tarefas"); a click minimizes the list | y - AD-002 |
 
 ## Sources
 
