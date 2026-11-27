@@ -272,6 +272,10 @@ export interface PtySpawnRequest {
   sessionId?: string
   cols: number
   rows: number
+  /** New chat only: sent as the first message (scheduled tasks). */
+  prompt?: string
+  /** New chat only: start claude with `--dangerously-skip-permissions`. */
+  skipPermissions?: boolean
 }
 
 export interface PtyInfo {

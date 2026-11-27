@@ -9,12 +9,16 @@ export function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`
 }
 
-/** Build the command line run inside the user's login shell. */
-export function claudeCommand(req: Pick<PtySpawnRequest, 'mode'>, sessionId: string, settingsFile: string | null): string | null {
+/** Build the command line run inside the user's login shell; a new chat may start with a first prompt (a scheduled task). */
+export function claudeCommand(req: Pick<PtySpawnRequest, 'mode' | 'prompt' | 'skipPermissions'>, sessionId: string, settingsFile: string | null): string | null {
   if (req.mode === 'shell') return null
   const settings = settingsFile ? ` --settings ${shellQuote(settingsFile)}` : ''
   const id = shellQuote(sessionId)
-  return req.mode === 'resume' ? `claude --resume ${id}${settings}` : `claude --session-id ${id}${settings}`
+  if (req.mode === 'resume') return `claude --resume ${id}${settings}`
+  const skip = req.skipPermissions ? ' --dangerously-skip-permissions' : ''
+  // `--` so a prompt starting with "-" is never read as an option.
+  const prompt = req.prompt ? ` -- ${shellQuote(req.prompt)}` : ''
+  return `claude --session-id ${id}${settings}${skip}${prompt}`
 }
 
 // Markers a parent Claude Code session leaves in the environment. If iaIDE itself was launched from a

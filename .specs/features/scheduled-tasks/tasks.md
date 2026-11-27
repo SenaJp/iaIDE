@@ -167,7 +167,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T6: Claude command with prompt
+### T6: Claude command with prompt ✅
 
 **What**: `PtySpawnRequest.prompt?` e `skipPermissions?`; `claudeCommand` acrescenta `--dangerously-skip-permissions` e `-- '<prompt>'`.
 **Where**: `src/main/services/pty.ts`
@@ -177,9 +177,9 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Prompt com aspas, `$`, crase e quebra de linha chega intacto (comando avaliado por `sh -c 'printf'`)
-- [ ] Flag só com `skipPermissions: true`
-- [ ] Gate check passes: `npm test`
+- [x] Prompt com aspas, `$`, crase e quebra de linha chega intacto (comando avaliado por `sh -c 'printf'`)
+- [x] Flag só com `skipPermissions: true`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
