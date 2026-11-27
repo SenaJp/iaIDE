@@ -129,12 +129,12 @@ Persistence: coberta por P2 "Lembrar o recolhido" (Preferências, com preenchime
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| COL-01 | P1: Worktree - alternar (AC 1-3) | Tasks | Pending |
-| COL-02 | P1: Worktree - padrão visível (AC 4, edge case 1) | Tasks | Pending |
-| COL-03 | P1: Worktree - dica (AC 5) | Tasks | Pending |
-| COL-04 | P1: Recolher tudo - rótulo (AC 1-2, 7) | Tasks | Pending |
-| COL-05 | P1: Recolher tudo - projetos (AC 3, 5, edge case 2) | Tasks | Pending |
-| COL-06 | P1: Recolher tudo - conversas (AC 4, 6) | Tasks | Pending |
+| COL-01 | P1: Worktree - alternar (AC 1-3) | T2, T4 | Implementing |
+| COL-02 | P1: Worktree - padrão visível (AC 4, edge case 1) | T2, T4 | Implementing |
+| COL-03 | P1: Worktree - dica (AC 5) | T2, T4 | Implementing |
+| COL-04 | P1: Recolher tudo - rótulo (AC 1-2, 7) | T2, T4 | Implementing |
+| COL-05 | P1: Recolher tudo - projetos (AC 3, 5, edge case 2) | T2, T4 | Implementing |
+| COL-06 | P1: Recolher tudo - conversas (AC 4, 6) | T2, T4 | Implementing |
 | COL-07 | P2: Lembrar o recolhido (AC 1-3) | T1, T4 | Implementing |
 | COL-08 | P2: Atalho ⌘⇧E (AC 1-4) | Tasks | Pending |
 

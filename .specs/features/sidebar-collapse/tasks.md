@@ -82,8 +82,8 @@ T4 → T5
 
 **Done when**:
 
-- [ ] `tests/sidebar-collapse.test.ts` covers each COL-01 to COL-06 rule and both edge cases
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] `tests/sidebar-collapse.test.ts` covers each COL-01 to COL-06 rule and both edge cases
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: build

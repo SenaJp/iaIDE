@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import { afterWorktreeClick, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '../src/shared/sidebarCollapse'
 import type { Preferences } from '../src/shared/types'
+
+const prefs = (p: Partial<Preferences> = {}): Preferences => ({ ...DEFAULT_PREFERENCES, ...p })
 
 describe('collapsed preferences', () => {
   it('default and old stored preferences collapse nothing', () => {
@@ -25,5 +28,126 @@ describe('collapsed preferences', () => {
     const p = withDefaults({ collapsedProjects: ['p1', 3, 'p2'], collapsedChats: [null, '/repo/wt'] } as unknown as Partial<Preferences>)
     expect(p.collapsedProjects).toEqual(['p1', 'p2'])
     expect(p.collapsedChats).toEqual(['/repo/wt'])
+  })
+})
+
+describe('worktree click', () => {
+  it('clicking the open worktree hides its chats, clicking again shows them', () => {
+    const hidden = afterWorktreeClick(prefs(), '/a', '/a')
+    expect(chatsOpen(hidden, '/a')).toBe(false)
+    const shown = afterWorktreeClick(hidden, '/a', '/a')
+    expect(chatsOpen(shown, '/a')).toBe(true)
+  })
+
+  it('clicking another worktree shows its chats and leaves the open one as it was', () => {
+    const p = afterWorktreeClick(prefs({ collapsedChats: ['/a', '/b'] }), '/b', '/a')
+    expect(chatsOpen(p, '/b')).toBe(true)
+    expect(chatsOpen(p, '/a')).toBe(false)
+    const q = afterWorktreeClick(prefs(), '/b', '/a')
+    expect(chatsOpen(q, '/b')).toBe(true)
+    expect(chatsOpen(q, '/a')).toBe(true)
+    // Nothing open yet (overview on screen): the click opens the worktree with its chats.
+    expect(chatsOpen(afterWorktreeClick(prefs({ collapsedChats: ['/b'] }), '/b', null), '/b')).toBe(true)
+  })
+
+  it('keeps the other preferences', () => {
+    const p = afterWorktreeClick(prefs({ sidebarRunningOnly: true, collapsedProjects: ['p1'] }), '/a', '/a')
+    expect(p.sidebarRunningOnly).toBe(true)
+    expect(p.collapsedProjects).toEqual(['p1'])
+  })
+})
+
+describe('chats open by default', () => {
+  it('a worktree nobody collapsed shows its chats', () => {
+    expect(chatsOpen(prefs(), '/a')).toBe(true)
+    expect(chatsOpen(prefs({ collapsedChats: ['/b'] }), '/a')).toBe(true)
+  })
+
+  it('a worktree that appears after collapse-all shows its chats', () => {
+    const p = withAllToggled(prefs(), ['p1'], ['/a'])
+    expect(chatsOpen(p, '/a')).toBe(false)
+    expect(chatsOpen(p, '/new')).toBe(true)
+  })
+})
+
+describe('worktree hint', () => {
+  it('the open worktree tells what a click does', () => {
+    expect(worktreeHint(prefs(), '/a', true)).toBe('Clique de novo para recolher as conversas')
+    expect(worktreeHint(prefs({ collapsedChats: ['/a'] }), '/a', true)).toBe('Clique de novo para mostrar as conversas')
+  })
+
+  it('a worktree that is not open has no hint', () => {
+    expect(worktreeHint(prefs(), '/a', false)).toBeUndefined()
+    expect(worktreeHint(prefs({ collapsedChats: ['/a'] }), '/a', false)).toBeUndefined()
+  })
+})
+
+describe('collapse all label', () => {
+  it('reads "Recolher tudo" while any project is open', () => {
+    expect(collapseAllLabel(prefs(), ['p1', 'p2'])).toBe('Recolher tudo')
+    expect(collapseAllLabel(prefs({ collapsedProjects: ['p1'] }), ['p1', 'p2'])).toBe('Recolher tudo')
+  })
+
+  it('reads "Expandir tudo" when every project is collapsed', () => {
+    expect(collapseAllLabel(prefs({ collapsedProjects: ['p1', 'p2'] }), ['p1', 'p2'])).toBe('Expandir tudo')
+  })
+
+  it('has no button without projects', () => {
+    expect(collapseAllLabel(prefs(), [])).toBeNull()
+    expect(collapseAllLabel(prefs({ collapsedProjects: ['gone'] }), [])).toBeNull()
+  })
+
+  it('ids not in the list do not change the label', () => {
+    expect(collapseAllLabel(prefs({ collapsedProjects: ['gone'] }), ['p1'])).toBe('Recolher tudo')
+    expect(collapseAllLabel(prefs({ collapsedProjects: ['gone', 'p1'] }), ['p1'])).toBe('Expandir tudo')
+  })
+})
+
+describe('toggle all projects', () => {
+  it('collapse-all collapses every project, also one opened by hand', () => {
+    const p = withAllToggled(prefs({ collapsedProjects: ['p2'] }), ['p1', 'p2', 'p3'], [])
+    for (const id of ['p1', 'p2', 'p3']) expect(projectOpen(p, id)).toBe(false)
+    expect(collapseAllLabel(p, ['p1', 'p2', 'p3'])).toBe('Expandir tudo')
+  })
+
+  it('expand-all opens every project', () => {
+    const p = withAllToggled(prefs({ collapsedProjects: ['p1', 'p2'] }), ['p1', 'p2'], [])
+    expect(projectOpen(p, 'p1')).toBe(true)
+    expect(projectOpen(p, 'p2')).toBe(true)
+    expect(collapseAllLabel(p, ['p1', 'p2'])).toBe('Recolher tudo')
+  })
+
+  it('applies to every registered project, hidden by the eye filter or not, and keeps other preferences', () => {
+    const p = withAllToggled(prefs({ sidebarRunningOnly: true, theme: 'x' }), ['shown', 'hidden'], [])
+    expect(projectOpen(p, 'shown')).toBe(false)
+    expect(projectOpen(p, 'hidden')).toBe(false)
+    expect(p.sidebarRunningOnly).toBe(true)
+    expect(p.theme).toBe('x')
+  })
+
+  it('opening or collapsing one project by hand touches only it', () => {
+    const closed = withProjectOpen(prefs(), 'p1', false)
+    expect(projectOpen(closed, 'p1')).toBe(false)
+    expect(projectOpen(closed, 'p2')).toBe(true)
+    const open = withProjectOpen(prefs({ collapsedProjects: ['p1', 'p2'] }), 'p1', true)
+    expect(projectOpen(open, 'p1')).toBe(true)
+    expect(projectOpen(open, 'p2')).toBe(false)
+    expect(projectOpen(prefs(), 'p1')).toBe(true)
+  })
+})
+
+describe('toggle all chats', () => {
+  it('collapse-all hides the chats of every worktree, so a project opened by hand shows worktrees without cards', () => {
+    const p = withAllToggled(prefs(), ['p1'], ['/a', '/b'])
+    const reopened = withProjectOpen(p, 'p1', true)
+    expect(projectOpen(reopened, 'p1')).toBe(true)
+    expect(chatsOpen(reopened, '/a')).toBe(false)
+    expect(chatsOpen(reopened, '/b')).toBe(false)
+  })
+
+  it('expand-all shows the chats of every worktree', () => {
+    const p = withAllToggled(prefs({ collapsedProjects: ['p1'], collapsedChats: ['/a', '/b'] }), ['p1'], ['/a', '/b'])
+    expect(chatsOpen(p, '/a')).toBe(true)
+    expect(chatsOpen(p, '/b')).toBe(true)
   })
 })
