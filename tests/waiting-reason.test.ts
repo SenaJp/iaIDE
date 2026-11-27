@@ -205,6 +205,9 @@ describe('nextStatus', () => {
     expect(feed(...asked, notify, ev('Stop', { lastMessage: 'Quer ver a saída?' }))).toMatchObject({ state: 'waiting', wait: { kind: 'answer' } })
     // The user's own prompt answers: the next plain Stop is idle.
     expect(feed(...asked, ev('UserPromptSubmit', { prompt: 'sim' }), ev('Stop', { lastMessage: 'Feito.' }))).toMatchObject({ state: 'idle', wait: null })
+    // Only a prompt that starts with the marker is Claude waking up: the user's answer that mentions one answers.
+    for (const prompt of ['sim, aprovado. O que era aquele <task-notification>?', 'ok. Another Claude session sent a message: era isso?', 'sim <agent-message from="x">'])
+      expect(feed(...asked, ev('UserPromptSubmit', { prompt }), ev('Stop', { lastMessage: 'Era o fim do subagente.' }))).toMatchObject({ state: 'idle', wait: null })
     // Nothing was asked: a woken turn ends idle.
     expect(feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Feito.' }), notify, ev('Stop', { lastMessage: 'Pronto.' }))).toMatchObject({ state: 'idle', wait: null })
   })
