@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, readInboxItem, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { PrincipalInfo } from '@shared/principalBranch'
+import type { ScheduledTask } from '@shared/tasks'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 
 export type View =
@@ -12,6 +13,7 @@ export type View =
   | { kind: 'preferences' }
   /** `projectId` preselects the install target; `worktreePath` = the worktree it was opened from. */
   | { kind: 'marketplace'; projectId?: string; worktreePath?: string }
+  | { kind: 'task'; id: string }
 export type InspectorTab = 'sessions' | 'usage' | 'decisions' | 'config' | 'skills' | 'env'
 
 interface State {
@@ -39,8 +41,13 @@ interface State {
   prefs: Preferences
   /** "Limpar conversas e worktrees antigas" dialog; lives above the views, since the cleanup may remove the open worktree. */
   cleanupOpen: boolean
+  /** Scheduled tasks, oldest first. */
+  tasks: ScheduledTask[]
+  /** Session id → task id of every task run, so its chat opens on the task screen. */
+  taskSessions: Record<string, string>
 
   setProjects: (p: Project[]) => void
+  setTasks: (tasks: ScheduledTask[], taskSessions: Record<string, string>) => void
   setWorktrees: (projectId: string, list: Worktree[]) => void
   setPrincipal: (projectId: string, info: PrincipalInfo) => void
   setView: (v: View) => void
@@ -86,14 +93,19 @@ export const useStore = create<State>((set) => ({
   soundFiles: [],
   prefs: DEFAULT_PREFERENCES,
   cleanupOpen: false,
+  tasks: [],
+  taskSessions: {},
 
   setProjects: (projects) => set({ projects }),
+  setTasks: (tasks, taskSessions) => set({ tasks, taskSessions }),
   setWorktrees: (projectId, list) => set((s) => ({ worktrees: { ...s.worktrees, [projectId]: list } })),
   setPrincipal: (projectId, info) => set((s) => ({ principals: { ...s.principals, [projectId]: info } })),
   setView: (view) => set({ view }),
   setInspectorTab: (inspectorTab) => set({ inspectorTab }),
   setOpenSession: (wt, id) => set((s) => ({ openSession: { ...s.openSession, [wt]: id } })),
-  addTerminal: (t) => set((s) => ({ terminals: [...s.terminals, t], activePty: { ...s.activePty, [t.cwd]: t.ptyId } })),
+  // A task run reaches the renderer twice (its `tasks:run` event and `pty:list` after a reload): one tab.
+  addTerminal: (t) =>
+    set((s) => ({ terminals: s.terminals.some((x) => x.ptyId === t.ptyId) ? s.terminals : [...s.terminals, t], activePty: { ...s.activePty, [t.cwd]: t.ptyId } })),
   removeTerminal: (ptyId) =>
     set((s) => {
       const t = s.terminals.find((x) => x.ptyId === ptyId)

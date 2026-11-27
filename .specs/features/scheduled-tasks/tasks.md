@@ -249,7 +249,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T10: Renderer state and routing
+### T10: Renderer state and routing ✅
 
 **What**: Store com `tasks`, `taskSessions` e `View` task; `features/tasks/actions.ts` (reload, runNow, openTaskRun, listener `tasks:run`, `pty:takeHeld` no início); `openChat` e `openAttentionChat` via `chatDestination`.
 **Where**: `src/renderer/src/features/tasks/actions.ts`
@@ -259,7 +259,7 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
