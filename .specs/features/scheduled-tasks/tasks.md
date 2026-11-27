@@ -60,7 +60,7 @@ T9 → T10 → T11 → T12
 
 ## Task Breakdown
 
-### T1: Schedule rules
+### T1: Schedule rules ✅
 
 **What**: Tipos `TaskSchedule`, `ScheduledTask`, `TaskDraft`, `TaskRun` e as funções `nextRunAt(schedule, after)` e `dueAt(task, now)` em hora local.
 **Where**: `src/shared/tasks.ts`
@@ -70,9 +70,9 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Diário: hoje se ainda não passou, senão amanhã; semanal: só dias marcados; uma vez: o instante ou `null` se passado; manual: `null`
-- [ ] `dueAt` é `null` para tarefa pausada, manual, ou cujo próximo horário depois de `armedAt` ainda não chegou
-- [ ] Gate check passes: `npm test`
+- [x] Diário: hoje se ainda não passou, senão amanhã; semanal: só dias marcados; uma vez: o instante ou `null` se passado; manual: `null`
+- [x] `dueAt` é `null` para tarefa pausada, manual, ou cujo próximo horário depois de `armedAt` ainda não chegou
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
