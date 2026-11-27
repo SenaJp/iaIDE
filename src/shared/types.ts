@@ -7,6 +7,7 @@ import type { PrincipalInfo } from './principalBranch'
 import type { PomodoroCommand, PomodoroSettings, PomodoroState } from './pomodoro'
 import type { SoundPrefs } from './sounds'
 import type { InstallScope, InstalledPlugin, MarketItem, MarketSource, SkillSourceMeta } from './skillsMarket'
+import type { ScheduledTask, TaskDraft, TaskRun } from './tasks'
 
 export interface Project {
   id: string
@@ -360,7 +361,20 @@ export interface IpcApi extends MarketIpcApi {
   'projects:setEmoji': (id: string, emoji: string | null) => void
   /** A local branch, or null for automatic; throws 'Branch local não encontrada: {nome}' otherwise. */
   'projects:setPrincipal': (id: string, branch: string | null) => void
-  'dialog:pickFolder': () => string | null
+  /** `message` = the picker's prompt; "Escolha um repositório git" by default. */
+  'dialog:pickFolder': (message?: string) => string | null
+
+  'tasks:list': () => ScheduledTask[]
+  /** Creates (no `id`) or updates a task; throws the spec's validation message. */
+  'tasks:save': (draft: TaskDraft) => ScheduledTask
+  /** Removes a task after a native confirm; false = cancelled. */
+  'tasks:delete': (id: string) => boolean
+  /** Runs a task now (paused or manual too); throws when it cannot start. */
+  'tasks:runNow': (id: string) => void
+  /** Every run of a task, newest first. */
+  'tasks:runs': (id: string) => TaskRun[]
+  /** Session id → task id of every run. */
+  'tasks:sessions': () => Record<string, string>
 
   'worktrees:list': (projectId: string) => Worktree[]
   /** `isolated` = a new worktree folder (ephemeral); otherwise a new branch checked out in the main repo. */
@@ -391,6 +405,8 @@ export interface IpcApi extends MarketIpcApi {
   'pty:resize': (ptyId: string, cols: number, rows: number) => void
   'pty:kill': (ptyId: string) => void
   'pty:list': () => PtyInfo[]
+  /** Output each PTY made while no window listened (ptyId → text); from now on it is sent as it comes. */
+  'pty:takeHeld': () => Record<string, string>
 
   'sessions:list': (filter: { worktreePath?: string; projectId?: string; limit?: number; pinnedFirst?: boolean; sidebar?: boolean }) => SessionSummary[]
   'sessions:get': (sessionId: string) => SessionSummary | null
@@ -487,6 +503,10 @@ export interface IpcEvents {
   'attention:event': AttentionItem
   /** The user clicked a desktop notification: open that chat. */
   'attention:open': { sessionId: string; cwd: string }
+  /** Tasks or their runs changed. */
+  'tasks:changed': { taskId: string | null }
+  /** A task run opened a terminal; `focus` = show it ("Rodar agora"). */
+  'tasks:run': { taskId: string; pty: PtyInfo; focus: boolean }
 }
 
 export type IpcChannel = keyof IpcApi

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { type ScheduledTask, type TaskDraft, type TaskRun, type TaskSchedule, validateTask } from '@shared/tasks'
 import type { Db } from '../db'
 
-const isDir = (p: string): boolean => {
+export const isDir = (p: string): boolean => {
   try {
     return fs.statSync(p).isDirectory()
   } catch {

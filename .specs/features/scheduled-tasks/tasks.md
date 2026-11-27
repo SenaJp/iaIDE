@@ -229,7 +229,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T9: IPC and main wiring
+### T9: IPC and main wiring ✅
 
 **What**: Canais `tasks:*`, `pty:takeHeld`, eventos `tasks:changed` / `tasks:run`, `dialog:pickFolder(message?)`, `ChatTarget.taskId`, scheduler criado e descartado no `before-quit`, `PtyHold` no lugar do `send('pty:data')`.
 **Where**: `src/main/index.ts`
@@ -239,8 +239,8 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Tipos em `src/shared/types.ts` e handlers compilam
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Tipos em `src/shared/types.ts` e handlers compilam
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

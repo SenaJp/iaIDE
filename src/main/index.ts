@@ -28,6 +28,9 @@ import { HookBridge, rebindsTab } from './services/hookBridge'
 import { PomodoroService } from './services/pomodoro'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
+import { PtyHold } from './services/ptyHold'
+import { SchedulerService } from './services/scheduler'
+import { TaskStore, isDir } from './services/taskStore'
 import { Queries } from './services/queries'
 import { SkillInstaller, readBodyLimited } from './services/skillInstaller'
 import { MarketCatalog } from './services/skillsMarket'
@@ -58,6 +61,8 @@ function send<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
 
 // The start sweep runs before the window exists, and the timer keeps running with the macOS window closed.
 const cleanupItems = new HeldItems<AttentionItem>((item) => send('attention:event', item), INBOX_MAX)
+// Same for terminal output: a scheduled task may run with the window closed.
+const ptyOutput = new PtyHold((ptyId, data) => send('pty:data', { ptyId, data }))
 
 function applyNativeTheme(themeId: string): void {
   const t = themeById(themeId)
@@ -85,8 +90,14 @@ function createWindow(themeId: string): void {
   })
   win.once('ready-to-show', () => win?.show())
   // Until this renderer takes the held cleanup items it is not listening.
-  win.webContents.on('did-start-loading', () => cleanupItems.hold())
-  win.on('closed', () => cleanupItems.hold())
+  win.webContents.on('did-start-loading', () => {
+    cleanupItems.hold()
+    ptyOutput.hold()
+  })
+  win.on('closed', () => {
+    cleanupItems.hold()
+    ptyOutput.hold()
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
@@ -302,8 +313,9 @@ app.whenReady().then(async () => {
     .catch((e) => console.error('[hooks] bridge failed', e))
 
   const ptys = new PtyService(() => (bridgeReady ? path.join(userData, 'hook-settings.json') : null), {
-    data: (ptyId, data) => send('pty:data', { ptyId, data }),
+    data: (ptyId, data) => ptyOutput.push(ptyId, data),
     exit: (ptyId, exitCode, cwd) => {
+      ptyOutput.drop(ptyId)
       send('pty:exit', { ptyId, exitCode })
       // Closing the last terminal of an isolated demand is the cue that its work is done.
       void sweepWorktrees(cwd)
@@ -349,6 +361,38 @@ app.whenReady().then(async () => {
     save: (state) => kvSet(db, 'pomodoro', state),
     notify: (title, body, silent) => void notify(title, body, silent),
     broadcast: (state) => send('pomodoro:state', state)
+  })
+
+  const taskStore = new TaskStore(db)
+  const scheduler = new SchedulerService({
+    now: () => Date.now(),
+    store: taskStore,
+    dirExists: isDir,
+    isBusy: (sessionId) => {
+      const state = bridge.live.get(sessionId)?.state
+      return state === 'running' || state === 'waiting'
+    },
+    launch: (task) => ptys.spawn({ cwd: task.cwd, mode: 'new', prompt: task.prompt, skipPermissions: task.skipPermissions, cols: 120, rows: 32 }),
+    rename: (sessionId, title) => {
+      queries.rename(sessionId, title)
+      send('index:changed', { sessionIds: [sessionId] })
+    },
+    notify: (title, target) => {
+      const n = prefs().notifications
+      if (!n.enabled) return
+      notify(title, target?.cwd ?? '', !n.sound, () =>
+        target
+          ? openFromNotification(target, {
+              win: () => win,
+              createWindow: () => createWindow(prefs().theme),
+              send: (t) => send('attention:open', t),
+              setPending: (t) => (pendingOpen = t)
+            })
+          : undefined
+      )
+    },
+    emit: (taskId, pty, focus) => send('tasks:run', { taskId, pty, focus }),
+    changed: () => send('tasks:changed', { taskId: null })
   })
 
   await worktrees.refreshAll()
@@ -418,10 +462,37 @@ app.whenReady().then(async () => {
     'projects:setPinned': (id, pinned) => projects.setPinned(id, pinned),
     'projects:setEmoji': (id, emoji) => projects.setEmoji(id, emoji),
     'projects:setPrincipal': (id, branch) => projects.setPrincipal(id, branch),
-    'dialog:pickFolder': async () => {
-      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: 'Escolha um repositório git' })
+    'dialog:pickFolder': async (message) => {
+      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: message ?? 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]
     },
+
+    'tasks:list': () => taskStore.list(),
+    'tasks:save': (draft) => {
+      const task = taskStore.save(draft, Date.now())
+      scheduler.changed()
+      send('tasks:changed', { taskId: task.id })
+      return task
+    },
+    'tasks:delete': async (id) => {
+      const task = taskStore.get(id)
+      if (!task) return false
+      const { response } = await dialog.showMessageBox(win!, {
+        type: 'warning',
+        buttons: ['Excluir', 'Cancelar'],
+        defaultId: 1,
+        cancelId: 1,
+        message: `Excluir a tarefa ${task.name}? As conversas já criadas continuam no Claude.`
+      })
+      if (response !== 0) return false
+      taskStore.remove(id)
+      scheduler.changed()
+      send('tasks:changed', { taskId: id })
+      return true
+    },
+    'tasks:runNow': (id) => scheduler.runNow(id),
+    'tasks:runs': (id) => taskStore.runs(id),
+    'tasks:sessions': () => taskStore.sessions(),
 
     'worktrees:list': (projectId) => worktrees.list(projectId),
     'worktrees:create': (projectId, title, baseRef, isolated) => worktrees.create(projectId, title, baseRef, isolated),
@@ -455,6 +526,7 @@ app.whenReady().then(async () => {
     'pty:resize': (id, c, r) => ptys.resize(id, c, r),
     'pty:kill': (id) => ptys.kill(id),
     'pty:list': () => ptys.list(),
+    'pty:takeHeld': () => ptyOutput.take(),
 
     'sessions:list': (f) => queries.listSessions(rootsFor(f), f.limit, f.pinnedFirst, f.sidebar),
     'sessions:get': (id) => queries.getSession(id),
@@ -683,6 +755,8 @@ app.whenReady().then(async () => {
   applyNativeTheme(prefs().theme)
   createWindow(prefs().theme)
   void watcher.start()
+  // After the window exists: what came due while the app was closed runs once now.
+  scheduler.start()
   if (process.env.IAIDE_DRIVER && win) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require(process.env.IAIDE_DRIVER)({ win, app })
@@ -695,6 +769,7 @@ app.whenReady().then(async () => {
     clearInterval(sweepTimer)
     ptys.killAll()
     pomodoro.dispose()
+    scheduler.dispose()
     watcher.stop()
     bridge.stop()
   })
