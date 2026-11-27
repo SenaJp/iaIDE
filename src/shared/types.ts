@@ -254,6 +254,8 @@ export interface Preferences {
   skillRepos: string[]
   /** "Limpar conversas e worktrees antigas" takes what is idle for more than this many days (1–3650). */
   cleanupDays: number
+  /** Run that cleanup once each time the app starts. */
+  autoCleanup: boolean
 }
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */

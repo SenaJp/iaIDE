@@ -32,7 +32,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
   skillRepos: DEFAULT_SKILL_REPOS,
-  cleanupDays: DEFAULT_CLEANUP_DAYS
+  cleanupDays: DEFAULT_CLEANUP_DAYS,
+  autoCleanup: true
 }
 
 /** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
@@ -68,6 +69,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     music: clampMusic(stored?.music),
     skillRepos: clampSkillRepos(stored?.skillRepos),
     cleanupDays: clampCleanupDays(stored?.cleanupDays),
+    autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
     collapsedProjects: stringList(stored?.collapsedProjects),
     collapsedChats: stringList(stored?.collapsedChats)
   }
