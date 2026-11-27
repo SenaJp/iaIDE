@@ -91,9 +91,13 @@ const runningIds = (tasks: unknown[] | null): string[] =>
     return task && typeof task.id === 'string' && task.status === 'running' ? [task.id] : []
   })
 
+/** The claude process ended or started over: its background tasks and unanswered question died with it. */
+const restarts = (ev: Pick<HookEvent, 'event' | 'source'>): boolean => ev.event === 'SessionEnd' || (ev.event === 'SessionStart' && ev.source !== 'compact')
+
 /** Background ids after `ev`: each Stop lists them anew; a subagent's own SubagentStop drops it. */
 function backgroundAfter(ev: HookEvent, prev: string[]): string[] {
   if (ev.event === 'Stop') return runningIds(ev.backgroundTasks)
+  if (restarts(ev)) return []
   if (ev.event === 'SubagentStop' && ev.agentId) return prev.filter((id) => id !== ev.agentId)
   return prev
 }
@@ -113,7 +117,8 @@ const WOKEN = /^\s*(<task-notification>|<agent-message\b|Another Claude session 
 const wokeUp = (ev: Pick<HookEvent, 'event' | 'prompt'>): boolean => ev.event === 'UserPromptSubmit' && WOKEN.test(ev.prompt ?? '')
 
 /** The turn after `ev`, given the status it produced: a Stop ends it; a prompt or a main agent tool call opens one. */
-export function turnAfter(ev: Pick<HookEvent, 'event' | 'agentId' | 'prompt'>, turn: Turn, status: LiveStatus): Turn {
+export function turnAfter(ev: Pick<HookEvent, 'event' | 'agentId' | 'prompt' | 'source'>, turn: Turn, status: LiveStatus): Turn {
+  if (restarts(ev)) return NEW_TURN
   if (ev.event === 'Stop') return { ended: true, asked: status.state === 'waiting' ? status.wait : null }
   if (ev.event === 'UserPromptSubmit') return { ended: false, asked: wokeUp(ev) ? turn.asked : null }
   if ((ev.event === 'PreToolUse' || ev.event === 'PostToolUse') && !ev.agentId) return { ...turn, ended: false }

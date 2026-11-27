@@ -212,6 +212,19 @@ describe('nextStatus', () => {
     expect(feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Feito.' }), notify, ev('Stop', { lastMessage: 'Pronto.' }))).toMatchObject({ state: 'idle', wait: null })
   })
 
+  it('C28 restart forgets background and the unanswered wait', () => {
+    const asked = [ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova o spec?', backgroundTasks: [{ id: 'a1', status: 'running' }] })]
+    const notify = ev('UserPromptSubmit', { prompt: '<task-notification>\n<task-id>a1</task-id>' })
+    for (const restart of [[ev('SessionEnd')], [ev('SessionEnd'), ev('SessionStart', { source: 'resume' })], [ev('SessionStart', { source: 'clear' })], [ev('SessionStart', { source: 'startup' })]]) {
+      expect(feed(...asked, ...restart).background).toEqual([])
+      expect(liveLabel(feed(...asked, ...restart))?.text).not.toContain('segundo plano')
+      expect(feed(...asked, ...restart, notify, ev('Stop', { lastMessage: 'ok' }))).toMatchObject({ state: 'idle', wait: null })
+    }
+    // Compacting keeps the same process: tasks and the question stay.
+    expect(feed(...asked, ev('SessionStart', { source: 'compact' })).background).toEqual(['a1'])
+    expect(feed(...asked, ev('SessionStart', { source: 'compact' }), notify, ev('Stop', { lastMessage: 'ok' }))).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
+  })
+
   it('C9 Stop keeps only running background ids', () => {
     const st = feed(
       ev('Stop', {
