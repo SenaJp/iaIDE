@@ -108,6 +108,10 @@ describe('validate', () => {
     expect(check({ name: 'a'.repeat(61) })).toBe(msg)
     expect(check({ name: 'a'.repeat(60) })).toBeNull()
     expect(check({ name: `  ${'a'.repeat(60)}  ` })).toBeNull()
+    // An emoji counts as one character.
+    expect(check({ name: '📊'.repeat(60) })).toBeNull()
+    expect(check({ name: `${'a'.repeat(59)}📊` })).toBeNull()
+    expect(check({ name: '📊'.repeat(61) })).toBe(msg)
   })
 
   it('validate prompt: 1 to 20000 characters', () => {
@@ -116,6 +120,8 @@ describe('validate', () => {
     expect(check({ prompt: '  \n ' })).toBe(msg)
     expect(check({ prompt: 'a'.repeat(20001) })).toBe(msg)
     expect(check({ prompt: 'a'.repeat(20000) })).toBeNull()
+    expect(check({ prompt: '📊'.repeat(20000) })).toBeNull()
+    expect(check({ prompt: '📊'.repeat(20001) })).toBe(msg)
   })
 
   it('validate folder: must exist', () => {

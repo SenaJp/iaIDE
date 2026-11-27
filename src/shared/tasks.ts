@@ -71,11 +71,14 @@ export function dueAt(task: ScheduledTask, now: number): number | null {
 export const NAME_MAX = 60
 export const PROMPT_MAX = 20000
 
+/** Characters as the user counts them: an emoji is one, not two UTF-16 units. */
+const chars = (s: string): number => [...s].length
+
 /** The spec's message for the first invalid field, or null when the draft can be saved. */
 export function validateTask(draft: TaskDraft, now: number, dirExists: (p: string) => boolean): string | null {
   const name = draft.name.trim()
-  if (!name || name.length > NAME_MAX) return `Nome deve ter de 1 a ${NAME_MAX} caracteres`
-  if (!draft.prompt.trim() || draft.prompt.length > PROMPT_MAX) return `Prompt deve ter de 1 a ${PROMPT_MAX} caracteres`
+  if (!name || chars(name) > NAME_MAX) return `Nome deve ter de 1 a ${NAME_MAX} caracteres`
+  if (!draft.prompt.trim() || chars(draft.prompt) > PROMPT_MAX) return `Prompt deve ter de 1 a ${PROMPT_MAX} caracteres`
   if (!dirExists(draft.cwd)) return 'Pasta não encontrada'
   if (!validSchedule(draft.schedule, now)) return 'Agenda inválida'
   return null
