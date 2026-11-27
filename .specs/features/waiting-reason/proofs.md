@@ -1,6 +1,6 @@
 # waiting-reason proofs
 
-**HEAD**: 78e4433
+**HEAD**: c405bf3
 **Tree**: clean
 **Result**: 31 pass, 0 fail; mutations 3 killed, 0 not
 
