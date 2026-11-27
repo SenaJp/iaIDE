@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { StartupCleanup, type StartupCleanupDeps } from '../src/main/services/startupCleanup'
+import type { AttentionItem } from '../src/shared/attention'
 import { type CleanupResult, type CleanupSkip, autoCleanupSummary } from '../src/shared/cleanup'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import type { Preferences } from '../src/shared/types'
@@ -48,5 +50,65 @@ describe('auto cleanup summary', () => {
   it('nothing removed gives no center item', () => {
     expect(autoCleanupSummary(result(0, 0), 7, 5)).toBeNull()
     expect(autoCleanupSummary(result(0, 0, [kept('Alterações sem commit')]), 7, 5)).toBeNull()
+  })
+})
+
+function setup(over: Partial<StartupCleanupDeps> & { outcome?: CleanupResult | Error } = {}) {
+  const runs: { days: number; pending: Record<string, unknown>; tabs: string[] }[] = []
+  const notes: AttentionItem[] = []
+  const errors: string[] = []
+  const svc = new StartupCleanup({
+    enabled: () => true,
+    days: () => 14,
+    pending: () => ({ s1: 'waiting', s2: 'unread' }),
+    run: async (days, pending, tabs) => {
+      runs.push({ days, pending, tabs })
+      if (over.outcome instanceof Error) throw over.outcome
+      return over.outcome ?? result(2, 1)
+    },
+    notify: (item) => notes.push(item),
+    now: () => 42,
+    logError: (m) => errors.push(m),
+    ...over
+  })
+  return { svc, runs, notes, errors }
+}
+
+describe('startup cleanup', () => {
+  it('runs once with the configured days, no tabs and the known pending chats', async () => {
+    const t = setup()
+    const r = await t.svc.runOnce()
+    expect(t.runs).toEqual([{ days: 14, pending: { s1: 'waiting', s2: 'unread' }, tabs: [] }])
+    expect(r).toEqual(result(2, 1))
+    expect(t.notes).toEqual([autoCleanupSummary(result(2, 1), 14, 42)])
+  })
+
+  it('only once per launch', async () => {
+    const t = setup()
+    await t.svc.runOnce()
+    expect(await t.svc.runOnce()).toBeNull()
+    expect(t.runs).toHaveLength(1)
+    expect(t.notes).toHaveLength(1)
+  })
+
+  it('off does nothing', async () => {
+    const t = setup({ enabled: () => false })
+    expect(await t.svc.runOnce()).toBeNull()
+    expect(t.runs).toEqual([])
+    expect(t.notes).toEqual([])
+  })
+
+  it('nothing removed makes no center item', async () => {
+    const t = setup({ outcome: result(0, 0, [kept('Alterações sem commit')]) })
+    await t.svc.runOnce()
+    expect(t.runs).toHaveLength(1)
+    expect(t.notes).toEqual([])
+  })
+
+  it('failure is logged and makes no item', async () => {
+    const t = setup({ outcome: new Error('git broke') })
+    expect(await t.svc.runOnce()).toBeNull()
+    expect(t.errors).toEqual(['[cleanup] automatic cleanup failed'])
+    expect(t.notes).toEqual([])
   })
 })

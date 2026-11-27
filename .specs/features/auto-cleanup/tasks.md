@@ -75,7 +75,7 @@ T1 → T2 → T3 → T4
 
 **Done when**:
 
-- [ ] Gate check passes: `npm test`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
