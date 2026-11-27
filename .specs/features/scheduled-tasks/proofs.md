@@ -1,8 +1,8 @@
 # scheduled-tasks proofs
 
-**HEAD**: f54a35d
+**HEAD**: 185cca9
 **Tree**: clean
-**Result**: 42 pass, 1 fail; mutations 0 killed, 0 not
+**Result**: 42 pass, 1 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -49,3 +49,11 @@
 | C41 | `walk - criar tarefa, esperar o minuto, Rodar agora, minimizar as seções, reiniciar` | - | - | pass (Walked) |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C14 catch-up rearms to the missed time instead of now (fires once per missed time) | `src/main/services/scheduler.ts:83` | yes |
+| C9/C40 next run strictly after -> at or after (refires the instant just run) | `src/shared/tasks.ts:58` | yes |
+| C35 reactivating a paused task no longer rearms (old missed time fires on reactivation) | `src/main/services/taskStore.ts:69` | yes |
