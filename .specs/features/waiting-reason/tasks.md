@@ -158,13 +158,13 @@ Proof: `npx vitest run tests/waiting-reason.test.ts -t "C6 prompt clears"`
 Proof: `npx vitest run tests/waiting-reason.test.ts -t "C7 subagent after Stop"`
 
 **C8** - ferramenta de subagente dentro do turno → `running` (WR-08)
-Proof: `npx vitest run tests/waiting-reason.test.ts -t "C8 subagent inside turn"`
+Proof: `npx vitest run tests/waiting-reason.test.ts -t "C8 subagent inside the turn"`
 
 **C9** - `Stop` guarda só os ids `running` de `background_tasks` (WR-09)
-Proof: `npx vitest run tests/waiting-reason.test.ts -t "C9 background ids"`
+Proof: `npx vitest run tests/waiting-reason.test.ts -t "C9 Stop keeps only running background ids"`
 
 **C10** - `SubagentStop` tira o id dele, mantém estado, `lastEvent`, `at` (WR-10)
-Proof: `npx vitest run tests/waiting-reason.test.ts -t "C10 SubagentStop drops id"`
+Proof: `npx vitest run tests/waiting-reason.test.ts -t "C10 SubagentStop drops its id"`
 
 **C11** - `UserPromptSubmit` mantém os ids (WR-11)
 Proof: `npx vitest run tests/waiting-reason.test.ts -t "C11 prompt keeps background"`
