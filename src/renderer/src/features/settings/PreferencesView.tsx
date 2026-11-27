@@ -115,7 +115,15 @@ export function PreferencesView(): ReactNode {
               value={prefs.cleanupDays}
               onCommit={(v) => void savePrefs({ ...prefs, cleanupDays: clampCleanupDays(v) })}
             />
-            <p className="text-2xs text-ink-faint">Usado pela lixeira do cabeçalho da worktree, que mostra o que sai antes de limpar.</p>
+            <Toggle
+              checked={prefs.autoCleanup}
+              onChange={(v) => void savePrefs({ ...prefs, autoCleanup: v })}
+              label="Limpar automaticamente ao abrir o app"
+            />
+            <p className="text-2xs text-ink-faint">
+              Usado pela lixeira do cabeçalho da worktree, que mostra o que sai antes de limpar, e pela limpeza ao abrir o app. Fixadas, abertas,
+              aguardando você e worktrees com trabalho não salvo ficam.
+            </p>
           </Section>
         </div>
       </div>
