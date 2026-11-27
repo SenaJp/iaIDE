@@ -9,7 +9,7 @@ import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
 import { checkoutConfirm, principalRows } from '@shared/principalBranch'
 import { plateColors } from '@shared/projectBadge'
 import { quickChatPath, sortProjects } from '@shared/projects'
-import { COLLAPSE_ALL, afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withProjectOpen, worktreeHint } from '@shared/sidebarCollapse'
+import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, withProjectOpen, worktreeClick, worktreeHint } from '@shared/sidebarCollapse'
 import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
@@ -402,9 +402,8 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
 
   // A click on the open worktree flips its chat cards; on another one it opens it with its cards shown.
   function select(): void {
-    const s = useStore.getState()
-    const next = afterWorktreeClick(s.prefs, wt.path, s.view.kind === 'worktree' ? s.view.path : null)
-    if (chatsOpen(next, wt.path) !== chatsOpen(s.prefs, wt.path)) void savePrefs(next)
+    const next = worktreeClick(useStore.getState(), wt.path)
+    if (next) void savePrefs(next)
     setView({ kind: 'worktree', path: wt.path })
   }
 

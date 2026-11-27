@@ -29,6 +29,13 @@ export function afterWorktreeClick(prefs: Preferences, path: string, viewing: st
   return { ...prefs, collapsedChats: collapse ? [...rest, path] : rest }
 }
 
+/** A click on a worktree row given what is on screen: the next preferences, or `null` when its chats stay as they are. */
+export function worktreeClick(s: { prefs: Preferences; view: { kind: string; path?: string } }, path: string): Preferences | null {
+  const viewing = s.view.kind === 'worktree' ? (s.view.path ?? null) : null
+  const next = afterWorktreeClick(s.prefs, path, viewing)
+  return chatsOpen(next, path) === chatsOpen(s.prefs, path) ? null : next
+}
+
 /** `title` of a worktree row: what a click does to the open one's chats; none for the others. */
 export function worktreeHint(prefs: Preferences, path: string, active: boolean): string | undefined {
   if (!active) return undefined

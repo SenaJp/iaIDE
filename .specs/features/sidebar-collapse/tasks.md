@@ -145,7 +145,7 @@ T4 → T5
 ## Checks
 
 **C1** - Clicking the open worktree flips its chats hidden/shown; clicking another worktree shows its chats and leaves the first as it was (COL-01, P1 worktree AC 1-3)
-Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "worktree click"`
+Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "worktree click"` (also selects "worktree click on what is on screen")
 
 **C2** - A worktree nobody collapsed, also one that appears after collapse-all, shows its chats (COL-02, P1 worktree AC 4, edge case 1)
 Proof: `npx vitest run tests/sidebar-collapse.test.ts -t "chats open by default"`

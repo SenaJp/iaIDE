@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import { type KeyLike, collapseAllShortcut, isCollapseAllKey } from '../src/shared/shortcuts'
-import { afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeHint } from '../src/shared/sidebarCollapse'
+import { afterWorktreeClick, allToggled, chatsOpen, collapseAllLabel, projectOpen, withAllToggled, withProjectOpen, worktreeClick, worktreeHint } from '../src/shared/sidebarCollapse'
 import type { Preferences } from '../src/shared/types'
 
 const prefs = (p: Partial<Preferences> = {}): Preferences => ({ ...DEFAULT_PREFERENCES, ...p })
@@ -63,6 +63,29 @@ describe('worktree click', () => {
     const p = afterWorktreeClick(prefs({ sidebarRunningOnly: true, collapsedProjects: ['p1'] }), '/a', '/a')
     expect(p.sidebarRunningOnly).toBe(true)
     expect(p.collapsedProjects).toEqual(['p1'])
+  })
+})
+
+describe('worktree click on what is on screen', () => {
+  it('the worktree on screen flips its chats', () => {
+    const hidden = worktreeClick({ prefs: prefs(), view: { kind: 'worktree', path: '/a' } }, '/a')
+    expect(hidden && chatsOpen(hidden, '/a')).toBe(false)
+    const shown = worktreeClick({ prefs: prefs({ collapsedChats: ['/a'] }), view: { kind: 'worktree', path: '/a' } }, '/a')
+    expect(shown && chatsOpen(shown, '/a')).toBe(true)
+  })
+
+  it('another worktree on screen: the clicked one shows its chats, the one on screen keeps them hidden', () => {
+    const p = worktreeClick({ prefs: prefs({ collapsedChats: ['/a', '/b'] }), view: { kind: 'worktree', path: '/a' } }, '/b')
+    expect(p && chatsOpen(p, '/b')).toBe(true)
+    expect(p && chatsOpen(p, '/a')).toBe(false)
+    // Chats already shown: nothing to save, the click only opens the worktree.
+    expect(worktreeClick({ prefs: prefs(), view: { kind: 'worktree', path: '/a' } }, '/b')).toBeNull()
+  })
+
+  it('no worktree on screen: the clicked one shows its chats', () => {
+    const p = worktreeClick({ prefs: prefs({ collapsedChats: ['/b'] }), view: { kind: 'overview' } }, '/b')
+    expect(p && chatsOpen(p, '/b')).toBe(true)
+    expect(worktreeClick({ prefs: prefs(), view: { kind: 'overview' } }, '/b')).toBeNull()
   })
 })
 
