@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
-import { INBOX_MAX, attentionBody, attentionKind, routeAttention, type AttentionItem } from '@shared/attention'
+import { INBOX_MAX, attentionOf, routeAttention, type AttentionItem } from '@shared/attention'
 import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
@@ -266,8 +266,9 @@ app.whenReady().then(async () => {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
     }
     send('live:status', status)
-    const kind = attentionKind(ev.event, ev.notificationType, ev.toolName, status.wait)
-    if (!kind) return
+    const announce = attentionOf(ev, status)
+    if (!announce) return
+    const { kind, body } = announce
     const n = prefs().notifications
     if (!n.onAttention) return
     const wt = worktrees.locate(ev.cwd)
@@ -277,7 +278,7 @@ app.whenReady().then(async () => {
       cwd: ev.cwd,
       kind,
       title: wt ? wt.title : 'Claude',
-      body: attentionBody(ev.event, ev.toolName, ev.message, status.wait),
+      body,
       at: status.at,
       read: false
     }

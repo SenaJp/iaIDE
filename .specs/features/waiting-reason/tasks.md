@@ -217,6 +217,9 @@ Proof: `npx vitest run tests/waiting-reason.test.ts -t "C27 task notification ke
 **C28** - `SessionEnd` ou `SessionStart` que não é `compact` zera ids em segundo plano e a espera sem resposta; `compact` mantém (WR-28)
 Proof: `npx vitest run tests/waiting-reason.test.ts -t "C28 restart forgets background"`
 
+**C29** - `Stop` que só mantém a espera de um turno anterior não avisa de novo; espera nova do turno avisa (WR-29)
+Proof: `npx vitest run tests/waiting-reason.test.ts -t "C29 a kept wait does not notify again"`
+
 **C26** - `background_tasks` ausente ou inválido → nenhum id (WR-26)
 Proof: `npx vitest run tests/waiting-reason.test.ts -t "C26 bad background"`
 

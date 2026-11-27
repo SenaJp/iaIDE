@@ -1,6 +1,6 @@
 // Pending chats and how each attention event reaches the user. Pure rules shared by main and renderer.
 import type { LiveStatus } from './types'
-import { waitBody, type WaitReason } from './waitReason'
+import { textWait, waitBody, type WaitReason } from './waitReason'
 
 /** `waiting` = Claude asks for permission or input; `unread` = it finished its turn and the chat was not seen since. */
 export type Pending = 'waiting' | 'unread' | null
@@ -130,6 +130,25 @@ export function attentionKind(event: string, notificationType: string | null, to
   if (event === 'Stop') return wait ? 'attention' : null
   if (event === 'Notification') return notificationType === 'idle_prompt' ? null : 'attention'
   return event === 'PreToolUse' && isQuestionTool(toolName) ? 'attention' : null
+}
+
+/** The hook fields the announcement reads. */
+export interface AttentionEvent {
+  event: string
+  notificationType: string | null
+  toolName: string | null
+  message: string | null
+  lastMessage: string | null
+}
+
+/**
+ * What a hook event announces, given the live status it produced, or null. A Stop announces only what its own text
+ * asks: a wait it keeps from an earlier turn (Claude woke up on a background task) was announced already.
+ */
+export function attentionOf(ev: AttentionEvent, status: LiveStatus): { kind: AttentionKind; body: string } | null {
+  const wait = ev.event === 'Stop' && !textWait(ev.lastMessage) ? null : status.wait
+  const kind = attentionKind(ev.event, ev.notificationType, ev.toolName, wait)
+  return kind ? { kind, body: attentionBody(ev.event, ev.toolName, ev.message, wait) } : null
 }
 
 /** Text of an attention notification. */

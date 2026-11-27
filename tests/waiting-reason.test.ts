@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HookBridge, NEW_TURN, nextStatus, turnAfter, type HookEvent, type Turn } from '../src/main/services/hookBridge'
-import { attentionBody, attentionKind, pendingOf } from '../src/shared/attention'
+import { attentionBody, attentionKind, attentionOf, pendingOf } from '../src/shared/attention'
 import { type ChatEntry, chatCard } from '../src/shared/chats'
 import type { LiveStatus } from '../src/shared/types'
 import { backgroundSuffix, liveLabel, notificationWait, textWait, toolWait, waitBody, waitLabel } from '../src/shared/waitReason'
@@ -326,22 +326,39 @@ describe('HookBridge payload', () => {
 })
 
 describe('attention for a text wait', () => {
+  it('C29 a kept wait does not notify again', () => {
+    const notify = ev('UserPromptSubmit', { prompt: '<task-notification>\n<task-id>a1</task-id>' })
+    const again = ev('Stop', { lastMessage: 'Subagente terminou. A aprovação do spec segue pendente.' })
+    const st = feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova o spec?' }), notify, again)
+    expect(st).toMatchObject({ state: 'waiting', wait: { kind: 'spec' } })
+    expect(attentionOf(again, st)).toBeNull()
+    // A woken turn that asks something new does announce it.
+    const fresh = ev('Stop', { lastMessage: 'Quer ver a saída?' })
+    expect(attentionOf(fresh, feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova o spec?' }), notify, fresh))).toEqual({ kind: 'attention', body: 'Claude tem uma pergunta para você' })
+  })
+
   it('C21 Stop with wait notifies', () => {
     expect(attentionKind('Stop', null, null, { kind: 'spec' })).toBe('attention')
     expect(attentionKind('Stop', null, null, { kind: 'answer' })).toBe('attention')
     expect(attentionBody('Stop', null, null, { kind: 'spec' })).toBe('Claude quer aprovar o spec')
     expect(attentionBody('Stop', null, null, { kind: 'answer' })).toBe('Claude tem uma pergunta para você')
-    // The status the bridge hands over for a Stop asking for approval carries that wait.
-    const st = feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Aprova as tasks?' }))
-    expect(attentionKind('Stop', null, null, st.wait)).toBe('attention')
-    expect(attentionBody('Stop', null, null, st.wait)).toBe('Claude quer aprovar as tasks')
+    // What the main process announces for the status the bridge hands over.
+    const stop = ev('Stop', { lastMessage: 'Aprova as tasks?' })
+    expect(attentionOf(stop, feed(ev('UserPromptSubmit'), stop))).toEqual({ kind: 'attention', body: 'Claude quer aprovar as tasks' })
+    const ask = ev('Stop', { lastMessage: 'Quer ver a saída?' })
+    expect(attentionOf(ask, feed(ev('UserPromptSubmit'), ask))).toEqual({ kind: 'attention', body: 'Claude tem uma pergunta para você' })
+    // Permission prompts and questions keep announcing.
+    const perm = ev('Notification', { message: 'Claude needs your permission to use Bash' })
+    expect(attentionOf(perm, feed(perm))).toEqual({ kind: 'attention', body: 'Claude needs your permission to use Bash' })
+    const q = ev('PreToolUse', { toolName: 'AskUserQuestion' })
+    expect(attentionOf(q, feed(q))).toEqual({ kind: 'attention', body: 'Claude tem uma pergunta para você' })
   })
 
   it('C24 plain Stop silent', () => {
     expect(attentionKind('Stop', null, null, null)).toBeNull()
     expect(attentionKind('Stop', null)).toBeNull()
-    const st = feed(ev('UserPromptSubmit'), ev('Stop', { lastMessage: 'Merge feito.' }))
-    expect(attentionKind('Stop', null, null, st.wait)).toBeNull()
+    const done = ev('Stop', { lastMessage: 'Merge feito.' })
+    expect(attentionOf(done, feed(ev('UserPromptSubmit'), done))).toBeNull()
     // Other events keep their rules.
     expect(attentionKind('Notification', 'idle_prompt', null, { kind: 'spec' })).toBeNull()
     expect(attentionKind('PreToolUse', null, 'Bash', null)).toBeNull()
