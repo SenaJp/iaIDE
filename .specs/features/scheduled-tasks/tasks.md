@@ -209,7 +209,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T8: Scheduler service
+### T8: Scheduler service ✅
 
 **What**: `SchedulerService`: timer até o próximo vencimento (teto 60 s), disparo, pulo quando ocupado, erro de pasta, pausa de "uma vez", notificação de início, `runNow`, `dispose`.
 **Where**: `src/main/services/scheduler.ts`
@@ -219,8 +219,8 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Cada AC listado com teste de fake timers sobre `TaskStore` real
-- [ ] Gate check passes: `npm test`
+- [x] Cada AC listado com teste de fake timers sobre `TaskStore` real
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: quick
