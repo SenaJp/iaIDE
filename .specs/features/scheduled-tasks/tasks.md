@@ -288,7 +288,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T12: Task screen and form
+### T12: Task screen and form ✅
 
 **What**: `TaskView` com `TaskForm` (nome, pasta via seletor, prompt, agenda, sem-permissão, ativa, salvar, rodar agora, excluir), último erro, todas as execuções e `TerminalArea`.
 **Where**: `src/renderer/src/features/tasks/TaskView.tsx`
@@ -298,7 +298,7 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

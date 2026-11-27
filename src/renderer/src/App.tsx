@@ -15,6 +15,7 @@ import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects, toggleAllCollapsed } from './features/sidebar/Sidebar'
 import { closeTerminals } from './features/terminal/actions'
 import { reloadTasks, startTaskStream } from './features/tasks/actions'
+import { TaskView } from './features/tasks/TaskView'
 import { clearScrollback, setTerminalTheme, startPtyStream, writeHeld } from './features/terminal/registry'
 import { WorktreeView } from './features/worktree/WorktreeView'
 import { api, call } from './lib/api'
@@ -100,6 +101,7 @@ export function App(): ReactNode {
   } else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
   else if (view.kind === 'preferences') main = <PreferencesView />
+  else if (view.kind === 'task') main = <TaskView key={view.id} id={view.id} />
   else if (view.kind === 'marketplace') main = <MarketplaceView key={view.worktreePath ?? view.projectId ?? ''} projectId={view.projectId} worktreePath={view.worktreePath} />
   else main = <Overview />
 
