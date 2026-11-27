@@ -50,6 +50,13 @@ describe('textWait', () => {
     expect(textWait('Aprova o plano?')).toEqual({ kind: 'plan' })
     expect(textWait('Can you approve the plan?')).toEqual({ kind: 'plan' })
     expect(textWait('Confirma a mudança?')).toEqual({ kind: 'approval' })
+    // The sentence that asks decides, not an approval it reports.
+    expect(textWait('Spec aprovado. Posso seguir para as tasks?')).toEqual({ kind: 'tasks' })
+    expect(textWait('O spec foi aprovado. Escrevo as tasks agora?')).toEqual({ kind: 'tasks' })
+    expect(textWait('O spec foi aprovado. Escrevo as tasks agora? Aprova?')).toEqual({ kind: 'tasks' })
+    expect(textWait('Tasks prontas.\nAprova o plano? Depois sigo.')).toEqual({ kind: 'plan' })
+    // The asking sentence has no subject: the paragraph gives it.
+    expect(textWait('O spec está em spec.md. Aprova?')).toEqual({ kind: 'spec' })
     // Word boundaries: "planilha" is not a plan.
     expect(textWait('Aprova a planilha?')).toEqual({ kind: 'approval' })
   })

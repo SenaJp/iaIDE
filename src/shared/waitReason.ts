@@ -26,11 +26,17 @@ function lastParagraph(text: string): string {
   return paragraphs[paragraphs.length - 1] ?? ''
 }
 
+function subjectIn(text: string): WaitKind | null {
+  if (/\bspecs?\b/i.test(text)) return 'spec'
+  if (/\b(tasks?|tarefas?)\b/i.test(text)) return 'tasks'
+  if (/\b(plano|plan)\b/i.test(text)) return 'plan'
+  return null
+}
+
+/** What the approval is for: the sentence that makes the request decides ("Spec aprovado. Posso seguir para as tasks?" is tasks). */
 function approvalSubject(p: string): WaitKind {
-  if (/\bspecs?\b/i.test(p)) return 'spec'
-  if (/\b(tasks?|tarefas?)\b/i.test(p)) return 'tasks'
-  if (/\b(plano|plan)\b/i.test(p)) return 'plan'
-  return 'approval'
+  const asked = p.split(/(?<=[.!?])\s+|\n/).filter((x) => REQUEST.test(x)).map(subjectIn).filter((k) => k !== null)
+  return asked.pop() ?? subjectIn(p) ?? 'approval'
 }
 
 /** What the last message of a turn (`Stop`'s `last_assistant_message`) waits for, or null when it waits for nothing. */
