@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/services/startupCleanup.ts",
+    "old": "  await startWatcher()\n  await cleanup.runOnce()",
+    "new": "  await cleanup.runOnce()\n  await startWatcher()",
+    "proof": "npx vitest run tests/startup-cleanup.test.ts -t \"runs once with the configured days\"",
+    "label": "C1 the automatic cleanup runs before the first backfill, judging chats used outside the app by stale dates (order moved from index.ts into startThenClean)"
+  },
+  {
+    "file": "src/main/services/startupCleanup.ts",
+    "old": "await this.d.run(days, this.d.pending(), [])",
+    "new": "await this.d.run(days, {}, [])",
+    "proof": "npx vitest run tests/startup-cleanup.test.ts -t \"runs once with the configured days\"",
+    "label": "C1 waiting and unread chats are not passed, so they are trashed"
+  },
+  {
+    "file": "src/main/services/startupCleanup.ts",
+    "old": "    this.ran = true\n",
+    "new": "    this.ran = false\n",
+    "proof": "npx vitest run tests/startup-cleanup.test.ts -t \"only once per launch\"",
+    "label": "C2 the once-per-launch flag is never set, so a second call cleans again"
+  }
+]
