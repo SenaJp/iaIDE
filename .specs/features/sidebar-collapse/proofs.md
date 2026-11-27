@@ -1,12 +1,12 @@
 # sidebar-collapse proofs
 
-**HEAD**: 6487415
+**HEAD**: de84692
 **Tree**: clean
-**Result**: 10 pass, 1 fail; mutations 3 killed, 0 not
+**Result**: 11 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
-| C1 | `npx vitest run tests/sidebar-collapse.test.ts -t "worktree click" (also selects "worktree click on what is on ` | 0 | 0 | **no test ran** |
+| C1 | `npx vitest run tests/sidebar-collapse.test.ts -t "worktree click"` | 6 | 6 | pass |
 | C2 | `npx vitest run tests/sidebar-collapse.test.ts -t "chats open by default"` | 2 | 2 | pass |
 | C3 | `npx vitest run tests/sidebar-collapse.test.ts -t "worktree hint"` | 2 | 2 | pass |
 | C4 | `npx vitest run tests/sidebar-collapse.test.ts -t "collapse all label"` | 4 | 4 | pass |
