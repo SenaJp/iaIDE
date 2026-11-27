@@ -1,6 +1,6 @@
 # scheduled-tasks proofs
 
-**HEAD**: 5bcb281
+**HEAD**: d2e011a
 **Tree**: clean
 **Result**: 45 pass, 0 fail; mutations 3 killed, 0 not
 
