@@ -4,6 +4,7 @@ import {
   type TaskDraft,
   type TaskRun,
   type TaskSchedule,
+  chatDestination,
   dueAt,
   fromLocalInput,
   nextRunAt,
@@ -166,5 +167,20 @@ describe('labels', () => {
     expect(fromLocalInput('2026-03-05T09:07')).toBe(at(2026, 3, 5, 9, 7))
     expect(fromLocalInput('')).toBeNull()
     expect(fromLocalInput('amanhã')).toBeNull()
+  })
+})
+
+describe('chat destination', () => {
+  const worktreeOf = (cwd: string): string => (cwd.startsWith('/repo/') ? '/repo' : cwd)
+  const taskSessions = { 'run-1': 'task-a' }
+
+  it('a task run opens its task screen, also when its folder is inside a worktree', () => {
+    expect(chatDestination('run-1', '/Users/me/Sites', taskSessions, worktreeOf)).toEqual({ kind: 'task', id: 'task-a' })
+    expect(chatDestination('run-1', '/repo/src', taskSessions, worktreeOf)).toEqual({ kind: 'task', id: 'task-a' })
+  })
+
+  it('any other chat opens the worktree of its folder', () => {
+    expect(chatDestination('other', '/repo/src', taskSessions, worktreeOf)).toEqual({ kind: 'worktree', path: '/repo' })
+    expect(chatDestination('other', '/Users/me/Sites', {}, worktreeOf)).toEqual({ kind: 'worktree', path: '/Users/me/Sites' })
   })
 })

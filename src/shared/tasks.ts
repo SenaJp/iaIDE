@@ -145,3 +145,11 @@ export function fromLocalInput(v: string): number | null {
   const [y, mo, d, h, mi] = m.slice(1).map(Number)
   return new Date(y, mo - 1, d, h, mi).getTime()
 }
+
+export type ChatDestination = { kind: 'task'; id: string } | { kind: 'worktree'; path: string }
+
+/** Where a chat opens: a task run on its task's screen (whatever its folder), any other chat in its worktree. */
+export function chatDestination(sessionId: string, cwd: string, taskSessions: Record<string, string>, worktreeOf: (cwd: string) => string): ChatDestination {
+  const id = taskSessions[sessionId]
+  return id ? { kind: 'task', id } : { kind: 'worktree', path: worktreeOf(cwd) }
+}

@@ -103,7 +103,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T3: Chat destination
+### T3: Chat destination ✅
 
 **What**: `chatDestination(sessionId, cwd, taskSessions, worktreeOf)`: conversa de tarefa abre a tela da tarefa, as demais a worktree.
 **Where**: `src/shared/tasks.ts`
@@ -113,9 +113,9 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Sessão em `taskSessions` → `{ kind: 'task', id }`, mesmo com cwd dentro de uma worktree
-- [ ] Outra sessão → `{ kind: 'worktree', path: worktreeOf(cwd) }`
-- [ ] Gate check passes: `npm test`
+- [x] Sessão em `taskSessions` → `{ kind: 'task', id }`, mesmo com cwd dentro de uma worktree
+- [x] Outra sessão → `{ kind: 'worktree', path: worktreeOf(cwd) }`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
