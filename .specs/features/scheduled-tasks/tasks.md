@@ -188,7 +188,7 @@ T9 → T10 → T11 → T12
 
 ---
 
-### T7: Held PTY output
+### T7: Held PTY output ✅
 
 **What**: `PtyHold`: segura a saída de cada PTY (até 512 KB, mais recente) enquanto nenhuma janela ouve; `take()` entrega e passa a enviar direto.
 **Where**: `src/main/services/ptyHold.ts`
@@ -198,9 +198,9 @@ T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Saída com a janela fechada chega no `take()` na ordem, cortada nos últimos 512 KB
-- [ ] Depois do `take()` a saída vai direto; `hold()` volta a segurar; `drop(ptyId)` esquece um PTY encerrado
-- [ ] Gate check passes: `npm test`
+- [x] Saída com a janela fechada chega no `take()` na ordem, cortada nos últimos 512 KB
+- [x] Depois do `take()` a saída vai direto; `hold()` volta a segurar; `drop(ptyId)` esquece um PTY encerrado
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
