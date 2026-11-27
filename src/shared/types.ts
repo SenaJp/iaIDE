@@ -243,6 +243,10 @@ export interface Preferences {
   showSidebar: boolean
   /** Sidebar lists only chats in flight (running, waiting, unread), hiding worktrees and projects without one. */
   sidebarRunningOnly: boolean
+  /** Sidebar projects shown collapsed (project ids); kept across restarts. */
+  collapsedProjects: string[]
+  /** Worktrees whose chat cards the sidebar hides (worktree paths); kept across restarts. */
+  collapsedChats: string[]
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings

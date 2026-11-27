@@ -26,6 +26,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   showInspector: true,
   showSidebar: true,
   sidebarRunningOnly: false,
+  collapsedProjects: [],
+  collapsedChats: [],
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
@@ -48,6 +50,11 @@ export function toggleRunningOnly(prefs: Preferences): Preferences {
   return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
 }
 
+/** A stored list of ids or paths: its string entries; anything but an array gives none. */
+function stringList(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+}
+
 /** Fill gaps in a stored (possibly older) preferences object with the current defaults. */
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   // `onStop` (notify a finished turn) was dropped; older profiles still carry it.
@@ -60,6 +67,8 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     background: clampBackground(stored?.background),
     music: clampMusic(stored?.music),
     skillRepos: clampSkillRepos(stored?.skillRepos),
-    cleanupDays: clampCleanupDays(stored?.cleanupDays)
+    cleanupDays: clampCleanupDays(stored?.cleanupDays),
+    collapsedProjects: stringList(stored?.collapsedProjects),
+    collapsedChats: stringList(stored?.collapsedChats)
   }
 }
