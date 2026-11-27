@@ -7,16 +7,16 @@
     "label": "C8 Shift no longer required off macOS (Ctrl+E matches)"
   },
   {
-    "file": "src/renderer/src/features/sidebar/Sidebar.tsx",
-    "old": "return savePrefs(withAllToggled(s.prefs, s.projects.map((p) => p.id), worktreePaths(s.worktrees)))",
-    "new": "return savePrefs(withAllToggled(s.prefs, s.projects.map((p) => p.id), worktreePaths(s.worktrees).filter((w) => !hiddenByFilter(s, [w]))))",
+    "file": "src/shared/sidebarCollapse.ts",
+    "old": "const paths = Object.values(s.worktrees).flatMap((l) => l.map((w) => w.path))",
+    "new": "const paths = Object.values(s.worktrees).flatMap((l) => l.map((w) => w.path)).filter(() => !s.prefs.sidebarRunningOnly)",
     "proof": "npx vitest run tests/sidebar-collapse.test.ts -t \"toggle all\"",
     "label": "C5/C6 collapse-all skips worktrees the eye filter hides"
   },
   {
-    "file": "src/renderer/src/features/sidebar/Sidebar.tsx",
-    "old": "s.view.kind === 'worktree' ? s.view.path : null)",
-    "new": "wt.path)",
+    "file": "src/shared/sidebarCollapse.ts",
+    "old": "const viewing = s.view.kind === 'worktree' ? (s.view.path ?? null) : null",
+    "new": "const viewing = path",
     "proof": "npx vitest run tests/sidebar-collapse.test.ts -t \"worktree click\"",
     "label": "C1 every worktree click counts as a click on the open one"
   }
