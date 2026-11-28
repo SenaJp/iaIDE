@@ -371,7 +371,6 @@ const card = (st: LiveStatus): ReturnType<typeof chatCard> => chatCard(entry({ p
 
 describe('live label', () => {
   it('C18 background suffix', () => {
-    expect(card(status({ background: ['a1'] }))).toMatchObject({ status: 'Parado · 1 em segundo plano' })
     expect(card(status({ state: 'waiting', wait: { kind: 'spec' }, background: ['a1', 'b2'] }))).toMatchObject({ status: 'Aprovar spec · 2 em segundo plano' })
     // Unread: the Stop is newer than the last time the chat was seen.
     expect(chatCard(entry({ pending: pendingOf(status({ at: 300, background: ['a1'] }), 200) }), status({ at: 300, background: ['a1'] }), null, () => '')).toMatchObject({ status: 'Nova resposta · 1 em segundo plano' })

@@ -13,7 +13,7 @@ import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, sec
 import { collapseAllShortcut } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
-import { liveLabel } from '@shared/waitReason'
+import { backgroundOnly, liveLabel } from '@shared/waitReason'
 import { Button, IconButton, stateColor } from '../../components/ui'
 import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
 import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
@@ -436,7 +436,7 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
           state === 'waiting' ? (active ? 'bg-wait/20' : 'bg-wait/10 hover:bg-wait/15') : active ? 'bg-raised' : 'hover:bg-raised/50'
         )}
       >
-        <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(state), state === 'waiting' && 'pulse-wait')} />
+        <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(backgroundOnly(live ?? undefined) ? 'running' : state), state === 'waiting' && 'pulse-wait')} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
@@ -449,7 +449,7 @@ function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNo
           </span>
           <span className="flex items-center gap-1.5 text-2xs">
             <span className="truncate font-mono text-ink-faint">{wt.branch ?? `detached ${wt.head}`}</span>
-            {state && state !== 'idle' && (
+            {state && (state !== 'idle' || backgroundOnly(live ?? undefined)) && (
               <span className={clsx('shrink-0', state === 'waiting' ? 'text-wait' : 'text-run')}>
                 {liveLabel(live ?? undefined)?.text}
               </span>

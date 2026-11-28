@@ -1,7 +1,7 @@
 // Sidebar chat list and card display rules, kept pure so they are unit-tested (the renderer has no DOM tests).
 import { type Pending, chatVisible, inside, pendingOf, sortChats } from './attention'
 import type { LiveStatus, SessionSummary } from './types'
-import { liveLabel } from './waitReason'
+import { backgroundOnly, liveLabel } from './waitReason'
 
 /** `lastAt` of a chat that has not written its transcript yet (e.g. right after /clear): the newest one. */
 export const NEW_CHAT_AT = Number.MAX_SAFE_INTEGER
@@ -9,9 +9,9 @@ export const NEW_CHAT_AT = Number.MAX_SAFE_INTEGER
 /** Title of an in-flight chat the sidebar query did not return (running-only filter). */
 export const IN_FLIGHT_TITLE = 'Conversa em andamento'
 
-/** Chat the running-only filter keeps: Claude working, waiting for the user, or a reply not seen yet. */
+/** Chat the running-only filter keeps: Claude working (in the turn or only in the background), waiting for the user, or a reply not seen yet. */
 export function inFlight(live: LiveStatus | undefined, seenAt: number | undefined): boolean {
-  return live?.state === 'running' || pendingOf(live, seenAt) !== null
+  return live?.state === 'running' || backgroundOnly(live) || pendingOf(live, seenAt) !== null
 }
 
 /** Worktree a chat belongs to: the innermost of `worktrees` holding its cwd (a worktree can sit inside the repo, e.g. `.claude/worktrees/x`). */
@@ -115,7 +115,7 @@ export function chatCard(c: ChatEntry, live: LiveStatus | undefined, activePty: 
   const label = liveLabel(live, c.pending)
   if (c.pending === 'waiting') return view(label?.text ?? 'Aguardando você', 'wait', 'wait')
   if (c.pending === 'unread') return view(label?.text ?? 'Nova resposta', 'run', 'unread')
-  if (live?.state === 'running') return view(label!.text, 'run', 'run')
+  if (live?.state === 'running' || backgroundOnly(live)) return view(label!.text, 'run', 'run')
   if (c.ptyId) return view(live?.state === 'idle' ? label!.text : 'Parado', 'idle', 'idle')
   return view(null, null, null)
 }

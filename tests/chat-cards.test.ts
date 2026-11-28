@@ -243,3 +243,26 @@ describe('sidebar running filter', () => {
     expect(ids(chatEntries({ sessions, open, live: extra, seen, active: false }))).toEqual(['pin', 'done'])
   })
 })
+
+describe('background only', () => {
+  // Turn over (Stop already seen) with a subagent still working: the case of a chat left with background work.
+  const bg = live('bg', 'idle', { at: 20, background: ['a1'] })
+  const seen = { bg: 25 }
+
+  it('BGR-01 counts as in flight for the running-only filter', () => {
+    expect(inFlight(bg, seen.bg)).toBe(true)
+    expect(inFlight(live('done', 'idle', { at: 20 }), 25)).toBe(false)
+    // Gone with the process: never in flight.
+    expect(inFlight(live('gone', 'exited', { lastEvent: 'SessionEnd', background: [] }), undefined)).toBe(false)
+    expect(filterHides({ runningOnly: true, live: { bg }, seen, paths: ['/r'], worktrees: ['/r'], viewing: null })).toBe(false)
+    const list = chatEntries({ sessions: [session('bg', 10), session('old', 5)], open: [], live: { bg }, seen, active: true, runningOnly: { path: '/r', worktrees: ['/r'], keep: null } })
+    expect(list.map((c) => c.sessionId)).toEqual(['bg'])
+  })
+
+  it('BGR-02 card says how many work in the background, in the running tone', () => {
+    expect(card(entry({ sessionId: 'bg', ptyId: 'p' }), bg)).toMatchObject({ status: '1 em segundo plano', tone: 'run', edge: 'run' })
+    // Listed by the filter without an open tab: the status still shows.
+    expect(card(entry({ sessionId: 'bg' }), live('bg', 'idle', { background: ['a1', 'b2'] }))).toMatchObject({ status: '2 em segundo plano', tone: 'run', edge: 'run' })
+    expect(card(entry({ sessionId: 'done', ptyId: 'p' }), live('done', 'idle'))).toMatchObject({ status: 'Parado', tone: 'idle', edge: 'idle' })
+  })
+})

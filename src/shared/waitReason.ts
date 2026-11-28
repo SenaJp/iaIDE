@@ -92,9 +92,14 @@ export function waitBody(w: WaitReason): string {
   return BODY[w.kind]
 }
 
-/** Appended to a stopped or waiting session's text while subagents or tasks still run in the background. */
+/** Appended to a waiting or unread session's text while subagents or tasks still run in the background. */
 export function backgroundSuffix(n: number): string {
   return n > 0 ? ` · ${n} em segundo plano` : ''
+}
+
+/** Turn over, but subagents or tasks it left still work: the chat is not stopped. */
+export function backgroundOnly(status: LiveStatus | undefined): boolean {
+  return status?.state === 'idle' && status.background.length > 0
 }
 
 export interface LiveLabel {
@@ -109,6 +114,7 @@ export function liveLabel(status: LiveStatus | undefined, pending: Pending = nul
   if (pending === 'waiting' || status.state === 'waiting') return { text: waitLabel(status.wait ?? { kind: 'input' }) + bg, tone: 'wait' }
   if (pending === 'unread') return { text: 'Nova resposta' + bg, tone: 'run' }
   if (status.state === 'running') return { text: status.lastTool ? `Rodando · ${status.lastTool}` : 'Rodando', tone: 'run' }
-  if (status.state === 'idle') return { text: 'Parado' + bg, tone: 'idle' }
+  if (backgroundOnly(status)) return { text: `${status.background.length} em segundo plano`, tone: 'run' }
+  if (status.state === 'idle') return { text: 'Parado', tone: 'idle' }
   return { text: 'Encerrado', tone: 'idle' }
 }

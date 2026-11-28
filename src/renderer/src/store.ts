@@ -4,6 +4,7 @@ import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { PrincipalInfo } from '@shared/principalBranch'
 import type { ScheduledTask } from '@shared/tasks'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
+import { backgroundOnly } from '@shared/waitReason'
 
 export type View =
   | { kind: 'overview' }
@@ -147,12 +148,13 @@ export const useStore = create<State>((set) => ({
 
 /** Most urgent live state among sessions running inside a worktree. */
 export function liveForPath(live: Record<string, LiveStatus>, path: string): LiveStatus | null {
-  const rank = { waiting: 3, running: 2, idle: 1, exited: 0 } as const
+  // Only background work left beats a stopped chat, never a running one.
+  const rank = (s: LiveStatus): number => (backgroundOnly(s) ? 1.5 : { waiting: 3, running: 2, idle: 1, exited: 0 }[s.state])
   let best: LiveStatus | null = null
   for (const s of Object.values(live)) {
     if (s.cwd !== path && !s.cwd.startsWith(path + '/')) continue
     if (s.state === 'exited') continue
-    if (!best || rank[s.state] > rank[best.state] || (rank[s.state] === rank[best.state] && s.at > best.at)) best = s
+    if (!best || rank(s) > rank(best) || (rank(s) === rank(best) && s.at > best.at)) best = s
   }
   return best
 }
