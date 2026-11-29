@@ -124,12 +124,10 @@ function ChatTile({ c, view: v, branch, actions }: { c: ProjectChat; view: ChatC
             <MessageSquare size={10} /> {c.messageCount}
           </span>
         )}
-        <span className={clsx('num ml-auto shrink-0', c.indexed && 'group-hover/chat:hidden group-focus-within/chat:hidden')}>{v.time}</span>
-        {c.indexed && actions.editing !== c.sessionId && (
-          <span className="ml-auto">
-            <HoverActions c={c} actions={actions} />
-          </span>
-        )}
+        <span className="ml-auto flex shrink-0 items-center">
+          <span className={clsx('num', c.indexed && 'group-hover/chat:hidden group-focus-within/chat:hidden')}>{v.time}</span>
+          {c.indexed && actions.editing !== c.sessionId && <HoverActions c={c} actions={actions} />}
+        </span>
       </span>
     </div>
   )

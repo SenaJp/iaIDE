@@ -122,7 +122,8 @@ export function ProjectView({ id }: { id: string }): ReactNode {
                 value={filters.query}
                 placeholder="Buscar chats"
                 aria-label="Buscar chats pelo título"
-                className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-ink-faint"
+                // The label's border shows the focus; the global focus ring would draw a second box inside it.
+                className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-ink-faint focus-visible:outline-none"
                 onChange={(e) => setFilter({ query: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape' && filters.query) {
