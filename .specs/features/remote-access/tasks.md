@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/remote-access/design.md`
-**Status**: Approved
+**Status**: In Progress
 **Approved**: 2026-11-29 - user: "Aprovado"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -326,7 +326,7 @@ T16 → T17 → T18 → T19 → T20
 
 - [x] Test `RA-46` in `tests/remote-rules.test.ts` (`activeAfterRemoteOpen`) and `RA-47 revoke` in `tests/remote-server.test.ts` pass
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: with the toggle set in the kv, app start listens on 47100/47101 (deferred to the final walk)
+- [x] Walk: with the toggle set in the kv, app start listens on 47100/47101
 
 **Tests**: unit
 **Gate**: build
@@ -346,7 +346,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: button opens modal; off → "Acesso remoto desligado"; on → two QRs + fingerprint (deferred to the final walk)
+- [x] Walk: button opens modal; off → "Acesso remoto desligado"; on → two QRs + fingerprint
 
 **Tests**: none
 **Gate**: build
@@ -366,7 +366,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: toggling on opens the ports; port held by another process shows "Porta 47100 em uso" and stays off (deferred to the final walk)
+- [x] Walk: toggling on opens the ports; port held by another process shows "Porta 47100 em uso" and stays off
 
 **Tests**: none
 **Gate**: build
@@ -426,7 +426,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: list grouped by project with status; "Novo chat" opens a tab on the Mac without changing its active tab (deferred to the final walk)
+- [x] Walk: list grouped by project with status; "Novo chat" opens a tab on the Mac without changing its active tab
 
 **Tests**: none
 **Gate**: build
@@ -446,7 +446,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: open chat shows Conversa; a new answer appears within 2 s (deferred to the final walk)
+- [x] Walk: open chat shows Conversa; a new answer appears within 2 s
 
 **Tests**: none
 **Gate**: build
@@ -629,7 +629,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** Sub-agent offer made with the tasks; user answered only "Aprovado" (2026-11-29) - executing inline, no batch workers.
 **Dispatched:** none
-**Walked:** none yet - T13's start-with-toggle walk deferred to the final walk with T14-T20.
+**Walked:** 2026-11-29, dev app from this worktree (`IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/4d8e4f48-ee1a-4a93-89d8-74ca393c3c23/scratchpad/walk/ud npx electron-vite dev --remoteDebuggingPort 9355`), Mac driven over CDP and the phone played by headless Chromium at 390×844 with an iPhone user agent (`ignore_https_errors`: the headless browser does not hold the CA), scripts and pictures in `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/4d8e4f48-ee1a-4a93-89d8-74ca393c3c23/scratchpad/walk/` (`mac1.py`, `phone1.py`, `phone2.py`, `both.py`, `shots/`). Profile: one project "demo" (`/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/4d8e4f48-ee1a-4a93-89d8-74ca393c3c23/scratchpad/walk/demo`, a one-commit git repo). Sidebar "Aparelhos" → modal "Acesso remoto desligado" + "Abrir Preferências" (`mac-1-modal-off.png`, C9/C10) → Preferências → "Permitir iPhone e iPad pareados na rede" → ports 47100/47101 listen; modal shows address selector (4 IPv4, en0 first), QR "1. Instalar certificado" `http://192.168.1.100:47101/`, QR "2. Parear", fingerprint (`mac-3-modal-on.png`). App restarted with the preference on → both ports listen at start (T13). Phone: `http://127.0.0.1:47101/` setup page with "Baixar certificado" (`phone-0-setup.png`); pair link → "Chats no Mac" with "Nenhum chat aberto no Mac." (`phone-1-list-empty.png`); the same link from a second browser → "QR expirado. Escaneie o QR de novo no iaIDE." (`phone-2-reused.png`). "Novo chat" → demo → Principal → chat opens on Conversa with tabs Conversa/Terminal (C28, `phone-4-chat-conversa.png`); the Mac got the tab in its sidebar. Terminal tab shows Claude's trust prompt reflowed to 390 px with colors (`phone-5-terminal-start.png`); ↓ + Enter from the quick keys trusted the folder; "Responda apenas: ok" sent from the input bar → Conversa showed the prompt and "ok" ~3 s later (`phone-8-conversa.png`), Terminal showed the answer (`phone-9-terminal-answer.png`). No horizontal page scroll and no inner horizontal scroller at 375, 390, 820, 1366 px on list, Conversa and Terminal (C43). Modal lists "iPhone · Conectado agora · Revogar". Turning access off → phone "Desconectado — reconectando…" (`phone-11-reconnecting.png`), on → strip gone. Port 47100 held by another process → toggle stays off, "Porta 47100 em uso" (`mac-6-port-busy.png`); freed and toggled on → the phone reconnected by itself. `remote:revoke` (the native confirm cannot be driven over CDP; its text is C22's unit test) → phone "Aparelho não pareado. Escaneie o QR em Aparelhos no iaIDE." (`phone-12-unpaired.png`). Found and fixed during the walk: dev server served the desktop html for `/remote.html` (RA-48, e9865f5) and StrictMode opened two sockets per page (10e2bff). Not walked: "Retomar" screen (its rules are RA-44 tests), Esc interrupting a running turn, a real iPhone installing the profile.
 
 ---
 
