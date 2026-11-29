@@ -267,7 +267,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T12: Header and README blurb
+### T12: Header and README blurb ✅
 
 **What**: `ProjectHeader` (nome, emoji, branch principal, caminho, ações, resumo) e `ReadmeBlurb` (markdown recolhido, "Ver mais/Ver menos", links externos, imagens como alt).
 **Where**: `src/renderer/src/features/project/ProjectHeader.tsx`
@@ -277,8 +277,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] `ReadmeBlurb.tsx` no mesmo diretório
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] `ReadmeBlurb.tsx` no mesmo diretório; ações do projeto (novo chat, fixar, menu) em `projectActions.ts`, compartilhadas com a lateral
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
