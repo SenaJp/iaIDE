@@ -198,7 +198,7 @@ export function ProjectView({ id }: { id: string }): ReactNode {
               groups={page.groups}
               layout={layout}
               live={live}
-              branchOf={owner === null ? (o) => (o ? (branchByPath.get(o) ?? null) : null) : null}
+              branchOf={(o) => (o ? (branchByPath.get(o) ?? null) : null)}
               actions={actions}
               rest={page.rest}
               onMore={() => setLimit(limit + PAGE_SIZE)}

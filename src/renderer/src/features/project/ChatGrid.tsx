@@ -14,8 +14,8 @@ interface Props {
   groups: ChatGroup<ProjectChat>[]
   layout: ProjectLayout
   live: Record<string, LiveStatus>
-  /** Branch shown for a chat's worktree; null hides it (one worktree is filtered). */
-  branchOf: ((owner: string | null) => string | null) | null
+  /** Branch of a chat's worktree. */
+  branchOf: (owner: string | null) => string | null
   actions: Actions
   rest: number
   onMore: () => void
@@ -35,7 +35,7 @@ export function ChatGrid({ groups, layout, live, branchOf, actions, rest, onMore
             <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(248px,1fr))]">
               {g.chats.map((c) => (
                 <li key={c.sessionId} className="flex">
-                  <ChatTile c={c} view={chatCard(c, live[c.sessionId], null, ago)} branch={branchOf?.(c.owner) ?? null} actions={actions} />
+                  <ChatTile c={c} view={chatCard(c, live[c.sessionId], null, ago)} branch={branchOf(c.owner)} actions={actions} />
                 </li>
               ))}
             </ul>
@@ -43,7 +43,7 @@ export function ChatGrid({ groups, layout, live, branchOf, actions, rest, onMore
             <ul className="overflow-hidden rounded-[6px] border border-line-soft">
               {g.chats.map((c) => (
                 <li key={c.sessionId} className="border-b border-line-soft last:border-b-0">
-                  <ChatRow c={c} view={chatCard(c, live[c.sessionId], null, ago)} branch={branchOf?.(c.owner) ?? null} actions={actions} />
+                  <ChatRow c={c} view={chatCard(c, live[c.sessionId], null, ago)} branch={branchOf(c.owner)} actions={actions} />
                 </li>
               ))}
             </ul>
