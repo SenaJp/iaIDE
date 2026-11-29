@@ -5,7 +5,7 @@ import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
 import { DEFAULT_SOUNDS, clampSounds } from './sounds'
 import { DEFAULT_THEME } from './themes'
-import type { Preferences, SidebarSection } from './types'
+import type { Preferences, ProjectLayout, SidebarSection } from './types'
 
 const SIDEBAR_SECTIONS: SidebarSection[] = ['tasks', 'projects']
 
@@ -31,6 +31,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   collapsedProjects: [],
   collapsedChats: [],
   collapsedSections: [],
+  projectLayout: 'grid',
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
@@ -54,6 +55,11 @@ export function toggleRunningOnly(prefs: Preferences): Preferences {
   return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
 }
 
+/** The project view's layout switched to `layout`, the rest kept. */
+export function withProjectLayout(prefs: Preferences, layout: ProjectLayout): Preferences {
+  return { ...prefs, projectLayout: layout }
+}
+
 /** A stored list of ids or paths; anything but an array of strings gives none. */
 function stringList(v: unknown): string[] {
   return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : []
@@ -75,6 +81,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
     collapsedProjects: stringList(stored?.collapsedProjects),
     collapsedChats: stringList(stored?.collapsedChats),
+    projectLayout: stored?.projectLayout === 'list' ? 'list' : 'grid',
     collapsedSections: stringList(stored?.collapsedSections).filter((s): s is SidebarSection => SIDEBAR_SECTIONS.includes(s as SidebarSection))
   }
 }

@@ -258,6 +258,8 @@ export interface Preferences {
   collapsedChats: string[]
   /** Sidebar sections minimized by a click on their title; kept across restarts. */
   collapsedSections: SidebarSection[]
+  /** How the project view lays out its chats, for every project. */
+  projectLayout: ProjectLayout
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings
@@ -268,6 +270,8 @@ export interface Preferences {
   /** Run that cleanup once each time the app starts. */
   autoCleanup: boolean
 }
+
+export type ProjectLayout = 'grid' | 'list'
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */
 export type MenuItem = { id: string; label: string; enabled?: boolean; checked?: boolean; submenu?: MenuItem[] } | { separator: true }

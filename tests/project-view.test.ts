@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { IN_FLIGHT_TITLE, NEW_CHAT_AT } from '../src/shared/chats'
+import { DEFAULT_PREFERENCES, withDefaults, withProjectLayout } from '../src/shared/preferences'
 import { type PrincipalInfo, principalRows } from '../src/shared/principalBranch'
 import {
   DEFAULT_FILTERS,
@@ -345,5 +346,19 @@ describe('project view navigation', () => {
     expect(viewAfterProjectRemoved(kept, ['p1'])).toBe(kept)
     const other = { kind: 'settings' }
     expect(viewAfterProjectRemoved(other, [])).toBe(other)
+  })
+})
+
+describe('project layout preference', () => {
+  it('layout preference defaults to grid and keeps list', () => {
+    expect(DEFAULT_PREFERENCES.projectLayout).toBe('grid')
+    // Older profiles without the field, or with junk in it, open as grid.
+    const { projectLayout: _, ...older } = DEFAULT_PREFERENCES
+    expect(withDefaults(older).projectLayout).toBe('grid')
+    expect(withDefaults({ ...DEFAULT_PREFERENCES, projectLayout: 'mosaic' as never }).projectLayout).toBe('grid')
+    // The saved choice survives the round trip, and switching keeps the rest.
+    const list = withProjectLayout(DEFAULT_PREFERENCES, 'list')
+    expect(withDefaults(JSON.parse(JSON.stringify(list))).projectLayout).toBe('list')
+    expect({ ...list, projectLayout: 'grid' }).toEqual(DEFAULT_PREFERENCES)
   })
 })

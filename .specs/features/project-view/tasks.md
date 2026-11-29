@@ -117,9 +117,9 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T4: Layout preference
+### T4: Layout preference ✅
 
-**What**: `projectLayout: 'grid' | 'list'` em `Preferences` (default `grid`, normalização tolerante) e `withProjectLayout`; remove `collapsedProjects`/`collapsedChats`.
+**What**: `projectLayout: 'grid' | 'list'` em `Preferences` (default `grid`, normalização tolerante) e `withProjectLayout`.
 **Where**: `src/shared/preferences.ts`
 **Depends on**: T3
 **Reuses**: `normalizePreferences`
@@ -127,8 +127,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Teste em `tests/project-view.test.ts`
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Teste em `tests/project-view.test.ts`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: unit
 **Gate**: build
@@ -157,7 +157,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ### T6: Shortcuts and collapse rules
 
-**What**: remove `isCollapseAllKey`/`collapseAllShortcut` e adiciona `isFindKey` (⌘F / Ctrl+F); `sidebarCollapse.ts` fica só com as seções (AD-002); testes de recolher projetos/chats saem com a regra.
+**What**: adiciona `isFindKey` (⌘F / Ctrl+F). A remoção de `isCollapseAllKey` vai para T14, junto com a lateral que a usa.
 **Where**: `src/shared/shortcuts.ts`
 **Depends on**: T5
 **Reuses**: `KeyLike`
@@ -165,7 +165,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Teste em `tests/shortcuts.test.ts`; `tests/sidebar-collapse.test.ts` sem os casos de projeto/chat
+- [ ] Teste em `tests/shortcuts.test.ts`
 - [ ] Gate check passes: `npm test`
 
 **Tests**: unit
@@ -214,7 +214,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ### T9: View routing
 
-**What**: `View` ganha `{kind:'project'; id}`; `App.tsx` roteia para `ProjectView` (stub nesta task), usa `viewAfterRemoval` e `viewAfterProjectRemoved`; ⌘⇧E sai.
+**What**: `View` ganha `{kind:'project'; id}`; `App.tsx` roteia para `ProjectView` (stub nesta task), usa `viewAfterRemoval` e `viewAfterProjectRemoved`.
 **Where**: `src/renderer/src/App.tsx`
 **Depends on**: None (Phase 2 done)
 **Reuses**: T2 rules
@@ -306,7 +306,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ### T14: Sidebar with project rows only
 
-**What**: `ProjectRow` no lugar de `ProjectGroup`/`Strip`/`MissingPrincipalStrip`; sem "Recolher tudo"; `ChatList.tsx` removido.
+**What**: `ProjectRow` no lugar de `ProjectGroup`/`Strip`/`MissingPrincipalStrip`; sem "Recolher tudo" nem ⌘⇧E (`isCollapseAllKey`/`collapseAllShortcut` saem de `shortcuts.ts`, as regras de recolher projetos/chats e as prefs `collapsedProjects`/`collapsedChats` saem com seus testes; `sidebarCollapse.ts` fica só com as seções, AD-002); `ChatList.tsx` removido.
 **Where**: `src/renderer/src/features/sidebar/Sidebar.tsx`
 **Depends on**: T13
 **Reuses**: `plateColors`, `projectSignals`, `projectHidden`, `activeProjectId`
