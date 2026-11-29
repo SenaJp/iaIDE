@@ -1,8 +1,8 @@
 # project-view proofs
 
-**HEAD**: 2163b66
+**HEAD**: a951aad
 **Tree**: clean
-**Result**: 43 pass, 0 fail; mutations 0 killed, 0 not
+**Result**: 43 pass, 0 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -49,3 +49,11 @@
 | C41 | `npx vitest run tests/project-view.test.ts -t "removed project goes to overview"` | 1 | 1 | pass |
 | Build | `npm run typecheck` | - | - | pass |
 | Build | `npm run build` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| C4: plate running count stops excluding chats with something pending | `src/shared/projectView.ts:221` | yes |
+| C10: a chat at yesterday 00:00 falls out of Ontem (bound shifted) | `src/shared/projectView.ts:134` | yes |
+| C37: root check without the separator (a sibling folder sharing the prefix counts as inside) | `src/main/services/readme.ts:27` | yes |
