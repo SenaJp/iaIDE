@@ -260,9 +260,9 @@ describe('background only', () => {
   })
 
   it('BGR-02 card says how many work in the background, in the running tone', () => {
-    expect(card(entry({ sessionId: 'bg', ptyId: 'p' }), bg)).toMatchObject({ status: '1 em segundo plano', tone: 'run', edge: 'run' })
+    expect(card(entry({ sessionId: 'bg', ptyId: 'p' }), bg)).toMatchObject({ status: 'Rodando · 1 em segundo plano', tone: 'run', edge: 'run' })
     // Listed by the filter without an open tab: the status still shows.
-    expect(card(entry({ sessionId: 'bg' }), live('bg', 'idle', { background: ['a1', 'b2'] }))).toMatchObject({ status: '2 em segundo plano', tone: 'run', edge: 'run' })
+    expect(card(entry({ sessionId: 'bg' }), live('bg', 'idle', { background: ['a1', 'b2'] }))).toMatchObject({ status: 'Rodando · 2 em segundo plano', tone: 'run', edge: 'run' })
     expect(card(entry({ sessionId: 'done', ptyId: 'p' }), live('done', 'idle'))).toMatchObject({ status: 'Parado', tone: 'idle', edge: 'idle' })
   })
 })

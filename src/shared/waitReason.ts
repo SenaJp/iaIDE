@@ -92,7 +92,7 @@ export function waitBody(w: WaitReason): string {
   return BODY[w.kind]
 }
 
-/** Appended to a waiting or unread session's text while subagents or tasks still run in the background. */
+/** Appended to a waiting, unread or background-only session's text while subagents or tasks still run in the background. */
 export function backgroundSuffix(n: number): string {
   return n > 0 ? ` · ${n} em segundo plano` : ''
 }
@@ -114,7 +114,7 @@ export function liveLabel(status: LiveStatus | undefined, pending: Pending = nul
   if (pending === 'waiting' || status.state === 'waiting') return { text: waitLabel(status.wait ?? { kind: 'input' }) + bg, tone: 'wait' }
   if (pending === 'unread') return { text: 'Nova resposta' + bg, tone: 'run' }
   if (status.state === 'running') return { text: status.lastTool ? `Rodando · ${status.lastTool}` : 'Rodando', tone: 'run' }
-  if (backgroundOnly(status)) return { text: `${status.background.length} em segundo plano`, tone: 'run' }
+  if (backgroundOnly(status)) return { text: 'Rodando' + bg, tone: 'run' }
   if (status.state === 'idle') return { text: 'Parado', tone: 'idle' }
   return { text: 'Encerrado', tone: 'idle' }
 }

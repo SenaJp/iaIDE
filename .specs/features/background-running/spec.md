@@ -1,6 +1,7 @@
 # Background Running Specification
 
 **Approved**: 2026-11-28 - user: "está rodando, mas ali está parecendo que está parado. E quando eu clico no olhinho ele não fica listado lá."
+**Revised**: 2026-11-28 - user: "se esta em segundo plano esta rodando uai" (texto passa a dizer "Rodando")
 
 ## Problem Statement
 
@@ -22,7 +23,7 @@ Um turno termina (`Stop`) deixando um subagente em segundo plano trabalhando por
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Texto do card `idle` com N > 0 em segundo plano | "N em segundo plano", tom verde (`run`) | Não diz "Rodando" (o turno acabou, decisão de `waiting-reason`) nem "Parado" (relato do usuário) | n |
+| Texto do card `idle` com N > 0 em segundo plano | "Rodando · N em segundo plano", tom verde (`run`) | Usuário: "se esta em segundo plano esta rodando"; substitui a decisão de `waiting-reason` de não dizer "Rodando" após o turno | y |
 | Filtro do olho | `idle` com N > 0 em segundo plano conta como em execução | Relato do usuário | y |
 | Linha da worktree | Mostra o mesmo texto e a faixa verde; perde só para `waiting`/`running` | Mesma regra em toda vista | n |
 
@@ -35,9 +36,9 @@ Um turno termina (`Stop`) deixando um subagente em segundo plano trabalhando por
 **Acceptance Criteria**:
 
 1. BGR-01: WHILE uma sessão está `idle` com N > 0 ids em segundo plano THEN o filtro do olho SHALL tratá-la como em execução (lista o chat, sua worktree e seu projeto).
-2. BGR-02: WHILE uma sessão está `idle` com N > 0 ids em segundo plano THEN o card, a linha da worktree, o detalhe e a visão geral SHALL mostrar "N em segundo plano" no tom verde, em vez de "Parado · N em segundo plano".
+2. BGR-02: WHILE uma sessão está `idle` com N > 0 ids em segundo plano THEN o card, a linha da worktree, o detalhe e a visão geral SHALL mostrar "Rodando · N em segundo plano" no tom verde, em vez de "Parado · N em segundo plano".
 
-**Independent Test**: Pedir um subagente em segundo plano com `sleep 60`, deixar o turno acabar e ver o chat: "1 em segundo plano" verde; ligar o olho: o chat continua listado.
+**Independent Test**: Pedir um subagente em segundo plano com `sleep 60`, deixar o turno acabar e ver o chat: "Rodando · 1 em segundo plano" verde; ligar o olho: o chat continua listado.
 
 ## Requirement Traceability
 
