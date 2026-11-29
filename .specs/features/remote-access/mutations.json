@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/main/index.ts",
+    "old": "kvSet(db, 'preferences', { ...p, remoteAccess: prefs().remoteAccess })",
+    "new": "kvSet(db, 'preferences', p)",
+    "proof": "npx vitest run tests/remote-access.test.ts tests/remote-rules.test.ts -t \"RA-02\"",
+    "label": "C2: preferences:set from a window's stale copy overwrites the remote access switch"
+  },
+  {
+    "file": "src/renderer/remote/conn.ts",
+    "old": "e.code === 4401 ? { type: 'unauthorized' } : { type: 'close' }",
+    "new": "e.code === 4403 ? { type: 'unauthorized' } : { type: 'close' }",
+    "proof": "npx vitest run tests/remote-rules.test.ts -t \"RA-42\"",
+    "label": "C42: phone treats the 4401 close (revoked/unpaired) as a plain drop and keeps reconnecting"
+  },
+  {
+    "file": "src/main/services/remote/tokens.ts",
+    "old": "if (now < this.expiresAt && same(token, this.token)) {",
+    "new": "if (same(token, this.token)) {",
+    "proof": "npx vitest run tests/remote-pairing.test.ts -t \"RA-16\"",
+    "label": "C16: an expired pairing token is still accepted"
+  }
+]
