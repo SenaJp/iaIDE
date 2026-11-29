@@ -1,17 +1,31 @@
 import { describe, expect, it } from 'vitest'
+import { liveLabel } from '../src/shared/waitReason'
+import type { LiveStatus, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '../src/shared/types'
 import {
+  CHAT_CLOSED,
+  EMPTY_TABS,
   PROMPT_MAX,
   QUICK_KEYS,
   RECONNECTING,
   UNPAIRED,
   backoffMs,
   banner,
+  chatAfterExit,
   connReducer,
   connStart,
+  conversationItems,
   deviceName,
+  groupTabs,
   keyBytes,
+  lastSeenText,
+  modalView,
+  pairUrl,
   promptBytes,
   promptCheck,
+  recentToResume,
+  revokeConfirm,
+  setupUrl,
+  waitStrip,
   type ConnState
 } from '../src/shared/remote'
 
@@ -106,5 +120,129 @@ describe('connection', () => {
     expect(after.phase).toBe('unpaired')
     expect(after.retryInMs).toBeNull()
     expect(connReducer(s, { type: 'open' }).phase).toBe('unpaired')
+  })
+})
+
+describe('modal', () => {
+  const on = { enabled: true, error: null, addresses: ['192.168.0.10'], chosen: null, token: 'tok_123', fingerprint: 'AB:CD' }
+
+  it('RA-10 off shows the notice and the preferences button', () => {
+    expect(modalView({ ...on, enabled: false })).toEqual({ kind: 'off', text: 'Acesso remoto desligado', action: 'Abrir Preferências', error: null })
+    expect(modalView({ ...on, enabled: false, error: 'Porta 47100 em uso' })).toMatchObject({ kind: 'off', error: 'Porta 47100 em uso' })
+  })
+
+  it('RA-11 on shows the install QR, the pair QR and the fingerprint', () => {
+    expect(setupUrl('192.168.0.10')).toBe('http://192.168.0.10:47101/')
+    expect(pairUrl('192.168.0.10', 'tok_123')).toBe('https://192.168.0.10:47100/pair#t=tok_123')
+    expect(modalView(on)).toEqual({
+      kind: 'on',
+      address: '192.168.0.10',
+      selector: null,
+      setup: { label: '1. Instalar certificado', url: 'http://192.168.0.10:47101/' },
+      pair: { label: '2. Parear', url: 'https://192.168.0.10:47100/pair#t=tok_123' },
+      fingerprint: 'AB:CD'
+    })
+  })
+
+  it('RA-12 more than one address shows a selector and both QRs follow the choice', () => {
+    const two = { ...on, addresses: ['192.168.0.10', '100.64.1.2'] }
+    const first = modalView(two)
+    expect(first).toMatchObject({ kind: 'on', address: '192.168.0.10', selector: ['192.168.0.10', '100.64.1.2'] })
+    const chosen = modalView({ ...two, chosen: '100.64.1.2' })
+    expect(chosen).toMatchObject({
+      address: '100.64.1.2',
+      setup: { url: 'http://100.64.1.2:47101/' },
+      pair: { url: 'https://100.64.1.2:47100/pair#t=tok_123' }
+    })
+    // A choice that left the machine (Wi-Fi changed) falls back to the first address.
+    expect(modalView({ ...two, chosen: '10.0.0.9' })).toMatchObject({ address: '192.168.0.10' })
+    expect(modalView({ ...on, addresses: [] })).toEqual({ kind: 'offline', text: 'Mac sem rede. Conecte a uma rede Wi-Fi ou VPN.' })
+  })
+
+  it('RA-21 device row reads connected or last access', () => {
+    const at = new Date(2026, 10, 29, 9, 5).getTime()
+    expect(lastSeenText(at, true)).toBe('Conectado agora')
+    expect(lastSeenText(at, false)).toBe('Último acesso 29/11 09:05')
+    expect(lastSeenText(null, false)).toBe('Nunca conectado')
+  })
+
+  it('RA-22 revoke asks for confirmation naming the device', () => {
+    expect(revokeConfirm('iPhone')).toBe('Revogar iPhone? Ele precisará escanear o QR de novo.')
+  })
+})
+
+describe('phone views', () => {
+  const project = (id: string, name: string, repoPath: string): Project => ({ id, name, repoPath, createdAt: 0, color: null, pinnedAt: null, emoji: null, principalBranch: null })
+  const wt = (projectId: string, p: string, isMain = false): Worktree => ({ path: p, projectId, branch: null, head: '', title: '', isMain, locked: false, createdAt: null, ephemeral: false })
+  const pty = (ptyId: string, cwd: string, sessionId: string | null, title = ptyId, mode: PtyInfo['mode'] = 'new'): PtyInfo => ({ ptyId, cwd, mode, sessionId, title })
+  const live = (sessionId: string, state: LiveStatus['state'], extra: Partial<LiveStatus> = {}): LiveStatus => ({ sessionId, cwd: '', state, lastEvent: '', lastTool: null, at: 0, wait: null, background: [], ...extra })
+
+  it('RA-25 tabs are grouped by project name with their live status', () => {
+    const projects = [project('b', 'Beta', '/r/beta'), project('a', 'Alfa', '/r/alfa')]
+    const worktrees = { a: [wt('a', '/r/alfa', true), wt('a', '/r/alfa-wt-x')], b: [wt('b', '/r/beta', true)] }
+    const ptys = [pty('p1', '/r/beta/src', 's1', 'Bug'), pty('p2', '/r/alfa-wt-x', 's2', 'Feature'), pty('p3', '/r/alfa', 's3', 'Docs'), pty('p4', '/tmp/x', null, 'Solto')]
+    const lives = { s1: live('s1', 'running', { lastTool: 'Bash' }), s2: live('s2', 'waiting', { wait: { kind: 'permission', tool: 'Bash' } as LiveStatus['wait'] }) }
+    const groups = groupTabs(ptys, projects, worktrees, lives)
+    expect(groups.map((g) => g.project)).toEqual(['Alfa', 'Beta', 'Outros'])
+    expect(groups[0].tabs.map((t) => [t.ptyId, t.title])).toEqual([['p2', 'Feature'], ['p3', 'Docs']])
+    expect(groups[0].tabs[0].status).toEqual(liveLabel(lives.s2))
+    expect(groups[0].tabs[1].status).toBeNull()
+    expect(groups[1].tabs[0]).toEqual({ ptyId: 'p1', sessionId: 's1', title: 'Bug', status: { text: 'Rodando · Bash', tone: 'run' } })
+    expect(groups[2].tabs.map((t) => t.ptyId)).toEqual(['p4'])
+  })
+
+  it('RA-25 shell tabs are not chats', () => {
+    const groups = groupTabs([pty('p1', '/r/alfa', null, 'zsh', 'shell')], [project('a', 'Alfa', '/r/alfa')], {}, {})
+    expect(groups).toEqual([])
+  })
+
+  it('RA-27 no tabs reads the empty text', () => {
+    expect(groupTabs([], [], {}, {})).toEqual([])
+    expect(EMPTY_TABS).toBe('Nenhum chat aberto no Mac.')
+  })
+
+  it('RA-29 conversation keeps user, assistant and one line per tool', () => {
+    const item = (kind: TimelineItem['kind'], text: string, toolName?: string): TimelineItem => ({ uuid: kind + text, kind, ts: 0, text, toolName })
+    const items = [
+      item('user', 'faça X'),
+      item('thinking', 'hmm'),
+      item('tool_use', 'npm test', 'Bash'),
+      item('tool_result', '680 passed'),
+      item('system', 'compact'),
+      item('assistant', '**Pronto**')
+    ]
+    expect(conversationItems(items)).toEqual([
+      { uuid: 'userfaça X', kind: 'user', text: 'faça X' },
+      { uuid: 'tool_usenpm test', kind: 'tool', text: 'Bash: npm test' },
+      { uuid: 'assistant**Pronto**', kind: 'assistant', text: '**Pronto**' }
+    ])
+  })
+
+  it('RA-37 a waiting chat shows the Mac wait reason; others show none', () => {
+    const waiting = live('s', 'waiting', { wait: { kind: 'permission', tool: 'Bash' } as LiveStatus['wait'] })
+    expect(waitStrip(waiting)).toBe(liveLabel(waiting)!.text)
+    expect(waitStrip(live('s', 'waiting'))).toBe(liveLabel(live('s', 'waiting'))!.text)
+    expect(waitStrip(live('s', 'running'))).toBeNull()
+    expect(waitStrip(live('s', 'idle'))).toBeNull()
+    expect(waitStrip(undefined)).toBeNull()
+  })
+
+  it('RA-39 the open chat closing on the Mac returns to the list with a notice', () => {
+    expect(CHAT_CLOSED).toBe('Chat encerrado no Mac')
+    expect(chatAfterExit('p1', 'p1')).toEqual({ view: 'list', notice: 'Chat encerrado no Mac' })
+    expect(chatAfterExit('p1', 'p2')).toBeNull()
+    expect(chatAfterExit(null, 'p2')).toBeNull()
+  })
+
+  it('RA-44 resume lists the 20 most recent chats not open on the Mac', () => {
+    const s = (id: string, lastAt: number, background = false): SessionSummary => ({ id, lastAt, background }) as SessionSummary
+    const sessions = Array.from({ length: 30 }, (_, i) => s('s' + i, i))
+    sessions.push(s('bg', 999, true))
+    const list = recentToResume(sessions, ['s29', 's28'])
+    expect(list).toHaveLength(20)
+    expect(list[0].id).toBe('s27')
+    expect(list.map((x) => x.id)).not.toContain('s29')
+    expect(list.map((x) => x.id)).not.toContain('bg')
+    expect(list[19].id).toBe('s8')
   })
 })

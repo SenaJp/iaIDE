@@ -48,6 +48,7 @@ Os chats do Claude Code rodam no Mac, dentro do iaIDE. Longe da mesa, o usuário
 | Quantidade de aparelhos | Sem limite | Usuário controla pela lista e pelo Revogar | n |
 | Conversa | Mostra mensagens do usuário, respostas do assistente (markdown) e cada ferramenta como uma linha; thinking e resultado de ferramenta não aparecem | Tela pequena; o Terminal mostra o resto | n |
 | Prompt | Até 20000 caracteres, enviado como bracketed paste + Enter | Mesmo limite das tarefas agendadas; paste mantém quebras de linha sem enviar antes | n |
+| Status "Nova resposta" | O aparelho mostra o status ao vivo do chat (Rodando, aguardando, Parado, Encerrado) sem "Nova resposta" | "Nova resposta" depende do que a tela do Mac já leu; o aparelho não compartilha essa leitura | n |
 | Firewall do macOS | Pode pedir para aceitar conexões de entrada na primeira vez | App não assinado; comportamento do sistema | n |
 
 **Open questions:** none - all resolved or logged above.

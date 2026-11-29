@@ -93,7 +93,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T2: List, conversation and modal view rules
+### T2: List, conversation and modal view rules ✅
 
 **What**: `groupTabs`, `EMPTY_TABS`, `conversationItems`, `waitStrip`, `chatAfterExit`, `recentToResume`, `setupUrl`, `pairUrl`, `modalView`, `lastSeenText`, `revokeConfirm` and the fixed texts in `src/shared/remote.ts`.
 **Where**: `src/shared/remote.ts`
@@ -103,8 +103,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests with those IDs in `tests/remote-rules.test.ts` pass
-- [ ] Gate check passes: `npm test`
+- [x] Tests with those IDs in `tests/remote-rules.test.ts` pass
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
