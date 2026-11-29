@@ -249,7 +249,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T11: Chat grid and list
+### T11: Chat grid and list ✅
 
 **What**: `ChatGrid` com grupos, card de grade (`ChatTile`), linha de lista (`ChatRow`) e "Mostrar mais".
 **Where**: `src/renderer/src/features/project/ChatGrid.tsx`
@@ -259,7 +259,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
