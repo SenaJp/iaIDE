@@ -234,18 +234,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T9: Setup HTTP listener
+### T9: Setup HTTP listener ✅
 
 **What**: `RemoteServer` skeleton with `listen/close` and the port-47101 handler (`/`, `/ca.mobileconfig`, else 404); `log` injected.
 **Where**: `src/main/services/remote/server.ts`
 **Depends on**: None (Phase 2 complete)
 **Reuses**: `node:http` style of `hookBridge.ts`
-**Requirement**: RA-08, RA-13, RA-04, RA-47
+**Requirement**: RA-08, RA-13, RA-04
 
 **Done when**:
 
-- [ ] Tests `RA-08`, `RA-13 page`, `RA-04 server` in `tests/remote-server.test.ts` pass (real listeners on free ports)
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-08`, `RA-13 page`, `RA-04 server` in `tests/remote-server.test.ts` pass (real listeners on free ports)
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: full
