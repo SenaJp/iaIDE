@@ -2,6 +2,8 @@
 
 **Approved**: 2026-11-06 - user: "sim"
 
+> **Nota (2026-11-29):** a lista de chats da barra lateral (cards por worktree, limite de 6) foi substituída pela feature `project-view`: a lateral lista só projetos e os chats aparecem na Tela do Projeto. As regras de card (`chatCard`), de ordem e o chat rápido (QC) continuam valendo lá.
+
 ## Problem Statement
 
 Hoje, para conversar com o Claude num projeto, o usuário passa pelo diálogo "Nova demanda", que pede um nome e cria uma branch ou worktree, mesmo quando ele só quer perguntar algo no repositório como está. Além disso, a lista de chats da barra lateral mostra conversas que o usuário não abriu: sessões background criadas pelo Claude Code (`sessionKind: "bg"`) e arquivos de sessão sem nenhuma mensagem. Os chats aparecem em linhas de 24px com título truncado numa linha, difíceis de ler e de distinguir pelo estado.

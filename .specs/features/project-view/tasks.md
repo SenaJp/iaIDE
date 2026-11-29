@@ -322,9 +322,9 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T15: Worktree header breadcrumb
+### T15: Worktree header breadcrumb ✅
 
-**What**: nome do projeto como botão antes do título no `WorktreeHeader`; notas em `sidebar-chats/spec.md` e `shortcuts/spec.md`.
+**What**: nome do projeto como botão antes do título no `WorktreeHeader`; nota em `sidebar-chats/spec.md` (a spec `shortcuts` não está versionada no main; a nota sobre ⌘⌥↑/↓ fica para quem a retomar).
 **Where**: `src/renderer/src/features/worktree/WorktreeView.tsx`
 **Depends on**: T14
 **Reuses**: `useStore.projects`
@@ -332,7 +332,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
