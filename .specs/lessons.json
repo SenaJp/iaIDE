@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 71,
+  "next_id": 76,
   "lessons": [
     {
       "id": "L-001",
@@ -19,9 +19,10 @@
         "project-pin",
         "left-sidebar-toggle",
         "merged-worktree-cleanup",
-        "sidebar-collapse"
+        "sidebar-collapse",
+        "remote-access"
       ],
-      "recurrence": 7,
+      "recurrence": 8,
       "harmful": 1,
       "evidence": [
         "mutations.json C18 (renderer)",
@@ -30,10 +31,11 @@
         "mutations.json C6 Sidebar.tsx menu dispatch (renderer)",
         "mutations.json C2 (renderer) (renderer)",
         "NotificationCenter.tsx:44 (C15 survived) (renderer)",
-        "Sidebar.tsx:42,407 (C5, C1) (renderer)"
+        "Sidebar.tsx:42,407 (C5, C1) (renderer)",
+        "src/renderer/remote/conn.ts:91 (C42) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-27T13:33:31Z"
+      "last_seen": "2026-11-29T16:01:29Z"
     },
     {
       "id": "L-002",
@@ -403,17 +405,19 @@
       "text": "Put IPC handler guards in an injected main service with a unit test; src/main/index.ts has no tests, so guards left there survive mutation.",
       "signal": "surviving_mutant",
       "scope": "main",
-      "status": "candidate",
+      "status": "confirmed",
       "features": [
-        "skills-marketplace"
+        "skills-marketplace",
+        "remote-access"
       ],
-      "recurrence": 1,
+      "recurrence": 2,
       "harmful": 0,
       "evidence": [
-        "src/main/index.ts:202, :502 (mutations survived) (main)"
+        "src/main/index.ts:202, :502 (mutations survived) (main)",
+        "src/main/index.ts:762 (C2) (main)"
       ],
       "created": "2026-11-04T18:20:33Z",
-      "last_seen": "2026-11-04T18:20:33Z"
+      "last_seen": "2026-11-29T16:01:29Z"
     },
     {
       "id": "L-023",
@@ -1280,6 +1284,96 @@
       ],
       "created": "2026-11-27T21:21:35Z",
       "last_seen": "2026-11-27T21:21:35Z"
+    },
+    {
+      "id": "L-071",
+      "key": "ac_gap::an allowlist proxied to a dev server must name exact prefixes a generic resolver prefix such as vite s id reaches any file the server can read",
+      "text": "An allowlist proxied to a dev server must name exact prefixes; a generic resolver prefix such as Vite's /@id/ reaches any file the server can read.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "remote-access"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/remote/static.ts:40 (C19) (main)"
+      ],
+      "created": "2026-11-29T16:01:29Z",
+      "last_seen": "2026-11-29T16:01:29Z"
+    },
+    {
+      "id": "L-072",
+      "key": "ac_gap::rate limits over a time window need a test with misses on both sides of the window edge a fixed window reset by the first miss lets a burst through",
+      "text": "Rate limits over a time window need a test with misses on both sides of the window edge; a fixed window reset by the first miss lets a burst through.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "remote-access"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/remote/tokens.ts:26 (C17) (main)"
+      ],
+      "created": "2026-11-29T16:01:29Z",
+      "last_seen": "2026-11-29T16:01:29Z"
+    },
+    {
+      "id": "L-073",
+      "key": "ac_gap::test character limits with multi byte text string length counts utf 16 units not characters",
+      "text": "Test character limits with multi-byte text; String.length counts UTF-16 units, not characters.",
+      "signal": "ac_gap",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "remote-access"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/remote.ts:43 (C35) (shared)"
+      ],
+      "created": "2026-11-29T16:01:29Z",
+      "last_seen": "2026-11-29T16:01:29Z"
+    },
+    {
+      "id": "L-074",
+      "key": "ac_gap::a cache shared by subscribers must be dropped when the last one leaves with a test that leaves and comes back between updates",
+      "text": "A cache shared by subscribers must be dropped when the last one leaves, with a test that leaves and comes back between updates.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "remote-access"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/remote/mirror.ts:137 (C31) (main)"
+      ],
+      "created": "2026-11-29T16:01:29Z",
+      "last_seen": "2026-11-29T16:01:29Z"
+    },
+    {
+      "id": "L-075",
+      "key": "ac_gap::a ca the user installs as a trusted root must carry critical name constraints for the only names it serves",
+      "text": "A CA the user installs as a trusted root must carry critical name constraints for the only names it serves.",
+      "signal": "ac_gap",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "remote-access"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/remote/certs.ts:72 (C49) (main)"
+      ],
+      "created": "2026-11-29T16:01:29Z",
+      "last_seen": "2026-11-29T16:01:29Z"
     }
   ]
 }

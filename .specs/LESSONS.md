@@ -9,16 +9,22 @@
 Corroborated across multiple features. Safe to apply as guidance.
 
 ### L-001 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
-- signal: `surviving_mutant` · recurrence: 7 feature(s) · scope: `renderer` · harmful: 1
-- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup, sidebar-collapse
-- evidence: mutations.json C18 (renderer) (+6 more)
-- last seen: 2026-11-27T13:33:31Z
+- signal: `surviving_mutant` · recurrence: 8 feature(s) · scope: `renderer` · harmful: 1
+- features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup, sidebar-collapse, remote-access
+- evidence: mutations.json C18 (renderer) (+7 more)
+- last seen: 2026-11-29T16:01:29Z
 
 ### L-015 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
 - signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `renderer` · harmful: 0
 - features: env-editor, scheduled-tasks
 - evidence: C9 C10 EnvPanel.tsx reveal wiring (renderer) (+1 more)
 - last seen: 2026-11-27T21:21:32Z
+
+### L-022 - Put IPC handler guards in an injected main service with a unit test; src/main/index.ts has no tests, so guards left there survive mutation.
+- signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `main` · harmful: 0
+- features: skills-marketplace, remote-access
+- evidence: src/main/index.ts:202, :502 (mutations survived) (main) (+1 more)
+- last seen: 2026-11-29T16:01:29Z
 
 ### L-030 - Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.
 - signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `specs` · harmful: 0
@@ -142,12 +148,6 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: skills-marketplace
 - evidence: src/main/index.ts:503 (market:install used the renderer's item.ref) (main)
-- last seen: 2026-11-04T18:20:33Z
-
-### L-022 - Put IPC handler guards in an injected main service with a unit test; src/main/index.ts has no tests, so guards left there survive mutation.
-- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
-- features: skills-marketplace
-- evidence: src/main/index.ts:202, :502 (mutations survived) (main)
 - last seen: 2026-11-04T18:20:33Z
 
 ### L-023 - Resolve real paths and refuse symlinks before writing or trashing under a directory checked by name.
@@ -431,6 +431,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - features: scheduled-tasks
 - evidence: src/main/services/taskStore.ts:65 (TSK-06) (shared)
 - last seen: 2026-11-27T21:21:35Z
+
+### L-071 - An allowlist proxied to a dev server must name exact prefixes; a generic resolver prefix such as Vite's /@id/ reaches any file the server can read.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: remote-access
+- evidence: src/main/services/remote/static.ts:40 (C19) (main)
+- last seen: 2026-11-29T16:01:29Z
+
+### L-072 - Rate limits over a time window need a test with misses on both sides of the window edge; a fixed window reset by the first miss lets a burst through.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: remote-access
+- evidence: src/main/services/remote/tokens.ts:26 (C17) (main)
+- last seen: 2026-11-29T16:01:29Z
+
+### L-073 - Test character limits with multi-byte text; String.length counts UTF-16 units, not characters.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: remote-access
+- evidence: src/shared/remote.ts:43 (C35) (shared)
+- last seen: 2026-11-29T16:01:29Z
+
+### L-074 - A cache shared by subscribers must be dropped when the last one leaves, with a test that leaves and comes back between updates.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: remote-access
+- evidence: src/main/services/remote/mirror.ts:137 (C31) (main)
+- last seen: 2026-11-29T16:01:29Z
+
+### L-075 - A CA the user installs as a trusted root must carry critical name constraints for the only names it serves.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: remote-access
+- evidence: src/main/services/remote/certs.ts:72 (C49) (main)
+- last seen: 2026-11-29T16:01:29Z
 
 ## Quarantined (failed when applied - ignore)
 
