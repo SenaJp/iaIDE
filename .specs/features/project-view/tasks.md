@@ -231,7 +231,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T10: Shared chat card parts
+### T10: Shared chat card parts ✅
 
 **What**: `EDGE`, `TONE`, `ChatAction`, `RenameInput` e o hook `useChatActions` (pin, apagar, renomear, menu) extraídos de `ChatList.tsx`.
 **Where**: `src/renderer/src/features/sessions/chatCardParts.tsx`
@@ -241,7 +241,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
