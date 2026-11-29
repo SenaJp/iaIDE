@@ -37,7 +37,9 @@ export function staticSource(o: { dir: string } | { devUrl: string; repo: string
     p.startsWith('/remote/') ||
     p === '/@vite/client' ||
     p === '/@react-refresh' ||
-    p.startsWith('/@id/') ||
+    // Vite's virtual modules and bare packages only: `/@id/<absolute path>` would read any file Vite can reach.
+    p.startsWith('/@id/__x00__') ||
+    /^\/@id\/(@[\w.-]+\/)?[\w.-]+(\/[\w.-]+)*$/.test(p) ||
     p.startsWith('/node_modules/') ||
     p.startsWith(`/@fs${repo}/src/shared/`) ||
     p.startsWith(`/@fs${repo}/src/renderer/remote/`) ||
@@ -48,6 +50,9 @@ export function staticSource(o: { dir: string } | { devUrl: string; repo: string
     if (traverses(p) || !allowed(p)) return null
     const res = await get(o.devUrl.replace(/\/$/, '') + urlPath).catch(() => null)
     if (!res?.ok) return null
-    return { body: Buffer.from(await res.arrayBuffer()), type: res.headers.get('content-type') ?? 'application/octet-stream' }
+    const type = res.headers.get('content-type') ?? 'application/octet-stream'
+    // Vite answers unknown paths with the desktop's index.html: the phone's only page is remote.html.
+    if (type.startsWith('text/html') && p !== '/remote.html') return null
+    return { body: Buffer.from(await res.arrayBuffer()), type }
   }
 }

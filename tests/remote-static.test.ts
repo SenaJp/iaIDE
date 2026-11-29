@@ -59,10 +59,20 @@ describe('static files', () => {
       '/@fs/etc/passwd',
       '/remote/../src/App.tsx',
       '/node_modules/../src/App.tsx',
-      '/@fs/Users/me/iaIDE/node_modules/%2e%2e/.env'
+      '/@fs/Users/me/iaIDE/node_modules/%2e%2e/.env',
+      '/@id//Users/me/iaIDE/src/main/services/remote/devices.ts',
+      '/@id//etc/hosts',
+      '/@id/Users/me/iaIDE/electron.vite.config.ts/../x'
     ])
       expect(await get(p), p).toBeNull()
     expect(asked).toEqual([])
     expect(await get('/remote/missing.ts')).toBeNull()
+    expect(await get('/@id/@xterm/headless')).toEqual({ body: Buffer.from('ok'), type: 'text/javascript' })
+    // The Vite fallback page (desktop index.html) never reaches the phone under another path.
+    const html = (async () => new Response('<html>desktop</html>', { headers: { 'content-type': 'text/html' } })) as typeof fetch
+    const viaFallback = staticSource({ devUrl: 'http://localhost:5173', repo: '/Users/me/iaIDE', fetch: html })
+    expect(await viaFallback('/remote/unknown')).toBeNull()
+    expect(await viaFallback('/@id/react')).toBeNull()
+    expect(await viaFallback('/remote.html')).toEqual({ body: Buffer.from('<html>desktop</html>'), type: 'text/html' })
   })
 })
