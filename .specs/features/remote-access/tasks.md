@@ -214,7 +214,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T8: Preference `remoteAccess`
+### T8: Preference `remoteAccess` ✅
 
 **What**: `Preferences.remoteAccess: boolean`, default `false`, kept by `withDefaults`.
 **Where**: `src/shared/preferences.ts` (+ field in `src/shared/types.ts`)
@@ -224,8 +224,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Test `RA-02 preference` in `tests/remote-rules.test.ts` passes (default off; `true` survives `withDefaults`; non-boolean → `false`)
-- [ ] Gate check passes: `npm run typecheck && npm test`
+- [x] Test `RA-02 preference` in `tests/remote-rules.test.ts` passes (default off; `true` survives `withDefaults`; non-boolean → `false`)
+- [x] Gate check passes: `npm run typecheck && npm test`
 
 **Tests**: unit
 **Gate**: quick

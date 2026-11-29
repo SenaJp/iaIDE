@@ -267,6 +267,8 @@ export interface Preferences {
   cleanupDays: number
   /** Run that cleanup once each time the app starts. */
   autoCleanup: boolean
+  /** "Acesso remoto": the Mac serves paired phones and tablets on the network; off by default. */
+  remoteAccess: boolean
 }
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */

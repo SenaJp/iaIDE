@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
 import { liveLabel } from '../src/shared/waitReason'
-import type { LiveStatus, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '../src/shared/types'
+import type { LiveStatus, Preferences, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '../src/shared/types'
 import {
   CHAT_CLOSED,
   EMPTY_TABS,
@@ -244,5 +245,15 @@ describe('phone views', () => {
     expect(list.map((x) => x.id)).not.toContain('s29')
     expect(list.map((x) => x.id)).not.toContain('bg')
     expect(list[19].id).toBe('s8')
+  })
+})
+
+describe('preference', () => {
+  it('RA-02 preference: remote access is off by default and an "on" survives a restart', () => {
+    expect(DEFAULT_PREFERENCES.remoteAccess).toBe(false)
+    expect(withDefaults(null).remoteAccess).toBe(false)
+    expect(withDefaults({ theme: 'iaide' }).remoteAccess).toBe(false)
+    expect(withDefaults(JSON.parse(JSON.stringify({ ...DEFAULT_PREFERENCES, remoteAccess: true }))).remoteAccess).toBe(true)
+    for (const bad of ['true', 1, null, {}]) expect(withDefaults({ remoteAccess: bad } as unknown as Partial<Preferences>).remoteAccess).toBe(false)
   })
 })

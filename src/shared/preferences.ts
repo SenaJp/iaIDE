@@ -36,7 +36,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   music: DEFAULT_MUSIC,
   skillRepos: DEFAULT_SKILL_REPOS,
   cleanupDays: DEFAULT_CLEANUP_DAYS,
-  autoCleanup: true
+  autoCleanup: true,
+  remoteAccess: false
 }
 
 /** What a preferences change must redo in the window; `repaint` = theme tokens, background and terminal colors. */
@@ -73,6 +74,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     skillRepos: clampSkillRepos(stored?.skillRepos),
     cleanupDays: clampCleanupDays(stored?.cleanupDays),
     autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
+    remoteAccess: stored?.remoteAccess === true,
     collapsedProjects: stringList(stored?.collapsedProjects),
     collapsedChats: stringList(stored?.collapsedChats),
     collapsedSections: stringList(stored?.collapsedSections).filter((s): s is SidebarSection => SIDEBAR_SECTIONS.includes(s as SidebarSection))
