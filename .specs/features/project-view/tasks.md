@@ -286,7 +286,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T13: Project view screen
+### T13: Project view screen ✅
 
 **What**: `ProjectView` com toolbar (chips, busca, status, grade/lista), estados vazio/carregando/erro, ⌘F/Esc e a lista; `WorktreeChips.tsx` com menu de worktree e checkout da principal.
 **Where**: `src/renderer/src/features/project/ProjectView.tsx`
@@ -296,7 +296,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
