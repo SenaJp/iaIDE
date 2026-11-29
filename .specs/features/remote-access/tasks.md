@@ -113,7 +113,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T3: Terminal line transport
+### T3: Terminal line transport ✅
 
 **What**: `Span`/`Line`/`Patch` types, `diffLines`, `applyPatch`, `colorCss` in `src/shared/remoteTerm.ts`.
 **Where**: `src/shared/remoteTerm.ts`
@@ -123,9 +123,9 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] `applyPatch(a, diffLines(a, b))` equals `b` for growth, change in the middle, top trim and full replace
-- [ ] Tests `RA-31`, `RA-32` in `tests/remote-term.test.ts` pass
-- [ ] Gate check passes: `npm test`
+- [x] `applyPatch(a, diffLines(a, b))` equals `b` for growth, change in the middle, top trim and full replace
+- [x] Tests `RA-31`, `RA-32` in `tests/remote-term.test.ts` pass
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

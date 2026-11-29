@@ -116,7 +116,7 @@ Every rule the phone or the modal shows runs in `src/shared/remote.ts` / `src/sh
   - `type Span = {text: string, fg?: Color, bg?: Color, b?: 1, i?: 1, u?: 1, d?: 1, inv?: 1}`; `type Color = number /* 0-255 */ | string /* #rrggbb */`
   - `diffLines(prev: Line[], next: Line[]): Patch` - `{drop, from, lines, total}`: `drop` lines removed at the top (scrollback trim), first changed index, changed tail - RA-32
   - `applyPatch(prev, patch): Line[]` - `applyPatch(a, diffLines(a, b))` equals `b`
-  - `colorCss(c): string` - xterm 256 palette - RA-31
+  - `colorCss(c, ansi): string` - 0-15 from the Mac theme's `ansi`, then the xterm 256 cube and grays - RA-31
 
 ### `src/main/services/remote/mirror.ts`
 
