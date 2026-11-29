@@ -435,18 +435,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T19: Phone conversation tab
+### T19: Phone conversation tab ✅
 
 **What**: `Chat.tsx` (tabs Conversa/Terminal, closed-chat handling) and `Conversation.tsx` (`conversationItems`, markdown, follow end, refresh on `index`).
-**Where**: `src/renderer/remote/Conversation.tsx` (+ `src/renderer/remote/Chat.tsx`)
+**Where**: `src/renderer/remote/Conversation.tsx` (+ `Chat.tsx`, `useFollow.ts`, wiring in `App.tsx`)
 **Depends on**: T18
 **Reuses**: `react-markdown`, T2 rules
 **Requirement**: RA-28, RA-29, RA-30, RA-37, RA-39
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: open chat shows Conversa; a new answer appears within 2 s
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk: open chat shows Conversa; a new answer appears within 2 s (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build

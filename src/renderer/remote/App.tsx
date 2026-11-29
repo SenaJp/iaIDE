@@ -3,6 +3,7 @@ import { UNPAIRED, banner, chatAfterExit } from '@shared/remote'
 import type { ConnState } from '@shared/remote'
 import type { PtyInfo } from '@shared/types'
 import { Unauthorized, api, conn } from './conn'
+import { Chat } from './Chat'
 import { List } from './List'
 import { NewChat } from './NewChat'
 import { Pair } from './Pair'
@@ -22,6 +23,8 @@ export function App(): ReactNode {
   const [state, setState] = useState<RemoteState | null>(null)
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
   const [notice, setNotice] = useState<string | null>(null)
+  /** Bumped when the connection comes back: open views fetch again. */
+  const [reloadKey, setReloadKey] = useState(0)
   const screenRef = useRef(screen)
   screenRef.current = screen
 
@@ -37,7 +40,10 @@ export function App(): ReactNode {
     if (pairing) return
     const offState = conn.onState((s) => {
       setConnState(s)
-      if (s.reload) load()
+      if (s.reload) {
+        load()
+        setReloadKey((k) => k + 1)
+      }
     })
     const offMsg = conn.onMessage((m) => {
       if (m.t === 'ptys') setState((s) => s && { ...s, ptys: m.ptys })
@@ -87,7 +93,7 @@ export function App(): ReactNode {
         {state && screen.kind === 'list' && <List state={state} onOpen={(ptyId) => setScreen({ kind: 'chat', ptyId })} onResume={() => setScreen({ kind: 'resume' })} onNew={() => setScreen({ kind: 'new' })} />}
         {state && screen.kind === 'resume' && <Resume onBack={toList} onOpened={opened} />}
         {state && screen.kind === 'new' && <NewChat state={state} onBack={toList} onOpened={opened} />}
-        {state && screen.kind === 'chat' && <p className="safe-x safe-top text-ink-muted">Abrindo chat…</p>}
+        {state && screen.kind === 'chat' && <Chat key={screen.ptyId} state={state} ptyId={screen.ptyId} reloadKey={reloadKey} onBack={toList} />}
       </div>
     </div>
   )
