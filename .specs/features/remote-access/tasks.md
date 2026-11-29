@@ -174,7 +174,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T6: Certificates and iOS profile
+### T6: Certificates and iOS profile ✅
 
 **What**: `lanAddresses`, `RemoteCerts` (CA once, sealed key; leaf per address set) and `mobileconfig`; add `node-forge@1.4.3` and `@types/node-forge@1.3.14` as devDependencies.
 **Where**: `src/main/services/remote/certs.ts`
@@ -184,8 +184,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-05`, `RA-06`, `RA-07`, `RA-12 addresses`, `RA-13 profile` in `tests/remote-certs.test.ts` pass; leaf verifies against the CA with `crypto.X509Certificate.verify`
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-05`, `RA-06`, `RA-07`, `RA-12 addresses`, `RA-13 profile` in `tests/remote-certs.test.ts` pass; leaf verifies against the CA with `crypto.X509Certificate.verify`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
