@@ -28,8 +28,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   showInspector: true,
   showSidebar: true,
   sidebarRunningOnly: false,
-  collapsedProjects: [],
-  collapsedChats: [],
   collapsedSections: [],
   projectLayout: 'grid',
   pomodoro: DEFAULT_POMODORO,
@@ -69,9 +67,11 @@ function stringList(v: unknown): string[] {
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   // `onStop` (notify a finished turn) was dropped; older profiles still carry it.
   const { onStop: _onStop, ...notifications } = (stored?.notifications ?? {}) as Partial<Preferences['notifications']> & { onStop?: unknown }
+  // The sidebar no longer collapses projects or chat lists; older profiles still carry those lists.
+  const { collapsedProjects: _p, collapsedChats: _c, ...rest } = (stored ?? {}) as Partial<Preferences> & { collapsedProjects?: unknown; collapsedChats?: unknown }
   return {
     ...DEFAULT_PREFERENCES,
-    ...stored,
+    ...rest,
     notifications: { ...DEFAULT_PREFERENCES.notifications, ...notifications, sounds: clampSounds(stored?.notifications?.sounds) },
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
@@ -79,8 +79,6 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     skillRepos: clampSkillRepos(stored?.skillRepos),
     cleanupDays: clampCleanupDays(stored?.cleanupDays),
     autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
-    collapsedProjects: stringList(stored?.collapsedProjects),
-    collapsedChats: stringList(stored?.collapsedChats),
     projectLayout: stored?.projectLayout === 'list' ? 'list' : 'grid',
     collapsedSections: stringList(stored?.collapsedSections).filter((s): s is SidebarSection => SIDEBAR_SECTIONS.includes(s as SidebarSection))
   }

@@ -1,50 +1,43 @@
 import clsx from 'clsx'
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
+import { CircleDollarSign, Eye, FolderPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, UserCog } from 'lucide-react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { pendingSummary } from '@shared/attention'
-import { filterHides, runningFilterLabel } from '@shared/chats'
+import { runningFilterLabel } from '@shared/chats'
 import { toggleRunningOnly } from '@shared/preferences'
-import { newChatMenu, projectMenu, worktreeMenu } from '@shared/menus'
-import { checkoutConfirm, principalRows } from '@shared/principalBranch'
+import { newChatMenu } from '@shared/menus'
 import { plateColors } from '@shared/projectBadge'
-import { quickChatPath, sortProjects } from '@shared/projects'
-import { COLLAPSE_ALL, allToggled, chatsOpen, collapseAllLabel, projectOpen, sectionOpen, withProjectOpen, worktreeClick, worktreeHint } from '@shared/sidebarCollapse'
-import { collapseAllShortcut } from '@shared/shortcuts'
+import { activeProjectId, projectHidden, projectSignals } from '@shared/projectView'
+import { sortProjects } from '@shared/projects'
+import { sectionOpen } from '@shared/sidebarCollapse'
 import { themeById } from '@shared/themes'
 import type { IndexStatus, Project, Worktree } from '@shared/types'
-import { backgroundOnly, liveLabel } from '@shared/waitReason'
-import { Button, IconButton, stateColor } from '../../components/ui'
-import { call, copyText, errorText, useEvent, useQuery } from '../../lib/api'
-import { findWorktree, liveForPath, useStore, worktreePaths } from '../../store'
-import { ChatList } from './ChatList'
+import { Button, IconButton } from '../../components/ui'
+import { call, errorText, useEvent, useQuery } from '../../lib/api'
+import { findWorktree, useStore, worktreePaths } from '../../store'
 import { SectionTitle, TaskSection } from '../tasks/TaskSection'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
+import { newProjectChat, openProjectMenu, setProjectPinned } from '../project/projectActions'
 import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
-import { closeTerminals, openTerminal } from '../terminal/actions'
-import { RemoveDialog } from '../worktree/WorktreeView'
+import { openTerminal } from '../terminal/actions'
 import { NewDemandDialog } from './NewDemandDialog'
 import { PrincipalBranchDialog } from './PrincipalBranchDialog'
-import { ProjectAppearance, setProjectColor } from './ProjectAppearance'
-import { pinProject, pinTarget } from './projectPin'
+import { ProjectAppearance } from './ProjectAppearance'
+import { pinTarget } from './projectPin'
 
 const NO_WORKTREES: Worktree[] = []
 
-/** Whether the running-only filter hides the sidebar group of these worktree paths. */
-function hiddenByFilter(s: ReturnType<typeof useStore.getState>, paths: string[]): boolean {
-  const viewing = s.view.kind === 'worktree' ? s.view.path : null
-  return filterHides({ runningOnly: s.prefs.sidebarRunningOnly, live: s.live, seen: s.seen, paths, worktrees: worktreePaths(s.worktrees), viewing })
-}
-
-/** The button next to the eye and ⌘⇧E: collapse or expand every project and chat list, also those the eye filter hides. */
-export function toggleAllCollapsed(): Promise<void> {
-  return savePrefs(allToggled(useStore.getState()))
-}
-
-function setProjectOpen(id: string, open: boolean): void {
-  void savePrefs(withProjectOpen(useStore.getState().prefs, id, open))
+/** Whether the running-only filter hides a project's plate (never the active one). */
+function hiddenProject(s: ReturnType<typeof useStore.getState>, id: string): boolean {
+  return projectHidden({
+    runningOnly: s.prefs.sidebarRunningOnly,
+    live: s.live,
+    seen: s.seen,
+    paths: (s.worktrees[id] ?? NO_WORKTREES).map((w) => w.path),
+    worktrees: worktreePaths(s.worktrees),
+    active: activeProjectId(s.view, s.worktrees) === id
+  })
 }
 
 export async function reloadProjects(): Promise<void> {
@@ -71,14 +64,14 @@ export function Sidebar(): ReactNode {
   const [principalFor, setPrincipalFor] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
-  const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
-  const collapseLabel = useStore((s) => collapseAllLabel(s.prefs, s.projects.map((p) => p.id)))
+  const noneInFlight = useStore((s) => s.projects.every((p) => hiddenProject(s, p.id)))
   const projectsOpen = useStore((s) => sectionOpen(s.prefs, 'projects'))
-  // With a worktree open, the Marketplace comes with its project as the install target.
+  // With a worktree or a project open, the Marketplace comes with its project as the install target.
   const openMarketplace = (): void => {
     const s = useStore.getState()
     const wt = s.view.kind === 'worktree' ? findWorktree(s.worktrees, s.view.path) : null
-    setView(wt ? { kind: 'marketplace', projectId: wt.projectId, worktreePath: wt.path } : { kind: 'marketplace' })
+    if (wt) setView({ kind: 'marketplace', projectId: wt.projectId, worktreePath: wt.path })
+    else setView(s.view.kind === 'project' ? { kind: 'marketplace', projectId: s.view.id } : { kind: 'marketplace' })
   }
 
   async function addProject(): Promise<void> {
@@ -88,7 +81,7 @@ export function Sidebar(): ReactNode {
     try {
       const p = await call('projects:add', dir)
       await reloadProjects()
-      setProjectOpen(p.id, true)
+      setView({ kind: 'project', id: p.id })
     } catch (e) {
       setError(errorText(e))
     }
@@ -136,11 +129,6 @@ export function Sidebar(): ReactNode {
           <IconButton label={runningFilterLabel(runningOnly)} aria-pressed={runningOnly} className={clsx(runningOnly && 'bg-raised')} onClick={() => void savePrefs(toggleRunningOnly(useStore.getState().prefs))}>
             <Eye size={14} className={clsx(runningOnly && 'text-run')} />
           </IconButton>
-          {collapseLabel && (
-            <IconButton label={`${collapseLabel} (${collapseAllShortcut(window.iaide.platform)})`} onClick={() => void toggleAllCollapsed()}>
-              {collapseLabel === COLLAPSE_ALL ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
-            </IconButton>
-          )}
           <IconButton label="Novo chat em um projeto" onClick={() => void newChatInProject()}>
             <Plus size={14} />
           </IconButton>
@@ -164,7 +152,7 @@ export function Sidebar(): ReactNode {
             )}
             {projects.length > 0 && noneInFlight && <p className="mx-1 mt-1 text-2xs text-ink-faint">Nenhum chat em execução</p>}
             {sortProjects(projects).map((p) => (
-              <ProjectGroup key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
+              <ProjectRow key={p.id} project={p} onNewDemand={() => setNewFor(p)} onPrincipal={() => setPrincipalFor(p)} />
             ))}
           </>
         )}
@@ -209,266 +197,78 @@ function NavItem({ active, onClick, icon, children }: { active: boolean; onClick
 /** Buttons sitting on a project plate: the plate's muted text color, a translucent hover instead of the panel surface. */
 const PLATE_BUTTON = 'text-[var(--plate-muted)]! hover:bg-black/15! hover:text-[inherit]!'
 
-function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
-  const open = useStore((s) => projectOpen(s.prefs, project.id))
-  const list = useStore((s) => s.worktrees[project.id] ?? NO_WORKTREES)
-  const principal = useStore((s) => s.principals[project.id] ?? null)
-  const pending = useStore(useShallow((s) => pendingSummary(s.live, s.seen, list.map((w) => w.path))))
-  const pendingTotal = pending.waiting + pending.unread
-  const hidden = useStore((s) => hiddenByFilter(s, list.map((w) => w.path)))
-  const [confirm, setConfirm] = useState(false)
+/** A project plate: a click opens the project view; the chips say who waits and how many chats Claude is working on. */
+function ProjectRow({ project, onNewDemand, onPrincipal }: { project: Project; onNewDemand: () => void; onPrincipal: () => void }): ReactNode {
+  const paths = useStore(useShallow((s) => (s.worktrees[project.id] ?? NO_WORKTREES).map((w) => w.path)))
+  const signals = useStore(useShallow((s) => projectSignals(s.live, s.seen, paths)))
+  const active = useStore((s) => activeProjectId(s.view, s.worktrees) === project.id)
+  const hidden = useStore((s) => hiddenProject(s, project.id))
+  const setView = useStore((s) => s.setView)
   const pinned = project.pinnedAt !== null
   const theme = themeById(useStore((s) => s.prefs.theme))
   const plate = plateColors(project.color, theme.ui, theme.kind)
-  const pendingChip = pending.waiting ? plate.pendingWait : plate.pendingRun
-
-  // No dialog, branch or worktree: Claude in the repository as it is; the chat takes its title from the first message.
-  function newChat(): void {
-    openTerminal(quickChatPath(project, useStore.getState().worktrees[project.id]), 'new').catch((e) => console.error('[projects] novo chat', e))
-  }
-
-  async function menu(): Promise<void> {
-    const choice = await call('menu:popup', projectMenu({ color: project.color, pinned }))
-    if (!choice) return
-    if (choice === 'newChat') newChat()
-    else if (choice === 'newDemand') onNewDemand()
-    else if (choice === 'principal') onPrincipal()
-    else if (choice.startsWith('open:')) await call('shell:open', project.repoPath, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
-    else if (choice === 'copyPath') await copyText(project.repoPath)
-    else if (choice.startsWith('color:')) setProjectColor(project, choice === 'color:none' ? null : choice.slice(6), reloadProjects)
-    else if (choice === 'pin') setProjectPinned(project, pinTarget(project))
-    else if (choice === 'toggle') setProjectOpen(project.id, !open)
-    else if (choice === 'remove') {
-      const ok = await call('dialog:confirm', `Remover “${project.name}” do IAide?`, 'O repositório, as worktrees e as conversas continuam no disco; o projeto só sai da lista.', 'Remover')
-      if (ok) await call('projects:remove', project.id).then(reloadProjects)
-    }
-  }
+  const chip = signals.waiting ? plate.pendingWait : plate.pendingRun
 
   if (hidden) return null
   return (
-    <div className="mb-1.5">
-      <div
-        // A raised plate in the project's color (neutral without one); colors and contrast come from plateColors.
-        // Hover lightens through a background layer: a `filter` would make the row the containing block of the
-        // fixed "Aparência" popover.
-        className="group relative flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 [--plate-hover:0] hover:[--plate-hover:0.06]"
-        style={
-          {
-            background: `linear-gradient(rgba(255, 255, 255, var(--plate-hover)), rgba(255, 255, 255, var(--plate-hover))), linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
-            borderColor: plate.edge,
-            boxShadow: `inset 0 1px 0 ${plate.highlight}, 0 1px 0 ${plate.shadow}, 0 4px 10px -6px ${plate.shadow}`,
-            color: plate.text,
-            '--plate-muted': plate.textMuted
-          } as CSSProperties
-        }
-        onContextMenu={(e) => {
-          e.preventDefault()
-          void menu()
-        }}
-      >
-        <button className="flex h-full shrink-0 items-center pl-1.5" aria-label={open ? 'Recolher' : 'Expandir'} onClick={() => setProjectOpen(project.id, !open)}>
-          <ChevronRight size={13} className={clsx('text-[var(--plate-muted)] transition-transform', open && 'rotate-90')} />
-        </button>
-        <ProjectAppearance project={project} reload={reloadProjects} />
-        <button className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => setProjectOpen(project.id, !open)}>
-          <span className="truncate text-[13px] font-semibold tracking-[0.01em]">{project.name}</span>
-          {pinned && <Pin size={10} className="shrink-0 text-[var(--plate-muted)]" aria-label="Fixado" />}
-          <span className="num ml-1 text-2xs text-[var(--plate-muted)]">{list.length}</span>
-          {pendingTotal > 0 && (
-            <span
-              // Plate colors, not the theme's: a wash of the state color over this plate, with ink checked against it.
-              className="num ml-1 shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-semibold"
-              style={{ background: pendingChip.bg, color: pendingChip.fg }}
-              title={[pending.waiting && `${pending.waiting} aguardando você`, pending.unread && `${pending.unread} com nova resposta`].filter(Boolean).join(', ')}
-            >
-              {pendingTotal}
-            </span>
-          )}
-        </button>
-        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')} onClick={() => setProjectPinned(project, pinTarget(project))}>
-          {pinned ? <PinOff size={12} /> : <Pin size={12} />}
-        </IconButton>
-        <IconButton
-          label="Remover projeto do IAide"
-          className={clsx(PLATE_BUTTON, 'opacity-0 group-hover:opacity-100')}
-          onClick={() => (confirm ? call('projects:remove', project.id).then(reloadProjects) : setConfirm(true))}
-          onMouseLeave={() => setConfirm(false)}
-        >
-          <Trash2 size={12} className={confirm ? 'text-err' : ''} />
-        </IconButton>
-        <IconButton label="Nova demanda" className={PLATE_BUTTON} onClick={onNewDemand}>
-          <GitBranchPlus size={13} />
-        </IconButton>
-        <IconButton label="Novo chat" className={PLATE_BUTTON} onClick={newChat}>
-          <Plus size={14} />
-        </IconButton>
-      </div>
-      {open && (
-        <div className="mt-0.5 space-y-px pl-2">
-          {principalRows(list, principal).map((r) =>
-            r.kind === 'worktree' ? (
-              <Strip key={r.wt.path} wt={r.wt} principal={r.principal} />
-            ) : (
-              <MissingPrincipalStrip key={`principal:${r.branch}`} project={project} branch={r.branch} exists={r.exists} />
-            )
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function setProjectPinned(project: Project, pinned: boolean): void {
-  void pinProject(project.id, pinned, {
-    getProjects: () => useStore.getState().projects,
-    setProjects: (l) => useStore.getState().setProjects(l),
-    save: (id, p) => call('projects:setPinned', id, p),
-    reload: reloadProjects,
-    now: Date.now
-  })
-}
-
-/** The principal branch when no folder has it checked out: offers to check it out in the root folder. */
-function MissingPrincipalStrip({ project, branch, exists }: { project: Project; branch: string; exists: boolean }): ReactNode {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function checkout(): Promise<void> {
-    const s = useStore.getState()
-    const root = (s.worktrees[project.id] ?? []).find((w) => w.isMain)
-    if (!root) return
-    const c = checkoutConfirm(root.branch, branch, s.terminals.filter((t) => t.cwd === root.path).length)
-    if (!(await call('dialog:confirm', c.message, c.detail, 'Trocar'))) return
-    setBusy(true)
-    setError(null)
-    try {
-      await call('worktrees:checkoutPrincipal', project.id)
-      await reloadProjects()
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 opacity-60">
-      <span className="w-[3px] shrink-0 rounded-full bg-line" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate font-cond text-[13px] font-medium text-ink/90">{branch}</span>
-          <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>
-        </span>
-        <span className="flex items-center gap-1.5 text-2xs text-ink-faint">{exists ? 'Sem pasta aberta' : 'Branch não encontrada'}</span>
-        {exists && (
-          <Button size="sm" className="mt-1" disabled={busy} onClick={() => void checkout()}>
-            {busy ? 'Trocando…' : 'Fazer checkout na pasta raiz'}
-          </Button>
-        )}
-        {error && <span className="mt-1 block text-2xs break-words text-err">{error}</span>}
-      </span>
-    </div>
-  )
-}
-
-/** A worktree "flight strip": colored state bar, demand title, branch, live activity. */
-function Strip({ wt, principal }: { wt: Worktree; principal: boolean }): ReactNode {
-  const active = useStore((s) => s.view.kind === 'worktree' && s.view.path === wt.path)
-  const live = useStore((s) => liveForPath(s.live, wt.path))
-  const termCount = useStore((s) => s.terminals.filter((t) => t.cwd === wt.path).length)
-  const setView = useStore((s) => s.setView)
-  const state = live?.state ?? null
-  const hidden = useStore((s) => hiddenByFilter(s, [wt.path]))
-  const showChats = useStore((s) => chatsOpen(s.prefs, wt.path))
-  const hint = useStore((s) => worktreeHint(s.prefs, wt.path, active))
-  const [removing, setRemoving] = useState<number | null>(null)
-
-  async function deleteChats(): Promise<void> {
-    const ids = await call('sessions:deleteAll', wt.path)
-    if (!ids.length) return
-    const s = useStore.getState()
-    closeTerminals(s.terminals.filter((t) => t.sessionId && ids.includes(t.sessionId)).map((t) => t.ptyId))
-    if (ids.includes(s.openSession[wt.path] ?? '')) s.setOpenSession(wt.path, null)
-  }
-
-  /** Open the header's "Remover worktree" dialog, with the uncommitted-changes count it guards on. */
-  async function startRemove(): Promise<void> {
-    setRemoving((await call('worktrees:status', wt.path).catch(() => null))?.dirty ?? 0)
-  }
-
-  async function menu(): Promise<void> {
-    const choice = await call('menu:popup', worktreeMenu({ isMain: wt.isMain, hasBranch: wt.branch !== null, terminals: termCount }))
-    if (!choice) return
-    if (choice === 'newClaude') await openTerminal(wt.path, 'new')
-    else if (choice === 'newShell') await openTerminal(wt.path, 'shell')
-    else if (choice.startsWith('open:')) await call('shell:open', wt.path, choice.slice(5) as 'finder' | 'vscode' | 'cursor')
-    else if (choice === 'copyBranch' && wt.branch) await copyText(wt.branch)
-    else if (choice === 'copyPath') await copyText(wt.path)
-    else if (choice === 'closeTerminals') closeTerminals(useStore.getState().terminals.filter((t) => t.cwd === wt.path).map((t) => t.ptyId))
-    else if (choice === 'deleteChats') await deleteChats()
-    else if (choice === 'removeWorktree') await startRemove()
-  }
-
-  // A click on the open worktree flips its chat cards; on another one it opens it with its cards shown.
-  function select(): void {
-    const next = worktreeClick(useStore.getState(), wt.path)
-    if (next) void savePrefs(next)
-    setView({ kind: 'worktree', path: wt.path })
-  }
-
-  if (hidden && removing === null) return null
-  return (
     <div
-      className="group/strip relative"
+      // A raised plate in the project's color (neutral without one); colors and contrast come from plateColors.
+      // Hover lightens through a background layer: a `filter` would make the row the containing block of the
+      // fixed "Aparência" popover. The active project gets a focus-colored outline (a ring would fight the shadow).
+      className={clsx(
+        'group relative mb-1 flex h-[30px] items-center gap-1 rounded-[7px] border pr-1 pl-1 [--plate-hover:0] hover:[--plate-hover:0.06]',
+        active && 'outline-[1.5px] outline-offset-1 outline-focus outline-solid'
+      )}
+      style={
+        {
+          background: `linear-gradient(rgba(255, 255, 255, var(--plate-hover)), rgba(255, 255, 255, var(--plate-hover))), linear-gradient(180deg, ${plate.top}, ${plate.bottom})`,
+          borderColor: plate.edge,
+          boxShadow: `inset 0 1px 0 ${plate.highlight}, 0 1px 0 ${plate.shadow}, 0 4px 10px -6px ${plate.shadow}`,
+          color: plate.text,
+          '--plate-muted': plate.textMuted
+        } as CSSProperties
+      }
       onContextMenu={(e) => {
-        // Chats inside the strip have their own menu.
-        if (e.defaultPrevented) return
         e.preventDefault()
-        void menu()
+        void openProjectMenu(project, { onNewDemand, onPrincipal })
       }}
     >
+      <ProjectAppearance project={project} reload={reloadProjects} />
       <button
-        onClick={select}
-        title={hint}
-        className={clsx(
-          'relative flex w-full items-stretch gap-2 rounded-[4px] py-1.5 pr-2 pl-0 text-left',
-          // A chat waiting inside tints the whole row, not only the strip.
-          state === 'waiting' ? (active ? 'bg-wait/20' : 'bg-wait/10 hover:bg-wait/15') : active ? 'bg-raised' : 'hover:bg-raised/50'
-        )}
+        className="flex h-full min-w-0 flex-1 items-center gap-1 text-left"
+        aria-current={active ? 'page' : undefined}
+        title={`Abrir ${project.name}`}
+        onClick={() => setView({ kind: 'project', id: project.id })}
       >
-        <span className={clsx('w-[3px] shrink-0 rounded-full', stateColor(backgroundOnly(live ?? undefined) ? 'running' : state), state === 'waiting' && 'pulse-wait')} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className={clsx('truncate font-cond text-[13px] font-medium', active ? 'text-ink' : 'text-ink/90')}>{wt.title}</span>
-            {principal && <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint">principal</span>}
-            {wt.ephemeral && (
-              <span className="shrink-0 rounded-[3px] bg-line-soft px-1 text-[10px] text-ink-faint" title="Pasta apagada ao finalizar (tudo commitado e terminais fechados)">
-                temporária
-              </span>
-            )}
-          </span>
-          <span className="flex items-center gap-1.5 text-2xs">
-            <span className="truncate font-mono text-ink-faint">{wt.branch ?? `detached ${wt.head}`}</span>
-            {state && (state !== 'idle' || backgroundOnly(live ?? undefined)) && (
-              <span className={clsx('shrink-0', state === 'waiting' ? 'text-wait' : 'text-run')}>
-                {liveLabel(live ?? undefined)?.text}
-              </span>
-            )}
-          </span>
+        <span className="truncate text-[13px] font-semibold tracking-[0.01em]">{project.name}</span>
+        {pinned && <Pin size={10} className="shrink-0 text-[var(--plate-muted)]" aria-label="Fixado" />}
+        <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1 group-hover:hidden">
+          {signals.running > 0 && (
+            <span className="num flex items-center gap-1 text-[10.5px] font-semibold text-[var(--plate-muted)]" title={`${signals.running} rodando`}>
+              <span className="size-1.5 rounded-full bg-run pulse-wait" />
+              {signals.running}
+            </span>
+          )}
+          {signals.pending > 0 && (
+            <span
+              // Plate colors, not the theme's: a wash of the state color over this plate, with ink checked against it.
+              className="num rounded-full px-1.5 text-[10px] leading-4 font-semibold"
+              style={{ background: chip.bg, color: chip.fg }}
+              title={`${signals.pending} aguardando você ou com nova resposta`}
+            >
+              {signals.pending}
+            </span>
+          )}
         </span>
-        {termCount > 0 && <span className={clsx('num self-center text-2xs text-ink-faint', !wt.isMain && 'group-hover/strip:invisible')}>{termCount}</span>}
       </button>
-      {!wt.isMain && (
-        <IconButton
-          label="Remover worktree"
-          className="absolute top-1.5 right-1 opacity-0 group-hover/strip:opacity-100 hover:text-err focus-visible:opacity-100"
-          onClick={() => void startRemove()}
-        >
-          <Trash2 size={12} />
+      <span className="hidden shrink-0 items-center group-hover:flex">
+        <IconButton label={pinned ? 'Desafixar' : 'Fixar no topo'} className={PLATE_BUTTON} onClick={() => setProjectPinned(project, pinTarget(project))}>
+          {pinned ? <PinOff size={12} /> : <Pin size={12} />}
         </IconButton>
-      )}
-      {showChats && <ChatList path={wt.path} active={active} />}
-      {removing !== null && <RemoveDialog wt={wt} dirty={removing} onClose={() => setRemoving(null)} />}
+        <IconButton label="Novo chat" className={PLATE_BUTTON} onClick={() => newProjectChat(project)}>
+          <Plus size={14} />
+        </IconButton>
+      </span>
     </div>
   )
 }

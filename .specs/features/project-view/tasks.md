@@ -304,7 +304,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T14: Sidebar with project rows only
+### T14: Sidebar with project rows only ✅
 
 **What**: `ProjectRow` no lugar de `ProjectGroup`/`Strip`/`MissingPrincipalStrip`; sem "Recolher tudo" nem ⌘⇧E (`isCollapseAllKey`/`collapseAllShortcut` saem de `shortcuts.ts`, as regras de recolher projetos/chats e as prefs `collapsedProjects`/`collapsedChats` saem com seus testes; `sidebarCollapse.ts` fica só com as seções, AD-002); `ChatList.tsx` removido.
 **Where**: `src/renderer/src/features/sidebar/Sidebar.tsx`
@@ -314,7 +314,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

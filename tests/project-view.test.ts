@@ -304,8 +304,8 @@ describe('sidebar project row', () => {
       { u: 100, bg: 60, seenIdle: 60 },
       paths
     )
-    expect(s).toEqual({ pending: 2, running: 2 })
-    expect(projectSignals({}, {}, paths)).toEqual({ pending: 0, running: 0 })
+    expect(s).toEqual({ pending: 2, waiting: 1, running: 2 })
+    expect(projectSignals({}, {}, paths)).toEqual({ pending: 0, waiting: 0, running: 0 })
   })
 
   it('running-only hides idle projects but keeps the active one', () => {

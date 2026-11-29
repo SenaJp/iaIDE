@@ -210,13 +210,17 @@ export function statsLine(s: ProjectStats): string {
     .join(' · ')
 }
 
-/** What a sidebar project plate shows: chats waiting or with a new reply, and chats Claude works on with nothing pending. */
-export function projectSignals(live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): { pending: number; running: number } {
+/** What a sidebar project plate shows: chats waiting or with a new reply (`waiting` colors the chip), and chats Claude works on with nothing pending. */
+export function projectSignals(
+  live: Record<string, LiveStatus>,
+  seen: Record<string, number>,
+  paths: string[]
+): { pending: number; waiting: number; running: number } {
   const p = pendingSummary(live, seen, paths)
   const running = Object.values(live).filter(
     (s) => inside(s.cwd, paths) && pendingOf(s, seen[s.sessionId]) === null && (s.state === 'running' || backgroundOnly(s))
   ).length
-  return { pending: p.waiting + p.unread, running }
+  return { pending: p.waiting + p.unread, waiting: p.waiting, running }
 }
 
 /** The running-only filter hides a project with nothing in flight, except the active one (on screen or holding the worktree on screen). */

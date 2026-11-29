@@ -250,12 +250,8 @@ export interface Preferences {
   showInspector: boolean
   /** Left sidebar (projects, chats, widgets); toggled by its header button or ⌘B. */
   showSidebar: boolean
-  /** Sidebar lists only chats in flight (running, waiting, unread), hiding worktrees and projects without one. */
+  /** Sidebar lists only projects with a chat in flight (running, waiting, unread). */
   sidebarRunningOnly: boolean
-  /** Sidebar projects shown collapsed (project ids); kept across restarts. */
-  collapsedProjects: string[]
-  /** Worktrees whose chat cards the sidebar hides (worktree paths); kept across restarts. */
-  collapsedChats: string[]
   /** Sidebar sections minimized by a click on their title; kept across restarts. */
   collapsedSections: SidebarSection[]
   /** How the project view lays out its chats, for every project. */
