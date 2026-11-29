@@ -60,7 +60,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ## Task Breakdown
 
-### T1: Project chat list rules
+### T1: Project chat list rules ✅
 
 **What**: `projectChats`, `filterChats`, `chatGroups`, `pageOf`, `emptyState`, `DEFAULT_FILTERS` em `src/shared/projectView.ts`; `ChatEntry` de `chats.ts` reaproveitado.
 **Where**: `src/shared/projectView.ts`
@@ -70,8 +70,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Testes de `tests/project-view.test.ts` para cada AC listado e os edge cases (worktree aninhada, aba sem transcript)
-- [ ] Gate check passes: `npm test`
+- [x] Testes de `tests/project-view.test.ts` para cada AC listado e os edge cases (worktree aninhada, aba sem transcript)
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
