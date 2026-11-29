@@ -432,6 +432,48 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/main/services/taskStore.ts:65 (TSK-06) (shared)
 - last seen: 2026-11-27T21:21:35Z
 
+### L-071 - Put an example exactly on every bound a rule compares (midnight, >= vs >), not only values well inside each range.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-view
+- evidence: src/shared/projectView.ts:134 (shared)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-072 - Test a path-inside-root guard with a sibling folder that shares the root's prefix (repo vs repo-evil).
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: project-view
+- evidence: src/main/services/readme.ts:27 (main)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-073 - When a count excludes a state (running without pending), the test needs one item that has both states.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-view
+- evidence: src/shared/projectView.ts:221 (shared)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-074 - A chat known only from an open tab must take its owner from the tab's cwd; never derive ownership from live hook state alone.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVF-03 / src/shared/projectView.ts:67 (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-075 - Markdown from repos (READMEs) carries raw HTML; react-markdown without rehype-raw prints it, so strip tags outside code spans first.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVR-03 / src/shared/readme.ts (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-076 - Before check_proofs, map every walk-proof check to a sentence in the Walked line; a check not named there is not walked.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
+- features: project-view
+- evidence: tasks.md Walked (specs)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-077 - Do not hide a field a criterion says SHALL show to reduce redundancy under a filter without a criterion allowing it.
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVC-03 / ProjectView.tsx:199 (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
