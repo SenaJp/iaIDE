@@ -73,9 +73,9 @@ T16 → T17 → T18 → T19 → T20
 
 ## Task Breakdown
 
-### T1: Input and connection rules
+### T1: Input and connection rules ✅
 
-**What**: `QUICK_KEYS`, `keyBytes`, `promptBytes`, `promptError` (`PROMPT_MAX = 20000`), `deviceName`, `backoffMs`, `connReducer` in `src/shared/remote.ts`.
+**What**: `QUICK_KEYS`, `keyBytes`, `promptBytes`, `promptCheck` (`PROMPT_MAX = 20000`), `deviceName`, `backoffMs`, `connReducer` in `src/shared/remote.ts`.
 **Where**: `src/shared/remote.ts`
 **Depends on**: None
 **Reuses**: style of `src/shared/waitReason.ts`
@@ -83,8 +83,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-15`, `RA-34`, `RA-35`, `RA-36`, `RA-40`, `RA-41`, `RA-42` in `tests/remote-rules.test.ts` pass
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-15`, `RA-34`, `RA-35`, `RA-36`, `RA-40`, `RA-41`, `RA-42` in `tests/remote-rules.test.ts` pass
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
@@ -279,7 +279,7 @@ T16 → T17 → T18 → T19 → T20
 **What**: `/ws` with cookie + Origin checks, `watch`/`unwatch` (term snapshot + patches), `prompt`/`key` writes, `broadcast`, `disconnect(deviceId)`.
 **Where**: `src/main/services/remote/server.ts`
 **Depends on**: T10
-**Reuses**: `TermMirror.subscribe`, `promptBytes`, `keyBytes`, `promptError`; add `ws@8.23.0`, `@types/ws@8.18.2` devDependencies
+**Reuses**: `TermMirror.subscribe`, `promptBytes`, `keyBytes`, `promptCheck`; add `ws@8.23.0`, `@types/ws@8.18.2` devDependencies
 **Requirement**: RA-19, RA-20, RA-23, RA-26, RA-30, RA-32, RA-33, RA-34, RA-36, RA-38, RA-39, RA-47
 
 **Done when**:
@@ -456,7 +456,7 @@ T16 → T17 → T18 → T19 → T20
 
 ### T20: Phone terminal tab and input bar
 
-**What**: `Terminal.tsx` (`applyPatch`, `colorCss`, wrap to width, follow end) and `InputBar.tsx` (prompt box with `promptError`, `QUICK_KEYS`, waiting strip).
+**What**: `Terminal.tsx` (`applyPatch`, `colorCss`, wrap to width, follow end) and `InputBar.tsx` (prompt box with `promptCheck`, `QUICK_KEYS`, waiting strip).
 **Where**: `src/remote/Terminal.tsx` (+ `src/remote/InputBar.tsx`)
 **Depends on**: T19
 **Reuses**: T1, T3 rules

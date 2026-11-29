@@ -97,7 +97,7 @@ Every rule the phone or the modal shows runs in `src/shared/remote.ts` / `src/sh
 - **Interfaces**:
   - `QUICK_KEYS: {id, label, bytes}[]` and `keyBytes(id): string | null` - RA-36
   - `promptBytes(text): string` - `\x1b[200~` + text + `\x1b[201~` + `\r` - RA-34
-  - `promptError(text): null | 'empty' | 'Prompt muito longo'` (limit `PROMPT_MAX = 20000`) - RA-35
+  - `promptCheck(text): {ok, message}` - empty → not ok, no message; over `PROMPT_MAX = 20000` → "Prompt muito longo" - RA-35
   - `deviceName(userAgent, touch): 'iPhone' | 'iPad' | 'Aparelho'` - RA-15
   - `backoffMs(attempt): number` → 1000, 2000, 4000, 8000, 16000, 30000… - RA-40
   - `connReducer(state, event)`: states `connecting | online | reconnecting | unpaired`; `401` → `unpaired` and stops - RA-40..42
