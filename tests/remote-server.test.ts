@@ -8,10 +8,13 @@ import tls from 'node:tls'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
 import { RemoteCerts, type StoredCa, mobileconfig } from '../src/main/services/remote/certs'
+import { WebSocket } from 'ws'
 import { DeviceStore } from '../src/main/services/remote/devices'
+import { TermMirror } from '../src/main/services/remote/mirror'
 import { type OpenRequest, PortInUseError, RemoteServer, type RemoteServerDeps, type RemoteState } from '../src/main/services/remote/server'
 import { PairingTokens } from '../src/main/services/remote/tokens'
 import { PAIR_EXPIRED } from '../src/shared/remote'
+import { type Line, type Patch, applyPatch } from '../src/shared/remoteTerm'
 import type { PtyInfo, SessionSummary } from '../src/shared/types'
 
 let stored: StoredCa | null = null
@@ -50,6 +53,8 @@ let tmp: string
 let db: Db
 let tokens: PairingTokens
 let devices: DeviceStore
+let mirror: TermMirror
+let resized: string[]
 const writes: [string, string][] = []
 const opened: OpenRequest[] = []
 
@@ -63,6 +68,13 @@ beforeEach(() => {
   db = openDb(path.join(tmp, 'index.db'))
   tokens = new PairingTokens()
   devices = new DeviceStore(db)
+  mirror = new TermMirror()
+  resized = []
+  const resize = mirror.resize.bind(mirror)
+  mirror.resize = (id, cols, rows) => {
+    resized.push(`${id} ${cols}x${rows}`)
+    resize(id, cols, rows)
+  }
   writes.length = 0
   opened.length = 0
   state = {
@@ -94,6 +106,7 @@ const deps = (over: Partial<RemoteServerDeps> = {}): RemoteServerDeps => ({
   },
   devices,
   tokens,
+  mirror,
   staticFile: async (p) => (p === '/remote.html' ? { body: Buffer.from('<html>phone</html>'), type: 'text/html; charset=utf-8' } : null),
   ca: () => ca,
   profile: () => mobileconfig(ca.certPem),
@@ -280,5 +293,207 @@ describe('api', () => {
     const after = await serial()
     expect(after).not.toBe(before)
     expect(after).toBe(new (await import('node:crypto')).X509Certificate(next.certPem).serialNumber)
+  })
+})
+
+interface Sock {
+  ws: WebSocket
+  msgs: Record<string, unknown>[]
+  closed: Promise<number>
+  next: (t: string) => Promise<Record<string, unknown>>
+  send: (m: unknown) => void
+}
+
+function connect(o: { cookie?: string; origin?: string | null; path?: string } = {}): Promise<Sock> {
+  const headers: Record<string, string> = {}
+  if (o.cookie) headers.Cookie = o.cookie
+  const origin = o.origin === undefined ? `https://127.0.0.1:${ports.httpsPort}` : o.origin
+  if (origin) headers.Origin = origin
+  const ws = new WebSocket(`wss://127.0.0.1:${ports.httpsPort}${o.path ?? '/ws'}`, { ca: ca.certPem, headers })
+  const msgs: Record<string, unknown>[] = []
+  const waiters: { t: string; seen: number; resolve: (m: Record<string, unknown>) => void }[] = []
+  ws.on('message', (raw) => {
+    const m = JSON.parse(String(raw))
+    msgs.push(m)
+    for (const w of [...waiters]) if (m.t === w.t) (waiters.splice(waiters.indexOf(w), 1), w.resolve(m))
+  })
+  const closed = new Promise<number>((r) => ws.on('close', (code) => r(code)))
+  const sock: Sock = {
+    ws,
+    msgs,
+    closed,
+    next: (t) => new Promise((resolve) => waiters.push({ t, seen: msgs.length, resolve })),
+    send: (m) => ws.send(JSON.stringify(m))
+  }
+  return new Promise((resolve, reject) => {
+    ws.once('open', () => resolve(sock))
+    ws.once('error', reject)
+  })
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+const lineText = (l: Line): string => l.map((x) => x.text).join('')
+
+describe('websocket', () => {
+  it('RA-19 ws: a socket without a valid cookie is closed with 4401; another path is refused', async () => {
+    await start()
+    expect(await (await connect()).closed).toBe(4401)
+    expect(await (await connect({ cookie: 'iaide_device=x.y' })).closed).toBe(4401)
+    await expect(connect({ cookie: await paired(), path: '/other' })).rejects.toThrow()
+  })
+
+  it('RA-20 a socket from another origin is closed with 4403', async () => {
+    await start()
+    const cookie = await paired()
+    expect(await (await connect({ cookie, origin: 'https://evil.example' })).closed).toBe(4403)
+    expect(await (await connect({ cookie, origin: null })).closed).toBe(4403)
+    expect(await (await connect({ cookie, origin: `http://127.0.0.1:${ports.httpsPort}` })).closed).toBe(4403)
+  })
+
+  it('RA-26 tab and status changes reach every connected device', async () => {
+    const s = await start()
+    const a = await connect({ cookie: await paired() })
+    const b = await connect({ cookie: await paired() })
+    const got = [a.next('ptys'), b.next('ptys')]
+    s.broadcast({ t: 'ptys', ptys: [pty('p2', '/r/alfa', 's2')] })
+    for (const m of await Promise.all(got)) expect(m).toEqual({ t: 'ptys', ptys: [pty('p2', '/r/alfa', 's2')] })
+    const live = { sessionId: 's1', cwd: '/r/alfa', state: 'waiting' as const, lastEvent: 'Notification', lastTool: null, at: 1, wait: { kind: 'input' as const }, background: [] }
+    const l = a.next('live')
+    s.broadcast({ t: 'live', status: live })
+    expect(await l).toEqual({ t: 'live', status: live })
+  })
+
+  it('RA-30 a transcript change is forwarded to devices', async () => {
+    const s = await start()
+    const a = await connect({ cookie: await paired() })
+    const got = a.next('index')
+    s.broadcast({ t: 'index', sessionIds: ['s1'] })
+    expect(await got).toEqual({ t: 'index', sessionIds: ['s1'] })
+  })
+
+  it('RA-32 ws: watching a tab sends its lines, then patches of new output within 300 ms', async () => {
+    await start()
+    mirror.write('p1', 'antes\r\n')
+    await mirror.flush('p1')
+    const a = await connect({ cookie: await paired() })
+    const term = a.next('term')
+    a.send({ t: 'watch', ptyId: 'p1' })
+    const t = (await term) as { ptyId: string; lines: Line[] }
+    expect(t.ptyId).toBe('p1')
+    expect(t.lines.map(lineText)).toEqual(['antes'])
+    const patch = a.next('patch')
+    const sent = Date.now()
+    mirror.write('p1', 'depois')
+    const p = (await patch) as { ptyId: string; patch: Patch }
+    expect(Date.now() - sent).toBeLessThan(300)
+    expect(p.ptyId).toBe('p1')
+    expect(applyPatch(t.lines, p.patch).map(lineText)).toEqual(['antes', 'depois'])
+    // A tab the Mac does not have is not watched.
+    a.send({ t: 'watch', ptyId: 'ghost' })
+    await sleep(100)
+    expect(a.msgs.filter((m) => m.t === 'term')).toHaveLength(1)
+  })
+
+  it('RA-33 ws: no device message sizes the PTY', async () => {
+    await start()
+    mirror.resize('p1', 120, 32)
+    resized.length = 0
+    const a = await connect({ cookie: await paired() })
+    a.send({ t: 'watch', ptyId: 'p1' })
+    await a.next('term')
+    for (const m of [{ t: 'resize', ptyId: 'p1', cols: 40, rows: 20 }, { t: 'watch', ptyId: 'p1', cols: 40, rows: 20 }, { t: 'fit', ptyId: 'p1' }]) a.send(m)
+    await sleep(150)
+    expect(resized).toEqual([])
+    expect(writes).toEqual([])
+  })
+
+  it('RA-34 ws: a prompt is written as a bracketed paste plus Enter; invalid prompts write nothing', async () => {
+    await start()
+    const a = await connect({ cookie: await paired() })
+    a.send({ t: 'prompt', ptyId: 'p1', text: 'oi\nmundo' })
+    a.send({ t: 'prompt', ptyId: 'p1', text: '' })
+    a.send({ t: 'prompt', ptyId: 'p1', text: 'x'.repeat(20001) })
+    a.send({ t: 'prompt', ptyId: 'p1', text: 42 })
+    await sleep(150)
+    expect(writes).toEqual([['p1', '\x1b[200~oi\nmundo\x1b[201~\r']])
+  })
+
+  it('RA-36 ws: a quick key writes its bytes; an unknown key writes nothing', async () => {
+    await start()
+    const a = await connect({ cookie: await paired() })
+    for (const key of ['esc', 'shift-tab', 'ctrl-c', 'rm', '\x03']) a.send({ t: 'key', ptyId: 'p1', key })
+    await sleep(150)
+    expect(writes).toEqual([
+      ['p1', '\x1b'],
+      ['p1', '\x1b[Z'],
+      ['p1', '\x03']
+    ])
+  })
+
+  it('RA-38 writes from two devices and the Mac reach the PTY in arrival order', async () => {
+    await start()
+    const a = await connect({ cookie: await paired() })
+    const b = await connect({ cookie: await paired() })
+    const until = async (n: number): Promise<void> => {
+      for (let i = 0; i < 50 && writes.length < n; i++) await sleep(10)
+    }
+    a.send({ t: 'key', ptyId: 'p1', key: '1' })
+    await until(1)
+    deps().api.write('p1', 'mac')
+    b.send({ t: 'key', ptyId: 'p1', key: '2' })
+    await until(3)
+    a.send({ t: 'key', ptyId: 'p1', key: '3' })
+    await until(4)
+    expect(writes.map((w) => w[1])).toEqual(['1', 'mac', '2', '3'])
+  })
+
+  it('RA-39 ws: the exit of a watched tab is announced and its patches stop', async () => {
+    const s = await start()
+    const a = await connect({ cookie: await paired() })
+    a.send({ t: 'watch', ptyId: 'p1' })
+    await a.next('term')
+    const exit = a.next('exit')
+    s.broadcast({ t: 'exit', ptyId: 'p1' })
+    expect(await exit).toEqual({ t: 'exit', ptyId: 'p1' })
+    mirror.write('p1', 'tarde demais')
+    await sleep(250)
+    expect(a.msgs.filter((m) => m.t === 'patch')).toEqual([])
+  })
+
+  it('RA-23 ws: revoking a device closes its sockets with 4401 and refuses its cookie', async () => {
+    const s = await start()
+    const cookie = await paired()
+    const other = await connect({ cookie: await paired() })
+    const a = await connect({ cookie })
+    const id = devices.list().find((d) => cookie.includes(d.id))!.id
+    expect(s.connected()).toEqual(new Set(devices.list().map((d) => d.id)))
+    devices.revoke(id)
+    s.disconnect(id)
+    expect(await a.closed).toBe(4401)
+    expect((await get(api('/api/state'), { headers: { Cookie: cookie } })).status).toBe(401)
+    expect(other.ws.readyState).toBe(WebSocket.OPEN)
+  })
+
+  it('RA-47 ws: connect and disconnect are logged with the device id and IP', async () => {
+    await start()
+    const cookie = await paired()
+    const id = devices.list()[0].id
+    const a = await connect({ cookie })
+    a.ws.close()
+    await a.closed
+    // Sockets of the previous test may still log their disconnect: keep this device's lines.
+    const mine = (): string[] => logs.filter((l) => l.includes(id))
+    for (let i = 0; i < 20 && mine().length < 3; i++) await sleep(10)
+    expect(mine()).toEqual([`[remote] pair ${id} 127.0.0.1`, `[remote] connect ${id} 127.0.0.1`, `[remote] disconnect ${id} 127.0.0.1`])
+  })
+
+  it('RA-03 server: close ends every device socket', async () => {
+    const s = await start()
+    const a = await connect({ cookie: await paired() })
+    const t0 = Date.now()
+    await s.close()
+    server = null
+    await a.closed
+    expect(Date.now() - t0).toBeLessThan(1000)
   })
 })

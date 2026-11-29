@@ -274,7 +274,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T11: WebSocket channel
+### T11: WebSocket channel ✅
 
 **What**: `/ws` with cookie + Origin checks, `watch`/`unwatch` (term snapshot + patches), `prompt`/`key` writes, `broadcast`, `disconnect(deviceId)`.
 **Where**: `src/main/services/remote/server.ts`
@@ -284,8 +284,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-19 ws`, `RA-20`, `RA-23 ws`, `RA-26`, `RA-30`, `RA-32 ws`, `RA-33 ws`, `RA-34 ws`, `RA-36 ws`, `RA-38`, `RA-39 ws`, `RA-47 ws` pass
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-19 ws`, `RA-20`, `RA-23 ws`, `RA-26`, `RA-30`, `RA-32 ws`, `RA-33 ws`, `RA-34 ws`, `RA-36 ws`, `RA-38`, `RA-39 ws`, `RA-47 ws`, `RA-03 server` pass
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: full
@@ -483,7 +483,7 @@ Proof: `npx vitest run tests/remote-access.test.ts -t "RA-01"`
 Proof: `npx vitest run tests/remote-access.test.ts tests/remote-rules.test.ts -t "RA-02"`
 
 **C3** - Turning off closes both ports and every device socket within 1 s (RA-03, AC 3)
-Proof: `npx vitest run tests/remote-access.test.ts -t "RA-03"`
+Proof: `npx vitest run tests/remote-access.test.ts tests/remote-server.test.ts -t "RA-03"`
 
 **C4** - A busy port leaves access off with error "Porta <n> em uso" (RA-04, AC 4)
 Proof: `npx vitest run tests/remote-access.test.ts tests/remote-server.test.ts -t "RA-04"`

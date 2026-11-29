@@ -1,10 +1,13 @@
 import http from 'node:http'
 import https from 'node:https'
 import type { AddressInfo, Socket } from 'node:net'
-import { PAIR_EXPIRED, deviceName, recentToResume } from '@shared/remote'
+import { WebSocket, WebSocketServer } from 'ws'
+import { PAIR_EXPIRED, deviceName, keyBytes, promptBytes, promptCheck, recentToResume } from '@shared/remote'
+import type { Patch } from '@shared/remoteTerm'
 import type { LiveStatus, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '@shared/types'
 import type { Leaf } from './certs'
 import type { DeviceStore } from './devices'
+import type { TermMirror } from './mirror'
 import type { PairingTokens } from './tokens'
 
 export interface RemoteState {
@@ -37,11 +40,32 @@ export const COOKIE = 'iaide_device'
 /** 400 days, the longest a browser keeps a cookie. */
 const COOKIE_MAX_AGE = 34_560_000
 const BODY_MAX = 64 * 1024
+/** A 20000-character prompt is at most 80 KB of UTF-8. */
+const WS_MAX = 256 * 1024
+const HEARTBEAT_MS = 30_000
+
+/** Server → phone messages besides terminal lines. */
+export type RemoteEvent =
+  | { t: 'ptys'; ptys: PtyInfo[] }
+  | { t: 'live'; status: LiveStatus }
+  | { t: 'index'; sessionIds: string[] }
+  | { t: 'exit'; ptyId: string }
+
+interface Client {
+  ws: WebSocket
+  deviceId: string
+  ip: string
+  alive: boolean
+  watch: { ptyId: string; off: () => void } | null
+}
 
 export interface RemoteServerDeps {
   api: RemoteApi
   devices: DeviceStore
   tokens: PairingTokens
+  mirror: Pick<TermMirror, 'subscribe'>
+  /** A device connected or disconnected (the modal shows "Conectado agora"). */
+  changed?: () => void
   /** Files of the phone client, by URL path; null = not one of them. */
   staticFile: (path: string) => Promise<StaticFile | null>
   /** The CA the setup page and the profile hand out. */
@@ -94,6 +118,9 @@ export class RemoteServer {
   private https: https.Server | null = null
   private http: http.Server | null = null
   private sockets = new Set<Socket>()
+  private wss: WebSocketServer | null = null
+  private clients = new Set<Client>()
+  private heartbeat: ReturnType<typeof setInterval> | null = null
 
   constructor(private d: RemoteServerDeps) {}
 
@@ -112,10 +139,30 @@ export class RemoteServer {
     }
     this.https = secure
     this.http = plain
+    this.wss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX })
+    secure.on('upgrade', (req, sock, head) => {
+      if (new URL(req.url ?? '/', 'https://x').pathname !== '/ws') return void sock.destroy()
+      this.wss!.handleUpgrade(req, sock, head, (ws) => this.accept(ws, req))
+    })
+    // Phones drop sockets silently when they sleep; a missed pong frees them.
+    this.heartbeat = setInterval(() => {
+      for (const c of this.clients) {
+        if (!c.alive) c.ws.terminate()
+        else {
+          c.alive = false
+          c.ws.ping()
+        }
+      }
+    }, HEARTBEAT_MS)
     return { httpsPort: (secure.address() as AddressInfo).port, httpPort: (plain.address() as AddressInfo).port }
   }
 
   async close(): Promise<void> {
+    if (this.heartbeat) clearInterval(this.heartbeat)
+    this.heartbeat = null
+    for (const c of [...this.clients]) c.ws.terminate()
+    this.wss?.close()
+    this.wss = null
     for (const s of this.sockets) s.destroy()
     this.sockets.clear()
     await Promise.all([this.https, this.http].filter((s): s is http.Server => !!s).map(stop))
@@ -141,6 +188,74 @@ export class RemoteServer {
       return
     }
     res.writeHead(404).end()
+  }
+
+  /** Devices with an open connection now. */
+  connected(): Set<string> {
+    return new Set([...this.clients].map((c) => c.deviceId))
+  }
+
+  broadcast(e: RemoteEvent): void {
+    for (const c of this.clients) {
+      if (e.t === 'exit' && c.watch?.ptyId === e.ptyId) this.unwatch(c)
+      send(c.ws, e)
+    }
+  }
+
+  /** Closes a device's connections (revoked): it reads "Aparelho não pareado". */
+  disconnect(deviceId: string): void {
+    for (const c of this.clients) if (c.deviceId === deviceId) c.ws.close(4401, 'unpaired')
+  }
+
+  private accept(ws: WebSocket, req: http.IncomingMessage): void {
+    // Only the page this server served may open the socket: a cookie alone also rides along from other sites.
+    if (req.headers.origin !== `https://${req.headers.host}`) return void ws.close(4403, 'origin')
+    const device = this.device(req)
+    if (!device) return void ws.close(4401, 'unpaired')
+    const c: Client = { ws, deviceId: device.id, ip: remoteIp(req), alive: true, watch: null }
+    this.clients.add(c)
+    this.d.log(`[remote] connect ${c.deviceId} ${c.ip}`)
+    this.d.changed?.()
+    ws.on('pong', () => (c.alive = true))
+    ws.on('message', (raw) => this.message(c, String(raw)))
+    ws.on('close', () => {
+      this.unwatch(c)
+      this.clients.delete(c)
+      this.d.log(`[remote] disconnect ${c.deviceId} ${c.ip}`)
+      this.d.changed?.()
+    })
+  }
+
+  /** Writes go to the PTY as they arrive; nothing here ever sizes the PTY. */
+  private message(c: Client, raw: string): void {
+    let m: Record<string, unknown>
+    try {
+      m = JSON.parse(raw)
+    } catch {
+      return
+    }
+    const ptyId = typeof m.ptyId === 'string' ? m.ptyId : null
+    if (m.t === 'unwatch') return this.unwatch(c)
+    if (!ptyId) return
+    if (m.t === 'watch') return void this.watch(c, ptyId)
+    if (m.t === 'prompt' && typeof m.text === 'string' && promptCheck(m.text).ok) return this.d.api.write(ptyId, promptBytes(m.text))
+    if (m.t === 'key' && typeof m.key === 'string') {
+      const bytes = keyBytes(m.key)
+      if (bytes !== null) this.d.api.write(ptyId, bytes)
+    }
+  }
+
+  private async watch(c: Client, ptyId: string): Promise<void> {
+    if (!(await this.d.api.state()).ptys.some((p) => p.ptyId === ptyId)) return
+    this.unwatch(c)
+    const sub = this.d.mirror.subscribe(ptyId, (patch: Patch) => send(c.ws, { t: 'patch', ptyId, patch }))
+    c.watch = { ptyId, off: sub.off }
+    send(c.ws, { t: 'term', ptyId, lines: sub.lines })
+  }
+
+  private unwatch(c: Client): void {
+    c.watch?.off()
+    c.watch = null
   }
 
   /** Swaps the certificate for new connections (the Mac's addresses changed). */
@@ -219,6 +334,10 @@ export function cookieOf(header: string | undefined): string | null {
     if (k === COOKIE) return v.join('=') || null
   }
   return null
+}
+
+function send(ws: WebSocket, msg: unknown): void {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
 }
 
 export const remoteIp = (req: http.IncomingMessage): string => (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
