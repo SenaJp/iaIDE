@@ -23,6 +23,7 @@ import { HeldItems } from './services/heldItems'
 import { UserBackgrounds, downloadImage, resolveBackgroundPath } from './services/backgrounds'
 import { CleanupService } from './services/cleanup'
 import { readClaudeConfig } from './services/claudeConfig'
+import { readProjectReadme } from './services/readme'
 import { EnvFiles } from './services/envFiles'
 import { popupMenu } from './services/menu'
 import { ProjectService, WorktreeService, git } from './services/git'
@@ -487,6 +488,8 @@ app.whenReady().then(async () => {
     'projects:setPinned': (id, pinned) => projects.setPinned(id, pinned),
     'projects:setEmoji': (id, emoji) => projects.setEmoji(id, emoji),
     'projects:setPrincipal': (id, branch) => projects.setPrincipal(id, branch),
+    // The path comes from the stored project, never from the renderer.
+    'projects:readme': (id) => readProjectReadme(projects.get(id).repoPath),
     'dialog:pickFolder': async (message) => {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'], message: message ?? 'Escolha um repositório git' })
       return r.canceled ? null : r.filePaths[0]

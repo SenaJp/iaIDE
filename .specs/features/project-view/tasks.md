@@ -193,7 +193,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T8: README IPC
+### T8: README IPC ✅
 
 **What**: canal `projects:readme(projectId)` no mapa de tipos e o handler que resolve `repoPath`.
 **Where**: `src/main/index.ts`
@@ -203,8 +203,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] `src/shared/types.ts` declara o canal
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] `src/shared/types.ts` declara o canal
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build

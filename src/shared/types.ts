@@ -372,6 +372,8 @@ export interface IpcApi extends MarketIpcApi {
   'projects:setEmoji': (id: string, emoji: string | null) => void
   /** A local branch, or null for automatic; throws 'Branch local não encontrada: {nome}' otherwise. */
   'projects:setPrincipal': (id: string, branch: string | null) => void
+  /** README at the project's root (see `readProjectReadme`); null when there is none or it cannot be read. */
+  'projects:readme': (id: string) => { file: string; markdown: string } | null
   /** `message` = the picker's prompt; "Escolha um repositório git" by default. */
   'dialog:pickFolder': (message?: string) => string | null
 
