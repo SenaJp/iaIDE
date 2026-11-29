@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { IN_FLIGHT_TITLE, NEW_CHAT_AT } from '../src/shared/chats'
-import { DEFAULT_FILTERS, type ProjectChat, chatGroups, emptyState, filterChats, pageOf, projectChats } from '../src/shared/projectView'
-import type { LiveState, LiveStatus } from '../src/shared/types'
+import { type PrincipalInfo, principalRows } from '../src/shared/principalBranch'
+import {
+  DEFAULT_FILTERS,
+  type ProjectChat,
+  activeProjectId,
+  chatGroups,
+  emptyState,
+  filterChats,
+  pageOf,
+  projectChats,
+  projectHidden,
+  projectSignals,
+  projectStats,
+  statsLine,
+  viewAfterProjectRemoved,
+  viewAfterRemoval,
+  worktreeChips
+} from '../src/shared/projectView'
+import type { LiveState, LiveStatus, Worktree } from '../src/shared/types'
 
 const ROOT = '/r'
 const NESTED = '/r/.claude/worktrees/x'
@@ -205,5 +222,128 @@ describe('project chat filters', () => {
     // "Limpar filtros" goes back to every worktree, every status, no search: the whole list.
     expect(DEFAULT_FILTERS).toEqual({ owner: null, status: 'all', query: '' })
     expect(filterChats(list, DEFAULT_FILTERS)).toHaveLength(list.length)
+  })
+})
+
+const wt = (path: string, o: Partial<Worktree> = {}): Worktree => ({
+  path,
+  projectId: 'p1',
+  branch: path === ROOT ? 'main' : path.split('/').pop()!,
+  head: 'abc1234',
+  title: path,
+  isMain: path === ROOT,
+  locked: false,
+  createdAt: 0,
+  ephemeral: false,
+  ...o
+})
+
+describe('project chips and stats', () => {
+  const list = [wt(ROOT), wt(NESTED), wt(OTHER)]
+  const info = (branch: string | null, exists = true): PrincipalInfo => ({ branch, chosen: null, detected: branch, exists })
+
+  it('chips follow principal order with counts', () => {
+    const chats = [chat({ owner: ROOT }), chat({ owner: OTHER }), chat({ owner: OTHER }), chat({ owner: null })]
+    // Principal "feat" first, then the root folder, then the rest.
+    const chips = worktreeChips(principalRows(list, info('feat')), chats)
+    expect(chips.map((c) => (c.kind === 'all' ? ['all', c.count] : c.kind === 'worktree' ? [c.wt.path, c.count, c.principal] : ['missing']))).toEqual([
+      ['all', 4],
+      [OTHER, 2, true],
+      [ROOT, 1, false],
+      [NESTED, 0, false]
+    ])
+  })
+
+  it('chip dot is wait over run over none', () => {
+    const chats = [
+      chat({ owner: ROOT, flight: true, running: true }),
+      chat({ owner: ROOT, flight: true, pending: 'waiting' }),
+      chat({ owner: OTHER, flight: true, pending: 'unread' }),
+      chat({ owner: NESTED, inProgress: true, ptyId: 'p' })
+    ]
+    const dots = Object.fromEntries(worktreeChips(principalRows(list, info(null)), chats).flatMap((c) => (c.kind === 'worktree' ? [[c.wt.path, c.dot]] : [])))
+    // An open idle tab is not in flight: no dot.
+    expect(dots).toEqual({ [ROOT]: 'wait', [OTHER]: 'run', [NESTED]: null })
+  })
+
+  it('missing principal becomes a checkout chip', () => {
+    const chips = worktreeChips(principalRows(list, info('release', true)), [])
+    expect(chips[1]).toEqual({ kind: 'missing', branch: 'release', exists: true })
+    expect(worktreeChips(principalRows(list, info('gone', false)), [])[1]).toEqual({ kind: 'missing', branch: 'gone', exists: false })
+  })
+
+  it('stats line', () => {
+    const chats = [
+      chat({ running: true }),
+      chat({ running: true }),
+      chat({ pending: 'waiting' }),
+      chat({ pending: 'unread' }),
+      chat({})
+    ]
+    expect(projectStats(chats, 3)).toEqual({ chats: 5, worktrees: 3, running: 2, waiting: 1 })
+    expect(statsLine(projectStats(chats, 3))).toBe('5 chats · 3 worktrees · 2 rodando · 1 aguardando você')
+    expect(statsLine({ chats: 1, worktrees: 1, running: 0, waiting: 0 })).toBe('1 chat · 1 worktree')
+    expect(statsLine({ chats: 0, worktrees: 2, running: 0, waiting: 3 })).toBe('0 chats · 2 worktrees · 3 aguardando você')
+  })
+})
+
+describe('sidebar project row', () => {
+  const paths = [ROOT, OTHER]
+
+  it('project signals count pending and running', () => {
+    const s = projectSignals(
+      {
+        w: live('w', 'waiting'),
+        u: live('u', 'idle', { at: 200, cwd: OTHER }),
+        r: live('r', 'running', { cwd: `${ROOT}/src` }),
+        bg: live('bg', 'idle', { background: ['a'], at: 50 }),
+        seenIdle: live('seenIdle', 'idle', { at: 50 }),
+        away: live('away', 'running', { cwd: '/elsewhere' })
+      },
+      { u: 100, bg: 60, seenIdle: 60 },
+      paths
+    )
+    expect(s).toEqual({ pending: 2, running: 2 })
+    expect(projectSignals({}, {}, paths)).toEqual({ pending: 0, running: 0 })
+  })
+
+  it('running-only hides idle projects but keeps the active one', () => {
+    const base = { live: {}, seen: {}, paths, worktrees: WORKTREES, active: false }
+    expect(projectHidden({ ...base, runningOnly: false })).toBe(false)
+    expect(projectHidden({ ...base, runningOnly: true })).toBe(true)
+    expect(projectHidden({ ...base, runningOnly: true, active: true })).toBe(false)
+    expect(projectHidden({ ...base, runningOnly: true, live: { r: live('r', 'running', { cwd: OTHER }) } })).toBe(false)
+  })
+
+  it('active project from the view', () => {
+    const worktrees = { p1: [wt(ROOT), wt(OTHER)], p2: [wt('/z', { projectId: 'p2' })] }
+    expect(activeProjectId({ kind: 'project', id: 'p2' }, worktrees)).toBe('p2')
+    expect(activeProjectId({ kind: 'worktree', path: OTHER }, worktrees)).toBe('p1')
+    expect(activeProjectId({ kind: 'worktree', path: '/unknown' }, worktrees)).toBe(null)
+    expect(activeProjectId({ kind: 'overview' }, worktrees)).toBe(null)
+    expect(activeProjectId({ kind: 'marketplace' }, worktrees)).toBe(null)
+  })
+})
+
+describe('project view navigation', () => {
+  const worktrees = { p1: [wt(ROOT), wt(OTHER)] }
+
+  it('removed worktree goes to its project view', () => {
+    expect(viewAfterRemoval({ kind: 'worktree', path: OTHER }, [OTHER], worktrees)).toEqual({ kind: 'project', id: 'p1' })
+    // A folder inside the removed one goes too.
+    expect(viewAfterRemoval({ kind: 'worktree', path: `${OTHER}/sub` }, [OTHER], { p1: [wt(`${OTHER}/sub`)] })).toEqual({ kind: 'project', id: 'p1' })
+    // Another worktree on screen stays.
+    const view = { kind: 'worktree', path: ROOT }
+    expect(viewAfterRemoval(view, [OTHER], worktrees)).toBe(view)
+    // Unknown worktree: the overview.
+    expect(viewAfterRemoval({ kind: 'worktree', path: '/gone' }, ['/gone'], worktrees)).toEqual({ kind: 'overview' })
+  })
+
+  it('removed project goes to overview', () => {
+    expect(viewAfterProjectRemoved({ kind: 'project', id: 'p9' }, ['p1', 'p2'])).toEqual({ kind: 'overview' })
+    const kept = { kind: 'project', id: 'p1' }
+    expect(viewAfterProjectRemoved(kept, ['p1'])).toBe(kept)
+    const other = { kind: 'settings' }
+    expect(viewAfterProjectRemoved(other, [])).toBe(other)
   })
 })

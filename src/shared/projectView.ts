@@ -1,7 +1,8 @@
 // Project view rules: which chats a project lists, how they are filtered, grouped and paged. Pure, so they are unit-tested (the renderer has no DOM tests).
-import { pendingOf, sortChats } from './attention'
-import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, inFlight, ownerPath } from './chats'
-import type { LiveStatus, SessionSummary } from './types'
+import { inside, pendingOf, pendingSummary, sortChats } from './attention'
+import { type ChatEntry, IN_FLIGHT_TITLE, NEW_CHAT_AT, filterHides, inFlight, ownerPath } from './chats'
+import type { SidebarRow } from './principalBranch'
+import type { LiveStatus, SessionSummary, Worktree } from './types'
 import { backgroundOnly } from './waitReason'
 
 /** Chats rendered per "Mostrar mais" step. */
@@ -156,4 +157,103 @@ export function pageOf<T>(groups: ChatGroup<T>[], limit: number): { groups: Chat
 export function emptyState(total: number, visible: number): 'none' | 'filtered' | null {
   if (total === 0) return 'none'
   return visible === 0 ? 'filtered' : null
+}
+
+export type ChipView =
+  | { kind: 'all'; count: number }
+  | { kind: 'worktree'; wt: Worktree; principal: boolean; count: number; dot: 'wait' | 'run' | null }
+  /** The principal branch with no folder: a dimmed chip that offers the checkout when the branch `exists`. */
+  | { kind: 'missing'; branch: string; exists: boolean }
+
+/** "Todas", then one chip per `principalRows` row; a worktree's dot: someone waiting, else something in flight, else none. */
+export function worktreeChips(rows: SidebarRow[], chats: ProjectChat[]): ChipView[] {
+  const chips: ChipView[] = [{ kind: 'all', count: chats.length }]
+  for (const r of rows) {
+    if (r.kind === 'missing') {
+      chips.push({ kind: 'missing', branch: r.branch, exists: r.exists })
+      continue
+    }
+    const mine = chats.filter((c) => c.owner === r.wt.path)
+    const dot = mine.some((c) => c.pending === 'waiting') ? 'wait' : mine.some((c) => c.flight) ? 'run' : null
+    chips.push({ kind: 'worktree', wt: r.wt, principal: r.principal, count: mine.length, dot })
+  }
+  return chips
+}
+
+export interface ProjectStats {
+  chats: number
+  worktrees: number
+  running: number
+  waiting: number
+}
+
+export function projectStats(chats: ProjectChat[], worktrees: number): ProjectStats {
+  return {
+    chats: chats.length,
+    worktrees,
+    running: chats.filter((c) => c.running).length,
+    waiting: chats.filter((c) => c.pending === 'waiting').length
+  }
+}
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+
+/** "N chats · N worktrees", then "N rodando" and "N aguardando você" when above zero. */
+export function statsLine(s: ProjectStats): string {
+  return [
+    plural(s.chats, 'chat', 'chats'),
+    plural(s.worktrees, 'worktree', 'worktrees'),
+    s.running > 0 && `${s.running} rodando`,
+    s.waiting > 0 && `${s.waiting} aguardando você`
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** What a sidebar project plate shows: chats waiting or with a new reply, and chats Claude works on with nothing pending. */
+export function projectSignals(live: Record<string, LiveStatus>, seen: Record<string, number>, paths: string[]): { pending: number; running: number } {
+  const p = pendingSummary(live, seen, paths)
+  const running = Object.values(live).filter(
+    (s) => inside(s.cwd, paths) && pendingOf(s, seen[s.sessionId]) === null && (s.state === 'running' || backgroundOnly(s))
+  ).length
+  return { pending: p.waiting + p.unread, running }
+}
+
+/** The running-only filter hides a project with nothing in flight, except the active one (on screen or holding the worktree on screen). */
+export function projectHidden(o: {
+  runningOnly: boolean
+  live: Record<string, LiveStatus>
+  seen: Record<string, number>
+  paths: string[]
+  worktrees: string[]
+  active: boolean
+}): boolean {
+  if (o.active) return false
+  return filterHides({ runningOnly: o.runningOnly, live: o.live, seen: o.seen, paths: o.paths, worktrees: o.worktrees, viewing: null })
+}
+
+interface ViewLike {
+  kind: string
+  id?: string
+  path?: string
+}
+
+/** Project whose plate shows as active: the project view's, or the one holding the worktree on screen. */
+export function activeProjectId(view: ViewLike, worktrees: Record<string, Worktree[]>): string | null {
+  if (view.kind === 'project') return view.id ?? null
+  if (view.kind !== 'worktree') return null
+  for (const [id, list] of Object.entries(worktrees)) if (list.some((w) => w.path === view.path)) return id
+  return null
+}
+
+/** After worktree folders are removed: the worktree on screen (or one inside a removed folder) gives way to its project view. */
+export function viewAfterRemoval<V extends ViewLike>(view: V, removed: string[], worktrees: Record<string, Worktree[]>): V | { kind: 'project'; id: string } | { kind: 'overview' } {
+  if (view.kind !== 'worktree' || !view.path || !inside(view.path, removed)) return view
+  const id = activeProjectId(view, worktrees)
+  return id ? { kind: 'project', id } : { kind: 'overview' }
+}
+
+/** A project view whose project left the list gives way to the overview. */
+export function viewAfterProjectRemoved<V extends ViewLike>(view: V, projectIds: string[]): V | { kind: 'overview' } {
+  return view.kind === 'project' && !projectIds.includes(view.id ?? '') ? { kind: 'overview' } : view
 }

@@ -79,7 +79,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T2: Chips, stats, signals and navigation rules
+### T2: Chips, stats, signals and navigation rules ✅
 
 **What**: `worktreeChips`, `projectStats`, `statsLine`, `projectSignals`, `projectHidden`, `activeProjectId`, `viewAfterRemoval`, `viewAfterProjectRemoved`.
 **Where**: `src/shared/projectView.ts` (modify)
@@ -89,8 +89,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Testes em `tests/project-view.test.ts` para cada AC listado
-- [ ] Gate check passes: `npm test`
+- [x] Testes em `tests/project-view.test.ts` para cada AC listado
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
