@@ -1,9 +1,15 @@
-import { type ReactNode, useEffect, useState } from 'react'
-import { UNPAIRED, banner } from '@shared/remote'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { UNPAIRED, banner, chatAfterExit } from '@shared/remote'
 import type { ConnState } from '@shared/remote'
+import type { PtyInfo } from '@shared/types'
 import { Unauthorized, api, conn } from './conn'
+import { List } from './List'
+import { NewChat } from './NewChat'
 import { Pair } from './Pair'
+import { Resume } from './Resume'
 import type { RemoteState } from './types'
+
+type Screen = { kind: 'list' } | { kind: 'chat'; ptyId: string } | { kind: 'resume' } | { kind: 'new' }
 
 /** Paints the Mac's theme tokens, the same CSS variables the desktop uses. */
 function applyTheme(ui: Record<string, string>): void {
@@ -14,6 +20,10 @@ export function App(): ReactNode {
   const [pairing, setPairing] = useState(location.pathname === '/pair')
   const [connState, setConnState] = useState<ConnState>(conn.state)
   const [state, setState] = useState<RemoteState | null>(null)
+  const [screen, setScreen] = useState<Screen>({ kind: 'list' })
+  const [notice, setNotice] = useState<string | null>(null)
+  const screenRef = useRef(screen)
+  screenRef.current = screen
 
   const load = (): void =>
     void api<RemoteState>('/api/state')
@@ -29,10 +39,37 @@ export function App(): ReactNode {
       setConnState(s)
       if (s.reload) load()
     })
+    const offMsg = conn.onMessage((m) => {
+      if (m.t === 'ptys') setState((s) => s && { ...s, ptys: m.ptys })
+      else if (m.t === 'live') setState((s) => s && { ...s, live: { ...s.live, [m.status.sessionId]: m.status } })
+      else if (m.t === 'exit') {
+        const cur = screenRef.current
+        const next = chatAfterExit(cur.kind === 'chat' ? cur.ptyId : null, m.ptyId)
+        if (next) {
+          setScreen({ kind: next.view })
+          setNotice(next.notice)
+        }
+      }
+    })
     conn.start()
     load()
-    return offState
+    return () => {
+      offState()
+      offMsg()
+    }
   }, [pairing])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 4000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  const opened = (pty: PtyInfo): void => {
+    setState((s) => s && (s.ptys.some((p) => p.ptyId === pty.ptyId) ? s : { ...s, ptys: [...s.ptys, pty] }))
+    setScreen({ kind: 'chat', ptyId: pty.ptyId })
+  }
+  const toList = (): void => setScreen({ kind: 'list' })
 
   if (pairing) return <Pair onPaired={() => setPairing(false)} />
   if (connState.phase === 'unpaired')
@@ -45,7 +82,13 @@ export function App(): ReactNode {
   return (
     <div className="flex h-full flex-col">
       {strip && <div className="safe-x safe-top shrink-0 bg-wait/15 pb-2 text-center text-[13px] text-wait">{strip}</div>}
-      <div className="min-h-0 flex-1">{state ? <p className="safe-x safe-top text-ink-muted">Conectado ao Mac.</p> : null}</div>
+      {notice && <div className="safe-x shrink-0 bg-raised py-2 text-center text-[13px] text-ink">{notice}</div>}
+      <div className="min-h-0 flex-1">
+        {state && screen.kind === 'list' && <List state={state} onOpen={(ptyId) => setScreen({ kind: 'chat', ptyId })} onResume={() => setScreen({ kind: 'resume' })} onNew={() => setScreen({ kind: 'new' })} />}
+        {state && screen.kind === 'resume' && <Resume onBack={toList} onOpened={opened} />}
+        {state && screen.kind === 'new' && <NewChat state={state} onBack={toList} onOpened={opened} />}
+        {state && screen.kind === 'chat' && <p className="safe-x safe-top text-ink-muted">Abrindo chat…</p>}
+      </div>
     </div>
   )
 }

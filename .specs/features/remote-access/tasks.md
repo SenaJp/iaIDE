@@ -415,18 +415,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T18: Phone chat list, resume and new chat
+### T18: Phone chat list, resume and new chat ✅
 
 **What**: `List.tsx` (`groupTabs`, `EMPTY_TABS`, live updates), `Resume.tsx` (`recentToResume`), `NewChat.tsx` (project → worktree → `/api/open`).
-**Where**: `src/renderer/remote/List.tsx` (+ `src/renderer/remote/Resume.tsx`, `src/renderer/remote/NewChat.tsx`)
+**Where**: `src/renderer/remote/List.tsx` (+ `Resume.tsx`, `NewChat.tsx`, shared bits in `ui.tsx`, screens in `App.tsx`)
 **Depends on**: T17
 **Reuses**: T2 rules
 **Requirement**: RA-25, RA-26, RA-27, RA-28, RA-44, RA-45, RA-46
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: list grouped by project with status; "Novo chat" opens a tab on the Mac without changing its active tab
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk: list grouped by project with status; "Novo chat" opens a tab on the Mac without changing its active tab (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build
