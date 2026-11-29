@@ -1,4 +1,4 @@
-import { type ConnEvent, type ConnState, connReducer, connStart } from '@shared/remote'
+import { type ConnEvent, type ConnState, closeEvent, connReducer, connStart } from '@shared/remote'
 import type { Line, Patch } from '@shared/remoteTerm'
 import type { LiveStatus, PtyInfo } from '@shared/types'
 
@@ -88,7 +88,7 @@ export class Conn {
     }
     ws.onclose = (e) => {
       this.ws = null
-      this.dispatch(e.code === 4401 ? { type: 'unauthorized' } : { type: 'close' })
+      this.dispatch(closeEvent(e.code))
     }
   }
 }

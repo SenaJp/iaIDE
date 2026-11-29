@@ -45,6 +45,11 @@ export function prefsEffects(prev: Preferences, next: Preferences): { repaint: b
   return { repaint: next.theme !== prev.theme || next.background !== prev.background, fontSize: next.terminalFontSize !== prev.terminalFontSize }
 }
 
+/** What `preferences:set` stores: the window's copy, except remote access, which only `remote:setEnabled` changes (a stale window must not reopen the ports). */
+export function prefsToStore(incoming: Preferences, stored: Preferences): Preferences {
+  return { ...incoming, remoteAccess: stored.remoteAccess }
+}
+
 /** The same preferences with the left sidebar flipped. */
 export function withSidebarToggled(p: Preferences): Preferences {
   return { ...p, showSidebar: !p.showSidebar }

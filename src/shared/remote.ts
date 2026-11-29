@@ -83,6 +83,11 @@ export function connReducer(s: ConnState, e: ConnEvent): ConnState {
   return { phase: 'reconnecting', attempt, retryInMs: backoffMs(attempt), reload: false }
 }
 
+/** The phone's reading of a socket close: 4401 = this device is not paired (revoked); anything else is a drop. */
+export function closeEvent(code: number): ConnEvent {
+  return code === 4401 ? { type: 'unauthorized' } : { type: 'close' }
+}
+
 export function banner(s: ConnState): string | null {
   return s.phase === 'reconnecting' ? RECONNECTING : null
 }

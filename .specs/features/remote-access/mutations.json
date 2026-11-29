@@ -1,17 +1,17 @@
 [
   {
-    "file": "src/main/index.ts",
-    "old": "kvSet(db, 'preferences', { ...p, remoteAccess: prefs().remoteAccess })",
-    "new": "kvSet(db, 'preferences', p)",
-    "proof": "npx vitest run tests/remote-access.test.ts tests/remote-rules.test.ts -t \"RA-02\"",
-    "label": "C2: preferences:set from a window's stale copy overwrites the remote access switch"
+    "file": "src/shared/preferences.ts",
+    "old": "return { ...incoming, remoteAccess: stored.remoteAccess }",
+    "new": "return incoming",
+    "proof": "npx vitest run tests/remote-rules.test.ts -t \"RA-02\"",
+    "label": "C2: preferences:set from a window's stale copy overwrites the remote access switch (rule moved from index.ts to prefsToStore)"
   },
   {
-    "file": "src/renderer/remote/conn.ts",
-    "old": "e.code === 4401 ? { type: 'unauthorized' } : { type: 'close' }",
-    "new": "e.code === 4403 ? { type: 'unauthorized' } : { type: 'close' }",
+    "file": "src/shared/remote.ts",
+    "old": "return code === 4401 ? { type: 'unauthorized' } : { type: 'close' }",
+    "new": "return code === 4403 ? { type: 'unauthorized' } : { type: 'close' }",
     "proof": "npx vitest run tests/remote-rules.test.ts -t \"RA-42\"",
-    "label": "C42: phone treats the 4401 close (revoked/unpaired) as a plain drop and keeps reconnecting"
+    "label": "C42: phone treats the 4401 close (revoked/unpaired) as a plain drop and keeps reconnecting (rule moved from conn.ts to closeEvent)"
   },
   {
     "file": "src/main/services/remote/tokens.ts",

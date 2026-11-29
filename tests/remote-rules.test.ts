@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PREFERENCES, withDefaults } from '../src/shared/preferences'
+import { DEFAULT_PREFERENCES, prefsToStore, withDefaults } from '../src/shared/preferences'
 import { liveLabel } from '../src/shared/waitReason'
 import type { LiveStatus, Preferences, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '../src/shared/types'
 import {
@@ -13,6 +13,7 @@ import {
   backoffMs,
   banner,
   chatAfterExit,
+  closeEvent,
   connReducer,
   connStart,
   conversationItems,
@@ -110,6 +111,14 @@ describe('connection', () => {
     expect(connReducer(connStart, { type: 'open' }).reload).toBe(false)
     // After the retry succeeds, the backoff starts over.
     expect(connReducer(back, { type: 'close' }).retryInMs).toBe(1000)
+  })
+
+  it('RA-42 a socket closed with 4401 reads as unpaired; any other close is a drop', () => {
+    expect(closeEvent(4401)).toEqual({ type: 'unauthorized' })
+    for (const code of [1000, 1006, 4403, 1001]) expect(closeEvent(code)).toEqual({ type: 'close' })
+    const s = connReducer(connReducer(connStart, { type: 'open' }), closeEvent(4401))
+    expect(s.phase).toBe('unpaired')
+    expect(s.retryInMs).toBeNull()
   })
 
   it('RA-42 a 401 shows the unpaired screen and stops retrying', () => {
@@ -267,5 +276,14 @@ describe('mac tabs', () => {
     // A folder with no tab yet shows the new one (nothing else was on screen there).
     expect(activeAfterRemoteOpen({ '/r/beta': 'p2' }, t)).toEqual({ '/r/beta': 'p2', '/r/alfa': 'p9' })
     expect(activeAfterRemoteOpen({ '/r/alfa': null }, t)).toEqual({ '/r/alfa': 'p9' })
+  })
+})
+
+describe('saving preferences', () => {
+  it('RA-02 store: a window\'s copy never changes remote access; the rest is saved', () => {
+    const off = { ...DEFAULT_PREFERENCES, remoteAccess: false }
+    const on = { ...DEFAULT_PREFERENCES, remoteAccess: true }
+    expect(prefsToStore({ ...on, theme: 'x' }, off)).toEqual({ ...off, theme: 'x' })
+    expect(prefsToStore({ ...off, terminalFontSize: 14 }, on)).toEqual({ ...on, terminalFontSize: 14 })
   })
 })

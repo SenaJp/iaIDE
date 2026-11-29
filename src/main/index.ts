@@ -11,7 +11,7 @@ import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
 import { BACKGROUND_SCHEME, IMAGE_EXTENSIONS, sanitizeBackground } from '@shared/backgrounds'
 import { isExternalUrl, navigationAction } from '@shared/links'
 import { DEFAULT_PRICING, PRICES_URL, parseLitellmPrices, samePrice } from '@shared/pricing'
-import { withDefaults } from '@shared/preferences'
+import { prefsToStore, withDefaults } from '@shared/preferences'
 import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
 import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
 import { deleteConfirmMessage, isBusyState } from '@shared/tasks'
@@ -759,7 +759,7 @@ app.whenReady().then(async () => {
     },
     'preferences:set': (p) => {
       // Only `remote:setEnabled` changes remote access: a window's older copy must not undo it.
-      kvSet(db, 'preferences', { ...p, remoteAccess: prefs().remoteAccess })
+      kvSet(db, 'preferences', prefsToStore(p, prefs()))
       applyNativeTheme(p.theme)
       pomodoro.settingsChanged()
     },
