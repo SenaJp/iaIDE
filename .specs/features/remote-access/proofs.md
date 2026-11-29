@@ -1,6 +1,6 @@
 # remote-access proofs
 
-**HEAD**: 88548a6
+**HEAD**: bd5b875
 **Tree**: clean
 **Result**: 51 pass, 0 fail; mutations 3 killed, 0 not
 
@@ -62,6 +62,6 @@
 
 | Mutation | Location | Killed |
 | --- | --- | --- |
-| C2: preferences:set from a window's stale copy overwrites the remote access switch (rule moved from index.ts to prefsToStore) | `src/shared/preferences.ts:50` | yes |
+| C2: preferences:set from a window's stale copy overwrites the remote access switch (rule moved from index.ts to prefsToStore) | `src/shared/preferences.ts:49` | yes |
 | C42: phone treats the 4401 close (revoked/unpaired) as a plain drop and keeps reconnecting (rule moved from conn.ts to closeEvent) | `src/shared/remote.ts:89` | yes |
 | C16: an expired pairing token is still accepted | `src/main/services/remote/tokens.ts:30` | yes |
