@@ -40,7 +40,8 @@ export function promptBytes(text: string): string {
 }
 
 export function promptCheck(text: string): { ok: boolean; message: string | null } {
-  if (text.length > PROMPT_MAX) return { ok: false, message: 'Prompt muito longo' }
+  // Characters, not UTF-16 units: the same count as the scheduled tasks' prompt (an emoji is one).
+  if ([...text].length > PROMPT_MAX) return { ok: false, message: 'Prompt muito longo' }
   if (!text.trim()) return { ok: false, message: null }
   return { ok: true, message: null }
 }

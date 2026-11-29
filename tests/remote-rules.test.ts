@@ -45,6 +45,8 @@ describe('input rules', () => {
     expect(promptCheck('x'.repeat(20001))).toEqual({ ok: false, message: 'Prompt muito longo' })
     expect(promptCheck('x'.repeat(20000))).toEqual({ ok: true, message: null })
     expect(promptCheck('oi')).toEqual({ ok: true, message: null })
+    expect(promptCheck('😀'.repeat(20000))).toEqual({ ok: true, message: null })
+    expect(promptCheck('😀'.repeat(20001))).toEqual({ ok: false, message: 'Prompt muito longo' })
   })
 
   it('RA-36 each quick key writes its exact bytes', () => {
