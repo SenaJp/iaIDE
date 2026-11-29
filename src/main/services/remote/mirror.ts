@@ -114,7 +114,14 @@ export class TermMirror {
     const e = this.entry(ptyId)
     e.last ??= reflow(e.term.buffer.active)
     e.subs.add(cb)
-    return { lines: e.last, off: () => e.subs.delete(cb) }
+    return {
+      lines: e.last,
+      off: () => {
+        e.subs.delete(cb)
+        // A watcher that comes back later reflows from the buffer, not from a copy that stopped updating.
+        if (!e.subs.size) e.last = null
+      }
+    }
   }
 
   private entry(ptyId: string): Entry {
@@ -134,7 +141,7 @@ export class TermMirror {
     }
     e.timer = setTimeout(() => {
       e.timer = null
-      if (!e.subs.size) return
+      if (!e.subs.size) return void (e.last = null)
       const next = reflow(e.term.buffer.active)
       const patch = diffLines(e.last ?? [], next)
       e.last = next

@@ -72,6 +72,25 @@ describe('mirror', () => {
     expect(got).toHaveLength(1)
   })
 
+  it('RA-31 mirror: a watcher that leaves before the next patch and comes back sees the latest output', async () => {
+    const m = new TermMirror()
+    m.write('p', 'one\r\n')
+    await m.flush('p')
+    const a = m.subscribe('p', () => undefined)
+    expect(a.lines.map(text)).toEqual(['one'])
+    m.write('p', 'two')
+    await m.flush('p')
+    a.off()
+    const b = m.subscribe('p', () => undefined)
+    expect(b.lines.map(text)).toEqual(['one', 'two'])
+    b.off()
+    await new Promise((r) => setTimeout(r, 150))
+    m.write('p', '\r\nthree')
+    await m.flush('p')
+    await new Promise((r) => setTimeout(r, 150))
+    expect(m.subscribe('p', () => undefined).lines.map(text)).toEqual(['one', 'two', 'three'])
+  })
+
   it('RA-32 patch: a burst of output within the throttle is one patch', async () => {
     const m = new TermMirror()
     const got: Patch[] = []
