@@ -7,9 +7,10 @@ import { clampSettings } from '@shared/pomodoro'
 import { DEFAULT_PREFERENCES, prefsEffects, withSidebarToggled } from '@shared/preferences'
 import { dropSoundFile, shownChoice, soundOptions } from '@shared/sounds'
 import { THEMES, type Theme, themeById } from '@shared/themes'
-import type { Preferences } from '@shared/types'
+import { HTTPS_PORT, HTTP_PORT } from '@shared/remote'
+import type { Preferences, RemoteStatus } from '@shared/types'
 import { Button, IconButton } from '../../components/ui'
-import { call, errorText } from '../../lib/api'
+import { call, errorText, useEvent } from '../../lib/api'
 import { applyBackground } from '../../lib/background'
 import { playSound } from '../../lib/sound'
 import { applyTheme } from '../../lib/theme'
@@ -108,6 +109,8 @@ export function PreferencesView(): ReactNode {
             />
           </Section>
 
+          <RemoteSection />
+
           <Section title="Limpeza">
             <NumberField
               label="Limpar conversas e worktrees paradas há mais de"
@@ -128,6 +131,36 @@ export function PreferencesView(): ReactNode {
         </div>
       </div>
     </div>
+  )
+}
+
+/** "Acesso remoto": main applies it (ports may be busy) and saves the outcome; the toggle shows what main reports. */
+function RemoteSection(): ReactNode {
+  const [status, setStatus] = useState<RemoteStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const reload = (): void => void call('remote:status').then(setStatus)
+  useEffect(reload, [])
+  useEvent('remote:changed', reload)
+  const toggle = async (on: boolean): Promise<void> => {
+    setBusy(true)
+    try {
+      const st = await call('remote:setEnabled', on)
+      setStatus(st)
+      const s = useStore.getState()
+      s.setPrefs({ ...s.prefs, remoteAccess: st.enabled })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Section title="Acesso remoto">
+      <Toggle checked={status?.enabled ?? false} onChange={(v) => !busy && void toggle(v)} label="Permitir iPhone e iPad pareados na rede" />
+      {status?.error && <p className="text-xs text-err">{status.error}</p>}
+      <p className="text-2xs text-ink-faint">
+        Aparelhos pareados em Aparelhos (barra lateral) veem e controlam os chats pela rede local ou VPN, com HTTPS verificado pelo certificado do IAide. Portas {HTTPS_PORT} e{' '}
+        {HTTP_PORT}.
+      </p>
+    </Section>
   )
 }
 

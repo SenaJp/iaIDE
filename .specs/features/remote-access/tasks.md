@@ -355,7 +355,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T15: Preferences section
+### T15: Preferences section ✅
 
 **What**: "Acesso remoto" toggle with the error line from `remote:status`.
 **Where**: `src/renderer/src/features/settings/PreferencesView.tsx`
@@ -365,8 +365,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: toggling on opens the ports; port held by another process shows "Porta 47100 em uso" and stays off
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk: toggling on opens the ports; port held by another process shows "Porta 47100 em uso" and stays off (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build
