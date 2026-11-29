@@ -8,7 +8,8 @@ const MAX_INVALID = 5
 export class PairingTokens {
   private token = ''
   private expiresAt = 0
-  private misses = new Map<string, { since: number; count: number }>()
+  /** Invalid tries per IP, the last 60 s of them. */
+  private misses = new Map<string, number[]>()
   private now: () => number
 
   constructor(o: { now?: () => number } = {}) {
@@ -22,18 +23,15 @@ export class PairingTokens {
 
   consume(token: string, ip: string): 'ok' | 'invalid' | 'limited' {
     const now = this.now()
-    let miss = this.misses.get(ip)
-    if (miss && now - miss.since >= WINDOW_MS) {
-      this.misses.delete(ip)
-      miss = undefined
-    }
-    if (miss && miss.count >= MAX_INVALID) return 'limited'
+    // Sliding window: 5 misses within any 60 s block the IP until the oldest of them is 60 s old.
+    const recent = (this.misses.get(ip) ?? []).filter((at) => now - at < WINDOW_MS)
+    this.misses.set(ip, recent)
+    if (recent.length >= MAX_INVALID) return 'limited'
     if (now < this.expiresAt && same(token, this.token)) {
       this.rotate()
       return 'ok'
     }
-    if (miss) miss.count++
-    else this.misses.set(ip, { since: now, count: 1 })
+    recent.push(now)
     return 'invalid'
   }
 

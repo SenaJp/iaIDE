@@ -53,4 +53,21 @@ describe('pairing tokens', () => {
     clock.now += 1
     expect(t.consume(t.current().token, '10.0.0.9')).toBe('ok')
   })
+
+  it('RA-17 the window slides: 5 invalid tries inside any 60 s limit the IP, even across a minute mark', () => {
+    const { t, clock } = make()
+    const verdicts: string[] = []
+    verdicts.push(t.consume('bad', '10.0.0.7'))
+    clock.now += 59_000
+    for (let i = 0; i < 4; i++) verdicts.push(t.consume('bad', '10.0.0.7'))
+    clock.now += 1_000
+    // The first miss is now 60 s old: 4 remain in the window, one more try counts, then the IP is limited.
+    for (let i = 0; i < 5; i++) verdicts.push(t.consume('bad', '10.0.0.7'))
+    expect(verdicts).toEqual(['invalid', 'invalid', 'invalid', 'invalid', 'invalid', 'invalid', 'limited', 'limited', 'limited', 'limited'])
+    // Limited until the oldest of the 5 recent misses (at 59 s) is 60 s old.
+    clock.now += 58_999
+    expect(t.consume(t.current().token, '10.0.0.7')).toBe('limited')
+    clock.now += 1
+    expect(t.consume(t.current().token, '10.0.0.7')).toBe('ok')
+  })
 })
