@@ -134,9 +134,9 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T4: Device store and its migration
+### T4: Device store and its migration ✅
 
-**What**: Migration `remote_devices` and `DeviceStore` (`add`, `verify`, `list`, `revoke`, `touch`) storing only `sha256(secret)`.
+**What**: Migration `remote_devices` and `DeviceStore` (`add`, `verify` marking `last_seen`, `list`, `revoke`) storing only `sha256(secret)`.
 **Where**: `src/main/services/remote/devices.ts` (+ one migration entry in `src/main/db/index.ts`)
 **Depends on**: None (Phase 1 complete)
 **Reuses**: `openDb` migrations (`src/main/db/index.ts`)
@@ -144,8 +144,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-18`, `RA-23`, `RA-24` and `RA-19 device` in `tests/remote-devices.test.ts` pass against a real sqlite in tmp
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-18`, `RA-23`, `RA-24` and `RA-19 device` in `tests/remote-devices.test.ts` pass against a real sqlite in tmp
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

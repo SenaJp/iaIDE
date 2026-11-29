@@ -81,15 +81,16 @@ describe('project pin', () => {
   })
 
   it('migrates an old database', () => {
-    // Rebuild the database as the version before the pin: no pinned_at column, nor the sessions.background, projects.emoji, projects.principal_branch and scheduled tasks tables added after it.
+    // Rebuild the database as the version before the pin: no pinned_at column, nor the sessions.background, projects.emoji, projects.principal_branch, scheduled tasks and remote devices tables added after it.
     const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+    db.exec('DROP TABLE remote_devices')
     db.exec('DROP TABLE task_runs')
     db.exec('DROP TABLE scheduled_tasks')
     db.exec('ALTER TABLE projects DROP COLUMN principal_branch')
     db.exec('ALTER TABLE projects DROP COLUMN emoji')
     db.exec('ALTER TABLE sessions DROP COLUMN background')
     db.exec('ALTER TABLE projects DROP COLUMN pinned_at')
-    db.exec(`PRAGMA user_version = ${version - 5}`)
+    db.exec(`PRAGMA user_version = ${version - 6}`)
     db.prepare('INSERT INTO projects(id, name, repo_path, created_at, color) VALUES(?,?,?,?,?)').run('old', 'old', '/tmp/old', 1, '#0090ff')
     db.close()
     db = openDb(dbFile)
@@ -100,6 +101,7 @@ describe('project pin', () => {
     const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name)
     expect(tables).toContain('scheduled_tasks')
     expect(tables).toContain('task_runs')
+    expect(tables).toContain('remote_devices')
     expect(new ProjectService(db).list()).toEqual([{ id: 'old', name: 'old', repoPath: '/tmp/old', createdAt: 1, color: '#0090ff', pinnedAt: null, emoji: null, principalBranch: null }])
   })
 })

@@ -122,7 +122,15 @@ const MIGRATIONS: string[] = [
     title TEXT NOT NULL,
     started_at INTEGER NOT NULL
   );
-  CREATE INDEX task_runs_task ON task_runs(task_id, started_at);`
+  CREATE INDEX task_runs_task ON task_runs(task_id, started_at);`,
+  `
+  CREATE TABLE remote_devices (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    secret_hash TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_seen INTEGER
+  );`
 ]
 
 export type Db = DatabaseSync
