@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Store, Trash2, UserCog } from 'lucide-react'
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleDollarSign, Eye, FolderPlus, GitBranchPlus, LayoutDashboard, PanelLeftClose, Pin, PinOff, Plus, Settings2, Smartphone, Store, Trash2, UserCog } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { pendingSummary } from '@shared/attention'
@@ -22,6 +22,7 @@ import { SectionTitle, TaskSection } from '../tasks/TaskSection'
 import { MusicWidget } from '../music/MusicWidget'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 import { PomodoroWidget } from '../pomodoro/PomodoroWidget'
+import { DevicesModal } from '../remote/DevicesModal'
 import { savePrefs, toggleSidebar } from '../settings/PreferencesView'
 import { closeTerminals, openTerminal } from '../terminal/actions'
 import { RemoveDialog } from '../worktree/WorktreeView'
@@ -69,6 +70,7 @@ export function Sidebar(): ReactNode {
   const setView = useStore((s) => s.setView)
   const [newFor, setNewFor] = useState<Project | null>(null)
   const [principalFor, setPrincipalFor] = useState<Project | null>(null)
+  const [devicesOpen, setDevicesOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const runningOnly = useStore((s) => s.prefs.sidebarRunningOnly)
   const noneInFlight = useStore((s) => hiddenByFilter(s, worktreePaths(s.worktrees)))
@@ -173,6 +175,9 @@ export function Sidebar(): ReactNode {
       <div className="border-t border-line px-2 py-2">
         <PomodoroWidget />
         <MusicWidget />
+        <NavItem active={devicesOpen} onClick={() => setDevicesOpen(true)} icon={<Smartphone size={14} />}>
+          Aparelhos
+        </NavItem>
         <NavItem active={view.kind === 'preferences'} onClick={() => setView({ kind: 'preferences' })} icon={<UserCog size={14} />}>
           Preferências
         </NavItem>
@@ -187,6 +192,7 @@ export function Sidebar(): ReactNode {
 
       {newFor && <NewDemandDialog project={newFor} onClose={() => setNewFor(null)} />}
       {principalFor && <PrincipalBranchDialog project={principalFor} onClose={() => setPrincipalFor(null)} />}
+      {devicesOpen && <DevicesModal onClose={() => setDevicesOpen(false)} />}
     </aside>
   )
 }

@@ -335,9 +335,9 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T14: Devices modal and sidebar button
+### T14: Devices modal and sidebar button ✅
 
-**What**: `DevicesModal.tsx` (off state + "Abrir Preferências", QRs via `qrcode-generator@2.0.4` SVG, address selector, fingerprint, devices with `lastSeenText`, Revogar with `revokeConfirm`, token refresh) and the `Smartphone` button in `Sidebar.tsx`.
+**What**: `DevicesModal.tsx` (add `qrcode-generator@2.0.4` as devDependency; off state + "Abrir Preferências", QRs via `qrcode-generator@2.0.4` SVG, address selector, fingerprint, devices with `lastSeenText`, Revogar with `revokeConfirm`, token refresh) and the `Smartphone` button in `Sidebar.tsx`.
 **Where**: `src/renderer/src/features/remote/DevicesModal.tsx` (+ button in `Sidebar.tsx`)
 **Depends on**: T13
 **Reuses**: `modalView`, `lastSeenText`, `revokeConfirm`, `setupUrl`, `pairUrl` (T2)
@@ -345,8 +345,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: button opens modal; off → "Acesso remoto desligado"; on → two QRs + fingerprint
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk: button opens modal; off → "Acesso remoto desligado"; on → two QRs + fingerprint (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build
