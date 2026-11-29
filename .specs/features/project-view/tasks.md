@@ -98,7 +98,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T3: README cleanup rule
+### T3: README cleanup rule ✅
 
 **What**: `readmeIntro(md, name)` e as constantes `README_NAMES`, `README_MAX`.
 **Where**: `src/shared/readme.ts`
@@ -108,8 +108,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Testes em `tests/readme.test.ts`
-- [ ] Gate check passes: `npm test`
+- [x] Testes em `tests/readme.test.ts`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
