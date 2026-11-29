@@ -25,6 +25,8 @@ export default defineConfig({
       }
     },
     plugins: [freezeIndexHtml(), react(), tailwindcss()],
+    // Second page: the phone client served by remote access (src/main/services/remote).
+    build: { rollupOptions: { input: { index: resolve('src/renderer/index.html'), remote: resolve('src/renderer/remote.html') } } },
     // No hot reload: edits reach the running app only after `npm run dev` restarts (the app is used while it is being changed).
     server: { hmr: false, watch: null }
   }

@@ -395,18 +395,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T17: Phone client shell, connection and pairing
+### T17: Phone client shell, connection and pairing ✅
 
 **What**: Second Vite input `src/renderer/remote.html`, `src/renderer/remote/main.tsx`, `conn.ts` (fetch + WS driven by `connReducer`/`backoffMs`), `Pair.tsx` (reads `#t=`, posts token + `maxTouchPoints`), reconnect strip and unpaired screen.
-**Where**: `src/renderer/remote/conn.ts` (+ `src/renderer/remote.html`, `src/renderer/remote/main.tsx`, `src/renderer/remote/Pair.tsx`, input in `electron.vite.config.ts`)
+**Where**: `src/renderer/remote/conn.ts` (+ `src/renderer/remote.html`, `src/renderer/remote/main.tsx`, `App.tsx`, `Pair.tsx`, `styles.css`, `types.ts`, input in `electron.vite.config.ts`, include in `tsconfig.web.json`)
 **Depends on**: T16
 **Reuses**: T1 rules
 **Requirement**: RA-15, RA-16, RA-24, RA-40, RA-41, RA-42, RA-43
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes and `out/renderer/remote.html` exists
-- [ ] Walk at 390×844: pair link → list; reused link → "QR expirado…"; server stopped → reconnect strip
+- [x] `npm run typecheck && npm test && npm run build` passes and `out/renderer/remote.html` exists
+- [ ] Walk at 390×844: pair link → list; reused link → "QR expirado…"; server stopped → reconnect strip (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build

@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ground: #141a21;
+  --color-panel: #1a222b;
+  --color-raised: #222c37;
+  --color-line: #2c3845;
+  --color-line-soft: #232d38;
+  --color-ink: #d7dee6;
+  --color-ink-muted: #8593a3;
+  --color-ink-faint: #5d6b7b;
+  --color-wait: #f2b84b;
+  --color-run: #5cc8d6;
+  --color-err: #f07167;
+  --color-ok: #7fc99a;
+  --color-focus: #8ea2ff;
+  --color-term: #11161c;
+
+  /* Defaults = IAide Noite; the Mac's theme arrives with the state and overrides these. */
+  --font-sans: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+}
+
+:root {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* The visible height: Safari's toolbars and the keyboard shrink it. */
+#root {
+  height: 100dvh;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+/* Notch and home indicator: every screen pads by the safe areas. */
+.safe-x {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.safe-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* Terminal and conversation wrap at the device's width: never a horizontal scroll. */
+.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.md p,
+.md ul,
+.md ol,
+.md pre {
+  margin: 0.4em 0;
+}
+.md ul,
+.md ol {
+  padding-left: 1.3em;
+}
+.md code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.md pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-term);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+.md a {
+  color: var(--color-focus);
+}
