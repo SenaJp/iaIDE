@@ -174,55 +174,55 @@ Implicit-requirement dimensions: validation (RA-35, RA-16), failure states (RA-0
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| RA-01 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-02 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-03 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-04 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-05 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-06 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-07 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-08 | P1: Ligar o acesso remoto | Tasks | Implementing |
-| RA-09 | P1: Parear aparelho | Tasks | Implementing |
-| RA-10 | P1: Parear aparelho | Tasks | Implementing |
-| RA-11 | P1: Parear aparelho | Tasks | Implementing |
-| RA-12 | P1: Parear aparelho | Tasks | Implementing |
-| RA-13 | P1: Parear aparelho | Tasks | Implementing |
-| RA-14 | P1: Parear aparelho | Tasks | Implementing |
-| RA-15 | P1: Parear aparelho | Tasks | Implementing |
-| RA-16 | P1: Parear aparelho | Tasks | Implementing |
-| RA-17 | P1: Parear aparelho | Tasks | Implementing |
-| RA-18 | P1: Parear aparelho | Tasks | Implementing |
-| RA-19 | P1: Parear aparelho | Tasks | Implementing |
-| RA-20 | P1: Parear aparelho | Tasks | Implementing |
-| RA-21 | P1: Parear aparelho | Tasks | Implementing |
-| RA-22 | P1: Parear aparelho | Tasks | Implementing |
-| RA-23 | P1: Parear aparelho | Tasks | Implementing |
-| RA-24 | P1: Parear aparelho | Tasks | Implementing |
-| RA-25 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-26 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-27 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-28 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-29 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-30 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-31 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-32 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-33 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-34 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-35 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-36 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-37 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-38 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-39 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-40 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-41 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-42 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-43 | P1: Ver e controlar chats | Tasks | Implementing |
-| RA-44 | P2: Retomar e criar chat | Tasks | Implementing |
-| RA-45 | P2: Retomar e criar chat | Tasks | Implementing |
-| RA-46 | P2: Retomar e criar chat | Tasks | Implementing |
-| RA-47 | Edge Cases | Tasks | Implementing |
-| RA-48 | Edge Cases | Tasks | Implementing |
-| RA-49 | Edge Cases | Tasks | Implementing |
+| RA-01 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-02 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-03 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-04 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-05 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-06 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-07 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-08 | P1: Ligar o acesso remoto | Done | Verified |
+| RA-09 | P1: Parear aparelho | Done | Verified |
+| RA-10 | P1: Parear aparelho | Done | Verified |
+| RA-11 | P1: Parear aparelho | Done | Verified |
+| RA-12 | P1: Parear aparelho | Done | Verified |
+| RA-13 | P1: Parear aparelho | Done | Verified |
+| RA-14 | P1: Parear aparelho | Done | Verified |
+| RA-15 | P1: Parear aparelho | Done | Verified |
+| RA-16 | P1: Parear aparelho | Done | Verified |
+| RA-17 | P1: Parear aparelho | Done | Verified |
+| RA-18 | P1: Parear aparelho | Done | Verified |
+| RA-19 | P1: Parear aparelho | Done | Verified |
+| RA-20 | P1: Parear aparelho | Done | Verified |
+| RA-21 | P1: Parear aparelho | Done | Verified |
+| RA-22 | P1: Parear aparelho | Done | Verified |
+| RA-23 | P1: Parear aparelho | Done | Verified |
+| RA-24 | P1: Parear aparelho | Done | Verified |
+| RA-25 | P1: Ver e controlar chats | Done | Verified |
+| RA-26 | P1: Ver e controlar chats | Done | Verified |
+| RA-27 | P1: Ver e controlar chats | Done | Verified |
+| RA-28 | P1: Ver e controlar chats | Done | Verified |
+| RA-29 | P1: Ver e controlar chats | Done | Verified |
+| RA-30 | P1: Ver e controlar chats | Done | Verified |
+| RA-31 | P1: Ver e controlar chats | Done | Verified |
+| RA-32 | P1: Ver e controlar chats | Done | Verified |
+| RA-33 | P1: Ver e controlar chats | Done | Verified |
+| RA-34 | P1: Ver e controlar chats | Done | Verified |
+| RA-35 | P1: Ver e controlar chats | Done | Verified |
+| RA-36 | P1: Ver e controlar chats | Done | Verified |
+| RA-37 | P1: Ver e controlar chats | Done | Verified |
+| RA-38 | P1: Ver e controlar chats | Done | Verified |
+| RA-39 | P1: Ver e controlar chats | Done | Verified |
+| RA-40 | P1: Ver e controlar chats | Done | Verified |
+| RA-41 | P1: Ver e controlar chats | Done | Verified |
+| RA-42 | P1: Ver e controlar chats | Done | Verified |
+| RA-43 | P1: Ver e controlar chats | Done | Verified |
+| RA-44 | P2: Retomar e criar chat | Done | Verified |
+| RA-45 | P2: Retomar e criar chat | Done | Verified |
+| RA-46 | P2: Retomar e criar chat | Done | Verified |
+| RA-47 | Edge Cases | Done | Verified |
+| RA-48 | Edge Cases | Done | Verified |
+| RA-49 | Edge Cases | Done | Verified |
 
 **Coverage:** 49 total, 49 mapped to tasks
 
