@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { PanelLeftOpen } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
+import { viewAfterProjectRemoved, viewAfterRemoval } from '@shared/projectView'
 import { isCollapseAllKey, isToggleSidebarKey, sidebarLayout } from '@shared/shortcuts'
 import { themeById } from '@shared/themes'
 import { Empty, IconButton } from './components/ui'
@@ -10,6 +11,7 @@ import { MarketplaceView } from './features/marketplace/MarketplaceView'
 import { Toasts } from './features/notifications/Toasts'
 import { openAttentionChat, receiveAttention, useAttention } from './features/notifications/useAttention'
 import { Overview } from './features/overview/Overview'
+import { ProjectView } from './features/project/ProjectView'
 import { PreferencesView, toggleSidebar } from './features/settings/PreferencesView'
 import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects, toggleAllCollapsed } from './features/sidebar/Sidebar'
@@ -28,7 +30,15 @@ export function App(): ReactNode {
   const worktrees = useStore((s) => s.worktrees)
   const layout = sidebarLayout(useStore((s) => s.prefs.showSidebar))
   const cleanupOpen = useStore((s) => s.cleanupOpen)
+  const projectIds = useStore((s) => s.projects.map((p) => p.id).join('\n'))
   useAttention()
+
+  // A project removed while its view is on screen: back to the overview.
+  useEffect(() => {
+    const st = useStore.getState()
+    const next = viewAfterProjectRemoved(st.view, projectIds ? projectIds.split('\n') : [])
+    if (next !== st.view) st.setView(next)
+  }, [projectIds])
 
   useEffect(() => {
     const s = useStore.getState()
@@ -67,7 +77,9 @@ export function App(): ReactNode {
       const st = useStore.getState()
       const inside = (p: string): boolean => removed.some((r) => p === r || p.startsWith(r + '/'))
       closeTerminals(st.terminals.filter((t) => inside(t.cwd)).map((t) => t.ptyId))
-      if (st.view.kind === 'worktree' && inside(st.view.path)) st.setView({ kind: 'overview' })
+      // The removed worktree's project view takes its place (the store still lists it until the reload).
+      const next = viewAfterRemoval(st.view, removed, st.worktrees)
+      if (next !== st.view) st.setView(next)
       void reloadProjects()
     })
     const onFocus = (): void => void reloadProjects()
@@ -98,7 +110,8 @@ export function App(): ReactNode {
   if (view.kind === 'worktree') {
     const wt = findWorktree(worktrees, view.path)
     main = wt ? <WorktreeView key={wt.path} wt={wt} /> : <Empty title="Worktree não encontrada">Ela pode ter sido removida fora do IAide.</Empty>
-  } else if (view.kind === 'config') main = <ConfigView />
+  } else if (view.kind === 'project') main = <ProjectView key={view.id} id={view.id} />
+  else if (view.kind === 'config') main = <ConfigView />
   else if (view.kind === 'settings') main = <PricingView />
   else if (view.kind === 'preferences') main = <PreferencesView />
   else if (view.kind === 'task') main = <TaskView key={view.id} id={view.id} />

@@ -212,7 +212,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T9: View routing
+### T9: View routing ✅
 
 **What**: `View` ganha `{kind:'project'; id}`; `App.tsx` roteia para `ProjectView` (stub nesta task), usa `viewAfterRemoval` e `viewAfterProjectRemoved`.
 **Where**: `src/renderer/src/App.tsx`
@@ -222,8 +222,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] `store.ts` com o novo `View`
-- [ ] Gate check passes: `npm run typecheck && npm test && npm run build`
+- [x] `store.ts` com o novo `View`
+- [x] Gate check passes: `npm run typecheck && npm test && npm run build`
 
 **Tests**: none
 **Gate**: build
