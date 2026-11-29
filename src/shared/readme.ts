@@ -10,7 +10,29 @@ const LINKED_IMAGE = /\[!\[([^\]]*)\]\([^)]*\)\]\([^)]*\)/g
 const IMAGE = /!\[([^\]]*)\]\([^)]*\)/g
 const HTML_IMAGE = /<img\b[^>]*>/gi
 const HTML_TAG = /<\/?[a-z][^>]*>/gi
+const HTML_COMMENT = /<!--.*?-->/g
 const TITLE = /^#\s+(.*?)\s*#*\s*$/
+const HTML_TITLE = /^\s*<h1\b[^>]*>(.*?)<\/h1>\s*$/i
+const ALT = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+
+/** `fn` applied to the line outside inline code spans, so `<repo>` in backticks stays as written. */
+function outsideCode(line: string, fn: (s: string) => string): string {
+  return line
+    .split(/(`+[^`]*`+)/)
+    .map((part, i) => (i % 2 ? part : fn(part)))
+    .join('')
+}
+
+/** HTML the markdown renderer would print as text: images become their alt text, other tags and comments go. */
+function withoutHtml(text: string): string {
+  return text
+    .replace(HTML_COMMENT, '')
+    .replace(HTML_IMAGE, (tag) => {
+      const m = ALT.exec(tag)
+      return m ? (m[1] ?? m[2]) : ''
+    })
+    .replace(HTML_TAG, '')
+}
 
 /** A line made only of images (badges, logos), links around them and HTML wrappers. */
 function badgeLine(line: string): boolean {
@@ -19,8 +41,8 @@ function badgeLine(line: string): boolean {
 }
 
 /**
- * The README without what the header already shows or cannot show: the first `# title` when it is the project's name,
- * lines made only of badges or images, and images elsewhere replaced by their alt text. Code blocks are left as they are.
+ * The README without what the header already shows or cannot show: the first title (`# x` or `<h1>x</h1>`) when it is the
+ * project's name, lines made only of badges or images, HTML tags (images become their alt text). Code is left as it is.
  * Null when nothing is left.
  */
 export function readmeIntro(md: string, name: string): string | null {
@@ -33,13 +55,16 @@ export function readmeIntro(md: string, name: string): string | null {
       out.push(line)
       continue
     }
-    const title = TITLE.exec(line)
+    const title = TITLE.exec(line) ?? HTML_TITLE.exec(line)
     if (title && !titleSeen) {
       titleSeen = true
-      if (title[1].toLowerCase() === name.trim().toLowerCase()) continue
+      if (withoutHtml(title[1]).trim().toLowerCase() === name.trim().toLowerCase()) continue
     }
     if (badgeLine(line)) continue
-    out.push(line.replace(LINKED_IMAGE, '$1').replace(IMAGE, '$1'))
+    const text = outsideCode(line, (part) => withoutHtml(part.replace(LINKED_IMAGE, '$1').replace(IMAGE, '$1')))
+    // A line that held only tags (`<p align="center">`, `</div>`) goes; a line that was blank stays blank.
+    if (text.trim() === '' && line.trim() !== '') continue
+    out.push(text)
   }
   const text = out.join('\n').replace(/^\s*\n/, '').trim()
   return text === '' ? null : text
