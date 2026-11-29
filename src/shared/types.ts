@@ -250,14 +250,12 @@ export interface Preferences {
   showInspector: boolean
   /** Left sidebar (projects, chats, widgets); toggled by its header button or ⌘B. */
   showSidebar: boolean
-  /** Sidebar lists only chats in flight (running, waiting, unread), hiding worktrees and projects without one. */
+  /** Sidebar lists only projects with a chat in flight (running, waiting, unread). */
   sidebarRunningOnly: boolean
-  /** Sidebar projects shown collapsed (project ids); kept across restarts. */
-  collapsedProjects: string[]
-  /** Worktrees whose chat cards the sidebar hides (worktree paths); kept across restarts. */
-  collapsedChats: string[]
   /** Sidebar sections minimized by a click on their title; kept across restarts. */
   collapsedSections: SidebarSection[]
+  /** How the project view lays out its chats, for every project. */
+  projectLayout: ProjectLayout
   pomodoro: PomodoroSettings
   background: BackgroundPref
   music: MusicSettings
@@ -270,6 +268,8 @@ export interface Preferences {
   /** "Acesso remoto": the Mac serves paired phones and tablets on the network; off by default. */
   remoteAccess: boolean
 }
+
+export type ProjectLayout = 'grid' | 'list'
 
 /** Native context-menu entry. `checked` renders a checkmark; an item with `submenu` is a parent, not clickable. */
 export type MenuItem = { id: string; label: string; enabled?: boolean; checked?: boolean; submenu?: MenuItem[] } | { separator: true }
@@ -370,6 +370,8 @@ export interface IpcApi extends MarketIpcApi {
   'projects:setEmoji': (id: string, emoji: string | null) => void
   /** A local branch, or null for automatic; throws 'Branch local não encontrada: {nome}' otherwise. */
   'projects:setPrincipal': (id: string, branch: string | null) => void
+  /** README at the project's root (see `readProjectReadme`); null when there is none or it cannot be read. */
+  'projects:readme': (id: string) => { file: string; markdown: string } | null
   /** `message` = the picker's prompt; "Escolha um repositório git" by default. */
   'dialog:pickFolder': (message?: string) => string | null
 

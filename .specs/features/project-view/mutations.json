@@ -1,0 +1,23 @@
+[
+  {
+    "file": "src/shared/projectView.ts",
+    "old": "inside(s.cwd, paths) && pendingOf(s, seen[s.sessionId]) === null && ",
+    "new": "inside(s.cwd, paths) && ",
+    "proof": "npx vitest run tests/project-view.test.ts -t \"project signals count pending and running\"",
+    "label": "C4: plate running count stops excluding chats with something pending"
+  },
+  {
+    "file": "src/shared/projectView.ts",
+    "old": "c.lastAt >= yesterday",
+    "new": "c.lastAt > yesterday",
+    "proof": "npx vitest run tests/project-view.test.ts -t \"groups in progress first then by calendar day\"",
+    "label": "C10: a chat at yesterday 00:00 falls out of Ontem (bound shifted)"
+  },
+  {
+    "file": "src/main/services/readme.ts",
+    "old": "real.startsWith(realRoot + path.sep)",
+    "new": "real.startsWith(realRoot)",
+    "proof": "npx vitest run tests/readme-service.test.ts -t \"refuses a symlink out of the root\"",
+    "label": "C37: root check without the separator (a sibling folder sharing the prefix counts as inside)"
+  }
+]

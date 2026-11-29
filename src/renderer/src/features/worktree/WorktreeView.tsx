@@ -55,10 +55,26 @@ function WorktreeHeader({ wt }: { wt: Worktree }): ReactNode {
     st.setInspectorTab('env')
     if (!st.prefs.showInspector) void savePrefs({ ...st.prefs, showInspector: true })
   }
+  const project = useStore((st) => st.projects.find((p) => p.id === wt.projectId) ?? null)
   const s = status.data
   return (
     <header className="header-inset drag flex h-[42px] shrink-0 items-center gap-3 border-b border-line px-4">
       <div className="no-drag flex min-w-0 flex-1 items-baseline gap-3">
+        {project && (
+          // The way back to the project's chats, now that the sidebar lists only projects.
+          <span className="flex max-w-[30%] shrink-0 items-baseline gap-1.5">
+            <button
+              className="truncate rounded-[3px] font-cond text-[15px] font-medium text-ink-muted hover:text-ink"
+              title={`Voltar para ${project.name}`}
+              onClick={() => useStore.getState().setView({ kind: 'project', id: project.id })}
+            >
+              {project.name}
+            </button>
+            <span className="text-ink-faint" aria-hidden>
+              /
+            </span>
+          </span>
+        )}
         <h1 className="max-w-[45%] shrink-0 truncate font-cond text-[15px] font-semibold">{wt.title}</h1>
         <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-ink-muted">
           <GitBranch size={12} /> {wt.branch ?? `detached ${wt.head}`}

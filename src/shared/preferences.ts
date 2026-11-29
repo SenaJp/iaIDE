@@ -5,7 +5,7 @@ import { DEFAULT_POMODORO, clampSettings } from './pomodoro'
 import { DEFAULT_SKILL_REPOS, clampSkillRepos } from './skillsMarket'
 import { DEFAULT_SOUNDS, clampSounds } from './sounds'
 import { DEFAULT_THEME } from './themes'
-import type { Preferences, SidebarSection } from './types'
+import type { Preferences, ProjectLayout, SidebarSection } from './types'
 
 const SIDEBAR_SECTIONS: SidebarSection[] = ['tasks', 'projects']
 
@@ -28,9 +28,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   showInspector: true,
   showSidebar: true,
   sidebarRunningOnly: false,
-  collapsedProjects: [],
-  collapsedChats: [],
   collapsedSections: [],
+  projectLayout: 'grid',
   pomodoro: DEFAULT_POMODORO,
   background: DEFAULT_BACKGROUND,
   music: DEFAULT_MUSIC,
@@ -60,6 +59,11 @@ export function toggleRunningOnly(prefs: Preferences): Preferences {
   return { ...prefs, sidebarRunningOnly: !prefs.sidebarRunningOnly }
 }
 
+/** The project view's layout switched to `layout`, the rest kept. */
+export function withProjectLayout(prefs: Preferences, layout: ProjectLayout): Preferences {
+  return { ...prefs, projectLayout: layout }
+}
+
 /** A stored list of ids or paths; anything but an array of strings gives none. */
 function stringList(v: unknown): string[] {
   return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : []
@@ -69,9 +73,11 @@ function stringList(v: unknown): string[] {
 export function withDefaults(stored: Partial<Preferences> | null): Preferences {
   // `onStop` (notify a finished turn) was dropped; older profiles still carry it.
   const { onStop: _onStop, ...notifications } = (stored?.notifications ?? {}) as Partial<Preferences['notifications']> & { onStop?: unknown }
+  // The sidebar no longer collapses projects or chat lists; older profiles still carry those lists.
+  const { collapsedProjects: _p, collapsedChats: _c, ...rest } = (stored ?? {}) as Partial<Preferences> & { collapsedProjects?: unknown; collapsedChats?: unknown }
   return {
     ...DEFAULT_PREFERENCES,
-    ...stored,
+    ...rest,
     notifications: { ...DEFAULT_PREFERENCES.notifications, ...notifications, sounds: clampSounds(stored?.notifications?.sounds) },
     pomodoro: clampSettings(stored?.pomodoro),
     background: clampBackground(stored?.background),
@@ -80,8 +86,7 @@ export function withDefaults(stored: Partial<Preferences> | null): Preferences {
     cleanupDays: clampCleanupDays(stored?.cleanupDays),
     autoCleanup: typeof stored?.autoCleanup === 'boolean' ? stored.autoCleanup : true,
     remoteAccess: stored?.remoteAccess === true,
-    collapsedProjects: stringList(stored?.collapsedProjects),
-    collapsedChats: stringList(stored?.collapsedChats),
+    projectLayout: stored?.projectLayout === 'list' ? 'list' : 'grid',
     collapsedSections: stringList(stored?.collapsedSections).filter((s): s is SidebarSection => SIDEBAR_SECTIONS.includes(s as SidebarSection))
   }
 }

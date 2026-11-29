@@ -9,6 +9,7 @@ import { backgroundOnly } from '@shared/waitReason'
 
 export type View =
   | { kind: 'overview' }
+  | { kind: 'project'; id: string }
   | { kind: 'worktree'; path: string }
   | { kind: 'config' }
   | { kind: 'settings' }

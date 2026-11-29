@@ -12,7 +12,7 @@ Corroborated across multiple features. Safe to apply as guidance.
 - signal: `surviving_mutant` · recurrence: 8 feature(s) · scope: `renderer` · harmful: 1
 - features: pomodoro, background, context-menus, project-pin, left-sidebar-toggle, merged-worktree-cleanup, sidebar-collapse, remote-access
 - evidence: mutations.json C18 (renderer) (+7 more)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
 ### L-015 - Put renderer visibility/display rules in a pure shared view function with a unit test; React components have no DOM tests here, so rules left in them survive mutation.
 - signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `renderer` · harmful: 0
@@ -24,7 +24,7 @@ Corroborated across multiple features. Safe to apply as guidance.
 - signal: `surviving_mutant` · recurrence: 2 feature(s) · scope: `main` · harmful: 0
 - features: skills-marketplace, remote-access
 - evidence: src/main/index.ts:202, :502 (mutations survived) (main) (+1 more)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
 ### L-030 - Prove a check the driver cannot walk with a unit test of an extracted handler; never list it as a walk proof.
 - signal: `spec_precision_gap` · recurrence: 2 feature(s) · scope: `specs` · harmful: 0
@@ -432,35 +432,77 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: src/main/services/taskStore.ts:65 (TSK-06) (shared)
 - last seen: 2026-11-27T21:21:35Z
 
-### L-071 - An allowlist proxied to a dev server must name exact prefixes; a generic resolver prefix such as Vite's /@id/ reaches any file the server can read.
+### L-071 - Put an example exactly on every bound a rule compares (midnight, >= vs >), not only values well inside each range.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-view
+- evidence: src/shared/projectView.ts:134 (shared)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-072 - Test a path-inside-root guard with a sibling folder that shares the root's prefix (repo vs repo-evil).
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
+- features: project-view
+- evidence: src/main/services/readme.ts:27 (main)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-073 - When a count excludes a state (running without pending), the test needs one item that has both states.
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
+- features: project-view
+- evidence: src/shared/projectView.ts:221 (shared)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-074 - A chat known only from an open tab must take its owner from the tab's cwd; never derive ownership from live hook state alone.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVF-03 / src/shared/projectView.ts:67 (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-075 - Markdown from repos (READMEs) carries raw HTML; react-markdown without rehype-raw prints it, so strip tags outside code spans first.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVR-03 / src/shared/readme.ts (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-076 - Before check_proofs, map every walk-proof check to a sentence in the Walked line; a check not named there is not walked.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
+- features: project-view
+- evidence: tasks.md Walked (specs)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-077 - Do not hide a field a criterion says SHALL show to reduce redundancy under a filter without a criterion allowing it.
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `renderer` · harmful: 0
+- features: project-view
+- evidence: PVC-03 / ProjectView.tsx:199 (renderer)
+- last seen: 2026-11-29T15:25:41Z
+
+### L-078 - An allowlist proxied to a dev server must name exact prefixes; a generic resolver prefix such as Vite's /@id/ reaches any file the server can read.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: remote-access
 - evidence: src/main/services/remote/static.ts:40 (C19) (main)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
-### L-072 - Rate limits over a time window need a test with misses on both sides of the window edge; a fixed window reset by the first miss lets a burst through.
+### L-079 - Rate limits over a time window need a test with misses on both sides of the window edge; a fixed window reset by the first miss lets a burst through.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: remote-access
 - evidence: src/main/services/remote/tokens.ts:26 (C17) (main)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
-### L-073 - Test character limits with multi-byte text; String.length counts UTF-16 units, not characters.
+### L-080 - Test character limits with multi-byte text; String.length counts UTF-16 units, not characters.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `shared` · harmful: 0
 - features: remote-access
 - evidence: src/shared/remote.ts:43 (C35) (shared)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
-### L-074 - A cache shared by subscribers must be dropped when the last one leaves, with a test that leaves and comes back between updates.
+### L-081 - A cache shared by subscribers must be dropped when the last one leaves, with a test that leaves and comes back between updates.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: remote-access
 - evidence: src/main/services/remote/mirror.ts:137 (C31) (main)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
-### L-075 - A CA the user installs as a trusted root must carry critical name constraints for the only names it serves.
+### L-082 - A CA the user installs as a trusted root must carry critical name constraints for the only names it serves.
 - signal: `ac_gap` · recurrence: 1 feature(s) · scope: `main` · harmful: 0
 - features: remote-access
 - evidence: src/main/services/remote/certs.ts:72 (C49) (main)
-- last seen: 2026-11-29T16:01:29Z
+- last seen: 2026-11-29T16:02:18Z
 
 ## Quarantined (failed when applied - ignore)
 

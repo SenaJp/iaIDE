@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 76,
+  "next_id": 83,
   "lessons": [
     {
       "id": "L-001",
@@ -35,7 +35,7 @@
         "src/renderer/remote/conn.ts:91 (C42) (renderer)"
       ],
       "created": "2026-11-03T21:20:51Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
       "id": "L-002",
@@ -417,7 +417,7 @@
         "src/main/index.ts:762 (C2) (main)"
       ],
       "created": "2026-11-04T18:20:33Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
       "id": "L-023",
@@ -1287,6 +1287,132 @@
     },
     {
       "id": "L-071",
+      "key": "surviving_mutant::put an example exactly on every bound a rule compares midnight vs not only values well inside each range",
+      "text": "Put an example exactly on every bound a rule compares (midnight, >= vs >), not only values well inside each range.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/projectView.ts:134 (shared)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-072",
+      "key": "surviving_mutant::test a path inside root guard with a sibling folder that shares the root s prefix repo vs repo evil",
+      "text": "Test a path-inside-root guard with a sibling folder that shares the root's prefix (repo vs repo-evil).",
+      "signal": "surviving_mutant",
+      "scope": "main",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/main/services/readme.ts:27 (main)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-073",
+      "key": "surviving_mutant::when a count excludes a state running without pending the test needs one item that has both states",
+      "text": "When a count excludes a state (running without pending), the test needs one item that has both states.",
+      "signal": "surviving_mutant",
+      "scope": "shared",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/projectView.ts:221 (shared)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-074",
+      "key": "ac_gap::a chat known only from an open tab must take its owner from the tab s cwd never derive ownership from live hook state alone",
+      "text": "A chat known only from an open tab must take its owner from the tab's cwd; never derive ownership from live hook state alone.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PVF-03 / src/shared/projectView.ts:67 (renderer)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-075",
+      "key": "ac_gap::markdown from repos readmes carries raw html react markdown without rehype raw prints it so strip tags outside code spans first",
+      "text": "Markdown from repos (READMEs) carries raw HTML; react-markdown without rehype-raw prints it, so strip tags outside code spans first.",
+      "signal": "ac_gap",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PVR-03 / src/shared/readme.ts (renderer)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-076",
+      "key": "ac_gap::before check proofs map every walk proof check to a sentence in the walked line a check not named there is not walked",
+      "text": "Before check_proofs, map every walk-proof check to a sentence in the Walked line; a check not named there is not walked.",
+      "signal": "ac_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "tasks.md Walked (specs)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-077",
+      "key": "spec_deviation::do not hide a field a criterion says shall show to reduce redundancy under a filter without a criterion allowing it",
+      "text": "Do not hide a field a criterion says SHALL show to reduce redundancy under a filter without a criterion allowing it.",
+      "signal": "spec_deviation",
+      "scope": "renderer",
+      "status": "candidate",
+      "features": [
+        "project-view"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PVC-03 / ProjectView.tsx:199 (renderer)"
+      ],
+      "created": "2026-11-29T15:25:41Z",
+      "last_seen": "2026-11-29T15:25:41Z"
+    },
+    {
+      "id": "L-078",
       "key": "ac_gap::an allowlist proxied to a dev server must name exact prefixes a generic resolver prefix such as vite s id reaches any file the server can read",
       "text": "An allowlist proxied to a dev server must name exact prefixes; a generic resolver prefix such as Vite's /@id/ reaches any file the server can read.",
       "signal": "ac_gap",
@@ -1300,11 +1426,11 @@
       "evidence": [
         "src/main/services/remote/static.ts:40 (C19) (main)"
       ],
-      "created": "2026-11-29T16:01:29Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "created": "2026-11-29T16:02:18Z",
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
-      "id": "L-072",
+      "id": "L-079",
       "key": "ac_gap::rate limits over a time window need a test with misses on both sides of the window edge a fixed window reset by the first miss lets a burst through",
       "text": "Rate limits over a time window need a test with misses on both sides of the window edge; a fixed window reset by the first miss lets a burst through.",
       "signal": "ac_gap",
@@ -1318,11 +1444,11 @@
       "evidence": [
         "src/main/services/remote/tokens.ts:26 (C17) (main)"
       ],
-      "created": "2026-11-29T16:01:29Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "created": "2026-11-29T16:02:18Z",
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
-      "id": "L-073",
+      "id": "L-080",
       "key": "ac_gap::test character limits with multi byte text string length counts utf 16 units not characters",
       "text": "Test character limits with multi-byte text; String.length counts UTF-16 units, not characters.",
       "signal": "ac_gap",
@@ -1336,11 +1462,11 @@
       "evidence": [
         "src/shared/remote.ts:43 (C35) (shared)"
       ],
-      "created": "2026-11-29T16:01:29Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "created": "2026-11-29T16:02:18Z",
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
-      "id": "L-074",
+      "id": "L-081",
       "key": "ac_gap::a cache shared by subscribers must be dropped when the last one leaves with a test that leaves and comes back between updates",
       "text": "A cache shared by subscribers must be dropped when the last one leaves, with a test that leaves and comes back between updates.",
       "signal": "ac_gap",
@@ -1354,11 +1480,11 @@
       "evidence": [
         "src/main/services/remote/mirror.ts:137 (C31) (main)"
       ],
-      "created": "2026-11-29T16:01:29Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "created": "2026-11-29T16:02:18Z",
+      "last_seen": "2026-11-29T16:02:18Z"
     },
     {
-      "id": "L-075",
+      "id": "L-082",
       "key": "ac_gap::a ca the user installs as a trusted root must carry critical name constraints for the only names it serves",
       "text": "A CA the user installs as a trusted root must carry critical name constraints for the only names it serves.",
       "signal": "ac_gap",
@@ -1372,8 +1498,8 @@
       "evidence": [
         "src/main/services/remote/certs.ts:72 (C49) (main)"
       ],
-      "created": "2026-11-29T16:01:29Z",
-      "last_seen": "2026-11-29T16:01:29Z"
+      "created": "2026-11-29T16:02:18Z",
+      "last_seen": "2026-11-29T16:02:18Z"
     }
   ]
 }
