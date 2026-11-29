@@ -164,6 +164,7 @@ Implicit-requirement dimensions: validation (RA-35, RA-16), failure states (RA-0
 - WHEN dois aparelhos abrem o mesmo chat THEN ambos recebem a mesma saída e as escritas de ambos chegam ao PTY (RA-38).
 - WHEN o Mac reinicia o app com a chave ligada THEN aparelhos pareados reconectam sozinhos (RA-02, RA-24, RA-41).
 - The system SHALL registrar no console do processo principal `[remote] <pair|connect|disconnect|revoke> <deviceId> <ip>` a cada pareamento, conexão, desconexão e revogação. <!-- RA-47 -->
+- WHEN o app roda em `npm run dev` THEN the system SHALL servir em `/remote.html` a página do cliente do aparelho, e não a do desktop. <!-- RA-48 (added after the walk: the dev server answered every page with the desktop's index.html) -->
 
 ---
 
@@ -218,8 +219,9 @@ Implicit-requirement dimensions: validation (RA-35, RA-16), failure states (RA-0
 | RA-45 | P2: Retomar e criar chat | Design | Pending |
 | RA-46 | P2: Retomar e criar chat | Design | Pending |
 | RA-47 | Edge Cases | Design | Pending |
+| RA-48 | Edge Cases | Design | Pending |
 
-**Coverage:** 47 total, 0 mapped to tasks, 47 unmapped ⚠️ (tasks come after spec approval)
+**Coverage:** 48 total, 48 mapped to tasks
 
 ---
 

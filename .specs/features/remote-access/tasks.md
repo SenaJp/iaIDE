@@ -618,6 +618,9 @@ Proof: `npx vitest run tests/remote-rules.test.ts -t "RA-46"`
 **C47** - Pair, connect, disconnect and revoke log `[remote] <event> <deviceId> <ip>` (RA-47, Edge Cases)
 Proof: `npx vitest run tests/remote-server.test.ts -t "RA-47"`
 
+**C48** - In `npm run dev`, `/remote.html` is the phone client's page, not the desktop's; each page stays frozen after edits (RA-48, Edge Cases)
+Proof: `npx vitest run tests/remote-dev.test.ts -t "RA-48"`
+
 ---
 
 ## Handoff
