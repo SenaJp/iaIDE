@@ -29,7 +29,12 @@ export class Conn {
   private states = new Set<(s: ConnState) => void>()
   private watching: string | null = null
 
+  private started = false
+
+  /** Once per page: React's StrictMode runs effects twice in dev, and two sockets would double every message. */
   start(): void {
+    if (this.started) return
+    this.started = true
     this.open()
     // iOS freezes a page in the background and its socket dies quietly: retry as soon as it is back.
     document.addEventListener('visibilitychange', () => {
