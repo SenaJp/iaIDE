@@ -154,7 +154,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T5: Pairing tokens
+### T5: Pairing tokens ✅
 
 **What**: `PairingTokens` with `current()` (32 random bytes base64url, 5 min) and `consume(token, ip)` (single use, `limited` after 5 invalid per IP per 60 s).
 **Where**: `src/main/services/remote/tokens.ts`
@@ -164,8 +164,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-14`, `RA-16`, `RA-17` in `tests/remote-pairing.test.ts` pass
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-14`, `RA-16`, `RA-17` in `tests/remote-pairing.test.ts` pass
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
