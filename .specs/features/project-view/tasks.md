@@ -174,7 +174,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T7: README reader service
+### T7: README reader service ✅
 
 **What**: `readProjectReadme(root)` com ordem de nomes, teto de 256 KB e recusa de symlink para fora.
 **Where**: `src/main/services/readme.ts`
@@ -184,8 +184,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Testes em `tests/readme-service.test.ts` com tmp dir real
-- [ ] Gate check passes: `npm test`
+- [x] Testes em `tests/readme-service.test.ts` com tmp dir real
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
