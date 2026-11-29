@@ -1,13 +1,15 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { UNPAIRED, banner, chatAfterExit } from '@shared/remote'
 import type { ConnState } from '@shared/remote'
-import type { PtyInfo } from '@shared/types'
+import type { LiveStatus, PtyInfo } from '@shared/types'
 import { Unauthorized, api, conn } from './conn'
 import { Chat } from './Chat'
+import { InputBar } from './InputBar'
 import { List } from './List'
 import { NewChat } from './NewChat'
 import { Pair } from './Pair'
 import { Resume } from './Resume'
+import { Terminal } from './Terminal'
 import type { RemoteState } from './types'
 
 type Screen = { kind: 'list' } | { kind: 'chat'; ptyId: string } | { kind: 'resume' } | { kind: 'new' }
@@ -15,6 +17,11 @@ type Screen = { kind: 'list' } | { kind: 'chat'; ptyId: string } | { kind: 'resu
 /** Paints the Mac's theme tokens, the same CSS variables the desktop uses. */
 function applyTheme(ui: Record<string, string>): void {
   for (const [token, value] of Object.entries(ui)) document.documentElement.style.setProperty(`--color-${token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value)
+}
+
+const live = (s: RemoteState, ptyId: string): LiveStatus | undefined => {
+  const sessionId = s.ptys.find((p) => p.ptyId === ptyId)?.sessionId
+  return sessionId ? s.live[sessionId] : undefined
 }
 
 export function App(): ReactNode {
@@ -93,7 +100,17 @@ export function App(): ReactNode {
         {state && screen.kind === 'list' && <List state={state} onOpen={(ptyId) => setScreen({ kind: 'chat', ptyId })} onResume={() => setScreen({ kind: 'resume' })} onNew={() => setScreen({ kind: 'new' })} />}
         {state && screen.kind === 'resume' && <Resume onBack={toList} onOpened={opened} />}
         {state && screen.kind === 'new' && <NewChat state={state} onBack={toList} onOpened={opened} />}
-        {state && screen.kind === 'chat' && <Chat key={screen.ptyId} state={state} ptyId={screen.ptyId} reloadKey={reloadKey} onBack={toList} />}
+        {state && screen.kind === 'chat' && (
+          <Chat
+            key={screen.ptyId}
+            state={state}
+            ptyId={screen.ptyId}
+            reloadKey={reloadKey}
+            onBack={toList}
+            terminal={<Terminal ptyId={screen.ptyId} ansi={state.theme.ansi} />}
+            input={<InputBar ptyId={screen.ptyId} status={live(state, screen.ptyId)} />}
+          />
+        )}
       </div>
     </div>
   )

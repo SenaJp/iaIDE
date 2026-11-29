@@ -455,18 +455,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T20: Phone terminal tab and input bar
+### T20: Phone terminal tab and input bar ✅
 
 **What**: `Terminal.tsx` (`applyPatch`, `colorCss`, wrap to width, follow end) and `InputBar.tsx` (prompt box with `promptCheck`, `QUICK_KEYS`, waiting strip).
-**Where**: `src/renderer/remote/Terminal.tsx` (+ `src/renderer/remote/InputBar.tsx`)
+**Where**: `src/renderer/remote/Terminal.tsx` (+ `InputBar.tsx`, `conn.watch` re-sent on reconnect, wiring in `App.tsx`)
 **Depends on**: T19
 **Reuses**: T1, T3 rules
 **Requirement**: RA-31, RA-32, RA-34, RA-35, RA-36, RA-37, RA-43
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk at 390×844 and 1180×820: terminal wraps with no horizontal scroll; "oi" sent reaches the Mac terminal; Esc interrupts
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk at 390×844 and 1180×820: terminal wraps with no horizontal scroll; "oi" sent reaches the Mac terminal; Esc interrupts (deferred to the final walk)
 
 **Tests**: none
 **Gate**: build

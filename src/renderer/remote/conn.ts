@@ -27,6 +27,7 @@ export class Conn {
   private timer: ReturnType<typeof setTimeout> | null = null
   private msgs = new Set<(m: ServerMsg) => void>()
   private states = new Set<(s: ConnState) => void>()
+  private watching: string | null = null
 
   start(): void {
     this.open()
@@ -44,6 +45,12 @@ export class Conn {
 
   send(m: unknown): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m))
+  }
+
+  /** The tab whose terminal this page shows; asked again on every (re)connection. */
+  watch(ptyId: string | null): void {
+    this.watching = ptyId
+    this.send(ptyId ? { t: 'watch', ptyId } : { t: 'unwatch' })
   }
 
   onMessage(cb: (m: ServerMsg) => void): () => void {
@@ -66,7 +73,10 @@ export class Conn {
     this.timer = null
     const ws = new WebSocket(`wss://${location.host}/ws`)
     this.ws = ws
-    ws.onopen = () => this.dispatch({ type: 'open' })
+    ws.onopen = () => {
+      if (this.watching) this.send({ t: 'watch', ptyId: this.watching })
+      this.dispatch({ type: 'open' })
+    }
     ws.onmessage = (e) => {
       const m = JSON.parse(String(e.data)) as ServerMsg
       for (const cb of this.msgs) cb(m)
