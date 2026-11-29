@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/project-view/design.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-29 - user: "Aprovo spec e tasks"
 **Mutations**: 3
 **Build**: `npm run typecheck`; `npm run build`
@@ -466,5 +466,7 @@ Proof: `npx vitest run tests/project-view.test.ts -t "removed worktree goes to i
 Proof: `npx vitest run tests/project-view.test.ts -t "removed project goes to overview"`
 
 ## Handoff
+
+**Walked:** 2026-11-29, dev app from this worktree (`npx electron-vite dev --remoteDebuggingPort 9360`) with `IAIDE_USER_DATA=/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/d4e08b03-b606-4c42-bf2b-b41bc5667819/scratchpad/iaide-data` (fresh profile; projects iaIDE, Logzz_2.0 and Coinzz added through `projects:add`; 230 real transcripts indexed), driven over CDP by `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/d4e08b03-b606-4c42-bf2b-b41bc5667819/scratchpad/walk/cdp.mjs`; screenshots in `/private/tmp/claude-501/-Users-joaopedrogomes-sites-iaIDE/d4e08b03-b606-4c42-bf2b-b41bc5667819/scratchpad/walk/`. Sidebar shows only three plates (C1); a click on "iaIDE" (here `setView`, same handler) opens its project view with the plate outlined in `focus` (C2, `1-project-grid.png`); header: name, `main`, `~/sites/iaIDE`, "10 chats · 5 worktrees" (C29); README without the repeated "# IAide", cut with a fade and "Ver mais"; "Ver mais" shows all and turns into "Ver menos" (C33, `2-readme-open.png`). Grid groups Hoje/Ontem/Últimos 7 dias with branch, message count and time (C11). Color "Azul" and emoji 🛠️ set: the header takes the plate gradient (`3-list.png`); "Exibir em lista" → one-line rows with branch, count and time (C12). Chip "feat/scheduled-tasks" + ⌘F focused the search + "  CONFIRMACAO " → only the two "Confirmação simples" of that worktree (C20, C24, C25, `4-filtered.png`). "Novo chat" in the header opened Claude in the root worktree; the worktree header reads "iaIDE / main" and a click on "iaIDE" goes back to the project view (C5 via header, C39, `5-worktree.png`), where the open tab is "Em andamento" as "Nova conversa · nova". Prompt "Responda apenas: ok" sent: the card moved to "Em andamento" with the run edge and "Rodando", the header added "1 rodando", the main chip got the run dot and the plate "• 1" (C17, C4, `7-running.png`). Eye filter on with nothing in flight → only the active iaIDE plate; on the overview no plate is active (C8, C3). Search "xyzzy" → "Nenhum chat com esses filtros"; "Limpar filtros" brings back the groups (C28). Layout "list" kept after quitting and relaunching the app (C16, `8-list-after-restart.png`). Coinzz and Logzz_2.0 open with their counts and README. Not driven: native menus (chip/plate "Mais ações", C21, C30) and the README link opening the system browser (C38) — CDP cannot click macOS menus, and the link would open the real browser. Walk fixes: card time pinned right and a single focus ring on the search (commit c3f654a). To reach the states: same profile folder, project iaIDE.
 
 **Dispatched:** none
