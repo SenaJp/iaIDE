@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PREFERENCES, withDefaults, withSidebarToggled } from '../src/shared/preferences'
-import { type KeyLike, isToggleSidebarKey, sidebarLayout } from '../src/shared/shortcuts'
+import { type KeyLike, isFindKey, isToggleSidebarKey, sidebarLayout } from '../src/shared/shortcuts'
 import type { Preferences } from '../src/shared/types'
 
 const key = (k: Partial<KeyLike> = {}): KeyLike => ({ key: 'b', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...k })
@@ -47,5 +47,21 @@ describe('sidebar toggle and layout', () => {
   it('hidden layout shows the button and insets headers', () => {
     expect(sidebarLayout(false)).toEqual({ sidebar: false, showButton: true, dataSidebar: 'hidden' })
     expect(sidebarLayout(true)).toEqual({ sidebar: true, showButton: false, dataSidebar: 'shown' })
+  })
+})
+
+describe('isFindKey', () => {
+  it('find key', () => {
+    expect(isFindKey(key({ key: 'f', metaKey: true }), 'darwin')).toBe(true)
+    expect(isFindKey(key({ key: 'F', metaKey: true }), 'darwin')).toBe(true)
+    expect(isFindKey(key({ key: 'f', ctrlKey: true }), 'linux')).toBe(true)
+    expect(isFindKey(key({ key: 'f', ctrlKey: true }), 'win32')).toBe(true)
+    // Ctrl+F on macOS is the terminal's "forward one char"; ⌘F elsewhere is not the shortcut.
+    expect(isFindKey(key({ key: 'f', ctrlKey: true }), 'darwin')).toBe(false)
+    expect(isFindKey(key({ key: 'f', metaKey: true }), 'linux')).toBe(false)
+    expect(isFindKey(key({ key: 'f', metaKey: true, shiftKey: true }), 'darwin')).toBe(false)
+    expect(isFindKey(key({ key: 'f', metaKey: true, altKey: true }), 'darwin')).toBe(false)
+    expect(isFindKey(key({ key: 'g', metaKey: true }), 'darwin')).toBe(false)
+    expect(isFindKey(key({ key: 'f' }), 'darwin')).toBe(false)
   })
 })

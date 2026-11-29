@@ -155,7 +155,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T6: Shortcuts and collapse rules
+### T6: Shortcuts and collapse rules ✅
 
 **What**: adiciona `isFindKey` (⌘F / Ctrl+F). A remoção de `isCollapseAllKey` vai para T14, junto com a lateral que a usa.
 **Where**: `src/shared/shortcuts.ts`
@@ -165,8 +165,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Teste em `tests/shortcuts.test.ts`
-- [ ] Gate check passes: `npm test`
+- [x] Teste em `tests/shortcuts.test.ts`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
