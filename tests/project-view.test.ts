@@ -66,7 +66,8 @@ describe('project chat list', () => {
   it('project chats include index, open tabs and unindexed live chats', () => {
     const list = projectChats({
       sessions: [session('a', { lastAt: 10 }), session('b', { cwd: OTHER, lastAt: 20 })],
-      open: [{ sessionId: 'fresh', ptyId: 'p1' }],
+      // A tab without a transcript or a live event yet belongs to the worktree it runs in.
+      open: [{ sessionId: 'fresh', ptyId: 'p1', cwd: OTHER }],
       live: {
         // In flight, not in the index yet: listed with the in-flight title.
         ghost: live('ghost', 'running', { cwd: NESTED, at: 30 }),
@@ -82,14 +83,15 @@ describe('project chat list', () => {
     expect(Object.keys(byId).sort()).toEqual(['a', 'b', 'fresh', 'ghost'])
     expect(byId.a).toMatchObject({ title: 't-a', owner: ROOT, indexed: true, messageCount: 4, inProgress: false })
     expect(byId.b).toMatchObject({ owner: OTHER, indexed: true })
+    expect(byId.fresh).toMatchObject({ owner: OTHER, indexed: false, inProgress: true })
     expect(byId.ghost).toMatchObject({ title: IN_FLIGHT_TITLE, owner: NESTED, indexed: false, running: true, inProgress: true, messageCount: null })
   })
 
   it('open tab without transcript is in progress as Nova conversa', () => {
-    const [c] = projectChats({ sessions: [], open: [{ sessionId: 'fresh', ptyId: 'p1' }], live: {}, seen: {}, worktrees: WORKTREES })
+    const [c] = projectChats({ sessions: [], open: [{ sessionId: 'fresh', ptyId: 'p1', cwd: ROOT }], live: {}, seen: {}, worktrees: WORKTREES })
     expect(c).toMatchObject({ sessionId: 'fresh', title: 'Nova conversa', ptyId: 'p1', lastAt: NEW_CHAT_AT, indexed: false, inProgress: true })
     // An open tab of an indexed chat keeps its title and time and is in progress.
-    const [d] = projectChats({ sessions: [session('a')], open: [{ sessionId: 'a', ptyId: 'p2' }], live: {}, seen: {}, worktrees: WORKTREES })
+    const [d] = projectChats({ sessions: [session('a')], open: [{ sessionId: 'a', ptyId: 'p2', cwd: ROOT }], live: {}, seen: {}, worktrees: WORKTREES })
     expect(d).toMatchObject({ sessionId: 'a', title: 't-a', ptyId: 'p2', lastAt: 10, indexed: true, inProgress: true })
   })
 

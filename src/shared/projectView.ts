@@ -27,8 +27,8 @@ export interface ProjectChat extends ChatEntry {
  */
 export function projectChats(o: {
   sessions: Pick<SessionSummary, 'id' | 'title' | 'lastAt' | 'pinnedAt' | 'cwd' | 'messageCount'>[]
-  /** Chat tabs open in the project's worktrees. */
-  open: { sessionId: string; ptyId: string }[]
+  /** Chat tabs open in the project's worktrees, with the folder each runs in. */
+  open: { sessionId: string; ptyId: string; cwd: string }[]
   live: Record<string, LiveStatus>
   seen: Record<string, number>
   /** Paths of the project's worktrees. */
@@ -64,7 +64,7 @@ export function projectChats(o: {
   for (const t of o.open) {
     const base =
       byId.get(t.sessionId) ??
-      make(t.sessionId, { title: 'Nova conversa', lastAt: NEW_CHAT_AT, pinned: false, indexed: false, cwd: o.live[t.sessionId]?.cwd ?? null, messageCount: null })
+      make(t.sessionId, { title: 'Nova conversa', lastAt: NEW_CHAT_AT, pinned: false, indexed: false, cwd: t.cwd, messageCount: null })
     byId.set(t.sessionId, { ...base, ptyId: t.ptyId, inProgress: true })
   }
   return sortChats(

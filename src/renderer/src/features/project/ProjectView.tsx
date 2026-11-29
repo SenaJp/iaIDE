@@ -46,9 +46,11 @@ export function ProjectView({ id }: { id: string }): ReactNode {
   const seen = useStore((s) => s.seen)
   const layout = useStore((s) => s.prefs.projectLayout)
   const paths = useMemo(() => list.map((w) => w.path), [list])
-  // Chat tabs open in the project's worktrees, as "session\npty" keys so the shallow compare holds between renders.
+  // Chat tabs open in the project's worktrees, as "session\npty\ncwd" keys so the shallow compare holds between renders.
   const open = useStore(
-    useShallow((s) => s.terminals.filter((t) => t.mode !== 'shell' && t.sessionId && ownerPath(t.cwd, paths) !== null).map((t) => `${t.sessionId}\n${t.ptyId}`))
+    useShallow((s) =>
+      s.terminals.filter((t) => t.mode !== 'shell' && t.sessionId && ownerPath(t.cwd, paths) !== null).map((t) => `${t.sessionId}\n${t.ptyId}\n${t.cwd}`)
+    )
   )
   const q = useQuery(() => call('sessions:list', { projectId: id, limit: FETCH_LIMIT, sidebar: true }), [id], { refreshOn: 'index' })
   const [filters, setFilters] = useState<ChatFilters>(DEFAULT_FILTERS)
@@ -60,8 +62,8 @@ export function ProjectView({ id }: { id: string }): ReactNode {
       projectChats({
         sessions: q.data ?? [],
         open: open.map((k) => {
-          const [sessionId, ptyId] = k.split('\n')
-          return { sessionId, ptyId }
+          const [sessionId, ptyId, cwd] = k.split('\n')
+          return { sessionId, ptyId, cwd }
         }),
         live,
         seen,
