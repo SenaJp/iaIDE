@@ -294,7 +294,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T12: On/off controller
+### T12: On/off controller ✅
 
 **What**: `RemoteAccess.apply(enabled)`, `status()`, address watch every 30 s swapping the leaf.
 **Where**: `src/main/services/remote/access.ts`
@@ -304,8 +304,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-01`, `RA-02`, `RA-03`, `RA-04`, `RA-06 watch` in `tests/remote-access.test.ts` pass (real listeners, fake timers for the 30 s watch)
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-01`, `RA-02`, `RA-03`, `RA-04`, `RA-06 watch` in `tests/remote-access.test.ts` pass (real listeners, fake timers for the 30 s watch)
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: full
