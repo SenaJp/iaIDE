@@ -51,32 +51,42 @@ describe('terminal content menu', () => {
 
 describe('sidebar menus', () => {
   it('project menu items in order with Abrir em and Cor submenus', () => {
-    const m = projectMenu({ expanded: true, color: null, pinned: false })
-    expect(labels(m)).toEqual(['Novo chat', 'Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', 'Branch principal…', '—', 'Fixar no topo', 'Recolher', '—', 'Remover do IAide…'])
+    const m = projectMenu({ color: null, pinned: false })
+    expect(labels(m)).toEqual(['Novo chat', 'Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', 'Branch principal…', '—', 'Fixar no topo', '—', 'Remover do IAide…'])
     expect(labels(item(m, 'openIn').submenu!)).toEqual(['Finder', 'VS Code', 'Cursor'])
     expect(labels(item(m, 'color').submenu!)).toEqual([...PROJECT_COLORS.map((c) => c.name), '—', 'Sem cor'])
     expect(PROJECT_COLORS).toHaveLength(8)
-    expect(item(projectMenu({ expanded: false, color: null, pinned: false }), 'toggle').label).toBe('Expandir')
+  })
+
+  it('project menu without collapse', () => {
+    // The sidebar has no project lists to collapse: the menu keeps every other item, in the same order.
+    for (const pinned of [false, true]) {
+      const m = projectMenu({ color: null, pinned })
+      expect(find(m, 'toggle')).toBeUndefined()
+      expect(labels(m)).not.toContain('Recolher')
+      expect(labels(m)).not.toContain('Expandir')
+      expect(labels(m)).toEqual(['Novo chat', 'Nova demanda…', '—', 'Abrir em ▸', 'Copiar caminho', 'Cor ▸', 'Branch principal…', '—', pinned ? 'Desafixar' : 'Fixar no topo', '—', 'Remover do IAide…'])
+    }
   })
 
   it('principal branch item right after Cor', () => {
-    const m = projectMenu({ expanded: true, color: null, pinned: false })
+    const m = projectMenu({ color: null, pinned: false })
     const at = m.findIndex((i) => 'id' in i && i.id === 'color')
     expect(m[at + 1]).toEqual({ id: 'principal', label: 'Branch principal…' })
   })
 
   it('project pin label', () => {
-    expect(item(projectMenu({ expanded: true, color: null, pinned: false }), 'pin').label).toBe('Fixar no topo')
-    expect(item(projectMenu({ expanded: true, color: null, pinned: true }), 'pin').label).toBe('Desafixar')
-    expect(labels(projectMenu({ expanded: false, color: null, pinned: true })).slice(7, 10)).toEqual(['—', 'Desafixar', 'Expandir'])
+    expect(item(projectMenu({ color: null, pinned: false }), 'pin').label).toBe('Fixar no topo')
+    expect(item(projectMenu({ color: null, pinned: true }), 'pin').label).toBe('Desafixar')
+    expect(labels(projectMenu({ color: null, pinned: true })).slice(7, 10)).toEqual(['—', 'Desafixar', '—'])
   })
 
   it('project color is checked, or Sem cor when none', () => {
-    const azul = projectMenu({ expanded: true, color: '#0090ff', pinned: false })
+    const azul = projectMenu({ color: '#0090ff', pinned: false })
     const checked = (m: MenuItem[]): string[] => item(m, 'color').submenu!.filter((i) => !('separator' in i) && i.checked).map((i) => (i as { label: string }).label)
     expect(checked(azul)).toEqual(['Azul'])
-    expect(checked(projectMenu({ expanded: true, color: null, pinned: false }))).toEqual(['Sem cor'])
-    expect(checked(projectMenu({ expanded: true, color: '#123456', pinned: false }))).toEqual([])
+    expect(checked(projectMenu({ color: null, pinned: false }))).toEqual(['Sem cor'])
+    expect(checked(projectMenu({ color: '#123456', pinned: false }))).toEqual([])
   })
 
   it('new chat menu lists every project in sidebar order', () => {

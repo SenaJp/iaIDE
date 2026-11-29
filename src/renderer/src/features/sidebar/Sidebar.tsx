@@ -228,7 +228,7 @@ function ProjectGroup({ project, onNewDemand, onPrincipal }: { project: Project;
   }
 
   async function menu(): Promise<void> {
-    const choice = await call('menu:popup', projectMenu({ expanded: open, color: project.color, pinned }))
+    const choice = await call('menu:popup', projectMenu({ color: project.color, pinned }))
     if (!choice) return
     if (choice === 'newChat') newChat()
     else if (choice === 'newDemand') onNewDemand()

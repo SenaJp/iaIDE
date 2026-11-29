@@ -136,7 +136,7 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 ---
 
-### T5: Project menu without collapse
+### T5: Project menu without collapse ✅
 
 **What**: `projectMenu` sem "Recolher/Expandir" (e sem o parâmetro `expanded`).
 **Where**: `src/shared/menus.ts`
@@ -146,8 +146,8 @@ T9 → T10 → T11 → T12 → T13 → T14 → T15
 
 **Done when**:
 
-- [ ] Teste em `tests/menus.test.ts`
-- [ ] Gate check passes: `npm test`
+- [x] Teste em `tests/menus.test.ts`
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick

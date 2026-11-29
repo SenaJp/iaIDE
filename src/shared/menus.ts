@@ -51,7 +51,7 @@ export function newChatMenu(projects: Project[]): MenuItem[] {
 }
 
 /** Color ids are `color:<hex>` and `color:none`. */
-export function projectMenu(o: { expanded: boolean; color: string | null; pinned: boolean }): MenuItem[] {
+export function projectMenu(o: { color: string | null; pinned: boolean }): MenuItem[] {
   return [
     { id: 'newChat', label: 'Novo chat' },
     { id: 'newDemand', label: 'Nova demanda…' },
@@ -70,7 +70,6 @@ export function projectMenu(o: { expanded: boolean; color: string | null; pinned
     { id: 'principal', label: 'Branch principal…' },
     SEP,
     { id: 'pin', label: o.pinned ? 'Desafixar' : 'Fixar no topo' },
-    { id: 'toggle', label: o.expanded ? 'Recolher' : 'Expandir' },
     SEP,
     { id: 'remove', label: 'Remover do IAide…' }
   ]
