@@ -37,6 +37,7 @@ import { RemoteCerts, type StoredCa, mobileconfig } from './services/remote/cert
 import { DeviceStore } from './services/remote/devices'
 import { TermMirror } from './services/remote/mirror'
 import { type RemoteApi, RemoteServer } from './services/remote/server'
+import { staticSource } from './services/remote/static'
 import { PairingTokens } from './services/remote/tokens'
 import { SchedulerService } from './services/scheduler'
 import { TaskStore, isDir } from './services/taskStore'
@@ -456,7 +457,9 @@ app.whenReady().then(async () => {
     devices,
     tokens,
     mirror,
-    staticFile: async () => null,
+    staticFile: process.env.ELECTRON_RENDERER_URL
+      ? staticSource({ devUrl: process.env.ELECTRON_RENDERER_URL, repo: app.getAppPath() })
+      : staticSource({ dir: path.join(__dirname, '../renderer') }),
     ca: () => certs.ca(),
     profile: () => mobileconfig(certs.ca().certPem),
     log: (line) => console.log(line),

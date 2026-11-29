@@ -25,7 +25,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 | Shared rules (`src/shared/remote.ts`, `remoteTerm.ts`, `preferences.ts`) | unit | All branches; 1:1 to spec ACs; edge cases | `tests/remote-rules.test.ts`, `tests/remote-term.test.ts` | `npx vitest run` |
 | Main services (`src/main/services/remote/*.ts`, `db/index.ts`) | unit / integration (real sqlite in tmp, real HTTPS/WS on port 0, fake timers) | Every AC the service owns, happy + failure paths | `tests/remote-*.test.ts` | `npx vitest run` |
 | IPC wiring (`src/main/index.ts`, `src/shared/types.ts`), `electron.vite.config.ts` | none | build gate + walk | - | `npm run typecheck && npm run build` |
-| React components (`src/renderer/**/*.tsx`, `src/remote/**/*.tsx`) | none | build gate + walk (repo has no DOM test setup) | - | `npm run typecheck` |
+| React components (`src/renderer/**/*.tsx`, `src/renderer/remote/**/*.tsx`) | none | build gate + walk (repo has no DOM test setup) | - | `npm run typecheck` |
 
 ## Gate Check Commands
 
@@ -375,9 +375,9 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T16: Static file source
+### T16: Static file source ✅
 
-**What**: `staticFiles` for the server: packaged → files under `out/renderer` limited to `remote.html` and `assets/*`, no path traversal; dev → proxy to `ELECTRON_RENDERER_URL`.
+**What**: `staticSource` for the server: packaged → files under `out/renderer` limited to `remote.html` and `assets/*`, no path traversal; dev → proxy to `ELECTRON_RENDERER_URL` limited to the phone client's own paths (`/remote.html`, `/remote/`, Vite's client, `node_modules`, `src/shared` via `/@fs`); wired into `index.ts` in place of the placeholder.
 **Where**: `src/main/services/remote/static.ts`
 **Depends on**: None (Phase 4 complete)
 **Reuses**: none
@@ -385,8 +385,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Test `RA-19 static` in `tests/remote-static.test.ts` passes (allowed files served, `../` and other files 404)
-- [ ] Gate check passes: `npm test`
+- [x] Test `RA-19 static` in `tests/remote-static.test.ts` passes (allowed files served, `../` and other files 404)
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
@@ -397,8 +397,8 @@ T16 → T17 → T18 → T19 → T20
 
 ### T17: Phone client shell, connection and pairing
 
-**What**: Second Vite input `src/renderer/remote.html`, `src/remote/main.tsx`, `conn.ts` (fetch + WS driven by `connReducer`/`backoffMs`), `Pair.tsx` (reads `#t=`, posts token + `maxTouchPoints`), reconnect strip and unpaired screen.
-**Where**: `src/remote/conn.ts` (+ `src/renderer/remote.html`, `src/remote/main.tsx`, `src/remote/Pair.tsx`, input in `electron.vite.config.ts`)
+**What**: Second Vite input `src/renderer/remote.html`, `src/renderer/remote/main.tsx`, `conn.ts` (fetch + WS driven by `connReducer`/`backoffMs`), `Pair.tsx` (reads `#t=`, posts token + `maxTouchPoints`), reconnect strip and unpaired screen.
+**Where**: `src/renderer/remote/conn.ts` (+ `src/renderer/remote.html`, `src/renderer/remote/main.tsx`, `src/renderer/remote/Pair.tsx`, input in `electron.vite.config.ts`)
 **Depends on**: T16
 **Reuses**: T1 rules
 **Requirement**: RA-15, RA-16, RA-24, RA-40, RA-41, RA-42, RA-43
@@ -418,7 +418,7 @@ T16 → T17 → T18 → T19 → T20
 ### T18: Phone chat list, resume and new chat
 
 **What**: `List.tsx` (`groupTabs`, `EMPTY_TABS`, live updates), `Resume.tsx` (`recentToResume`), `NewChat.tsx` (project → worktree → `/api/open`).
-**Where**: `src/remote/List.tsx` (+ `src/remote/Resume.tsx`, `src/remote/NewChat.tsx`)
+**Where**: `src/renderer/remote/List.tsx` (+ `src/renderer/remote/Resume.tsx`, `src/renderer/remote/NewChat.tsx`)
 **Depends on**: T17
 **Reuses**: T2 rules
 **Requirement**: RA-25, RA-26, RA-27, RA-28, RA-44, RA-45, RA-46
@@ -438,7 +438,7 @@ T16 → T17 → T18 → T19 → T20
 ### T19: Phone conversation tab
 
 **What**: `Chat.tsx` (tabs Conversa/Terminal, closed-chat handling) and `Conversation.tsx` (`conversationItems`, markdown, follow end, refresh on `index`).
-**Where**: `src/remote/Conversation.tsx` (+ `src/remote/Chat.tsx`)
+**Where**: `src/renderer/remote/Conversation.tsx` (+ `src/renderer/remote/Chat.tsx`)
 **Depends on**: T18
 **Reuses**: `react-markdown`, T2 rules
 **Requirement**: RA-28, RA-29, RA-30, RA-37, RA-39
@@ -458,7 +458,7 @@ T16 → T17 → T18 → T19 → T20
 ### T20: Phone terminal tab and input bar
 
 **What**: `Terminal.tsx` (`applyPatch`, `colorCss`, wrap to width, follow end) and `InputBar.tsx` (prompt box with `promptCheck`, `QUICK_KEYS`, waiting strip).
-**Where**: `src/remote/Terminal.tsx` (+ `src/remote/InputBar.tsx`)
+**Where**: `src/renderer/remote/Terminal.tsx` (+ `src/renderer/remote/InputBar.tsx`)
 **Depends on**: T19
 **Reuses**: T1, T3 rules
 **Requirement**: RA-31, RA-32, RA-34, RA-35, RA-36, RA-37, RA-43

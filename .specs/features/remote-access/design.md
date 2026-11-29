@@ -52,7 +52,7 @@ sequenceDiagram
 
 ### Where the rules run
 
-Every rule the phone or the modal shows runs in `src/shared/remote.ts` / `src/shared/remoteTerm.ts` (pure, unit-tested, lesson L-001) or in an injected main service with tests. React components (`src/renderer/src/features/remote/*`, `src/remote/*`) only render what those functions return. `src/main/index.ts` has no tests: it only wires.
+Every rule the phone or the modal shows runs in `src/shared/remote.ts` / `src/shared/remoteTerm.ts` (pure, unit-tested, lesson L-001) or in an injected main service with tests. React components (`src/renderer/src/features/remote/*`, `src/renderer/remote/*`) only render what those functions return. `src/main/index.ts` has no tests: it only wires.
 
 ---
 
@@ -175,9 +175,9 @@ Every rule the phone or the modal shows runs in `src/shared/remote.ts` / `src/sh
 - `PreferencesView.tsx` - "Acesso remoto" toggle + error line - RA-02, RA-04.
 - `features/remote/actions.ts` - `remote:opened` → `addTerminal` without focus - RA-46.
 
-### Phone client (`src/renderer/remote.html` → `src/remote/main.tsx`)
+### Phone client (`src/renderer/remote.html` → `src/renderer/remote/main.tsx`)
 
-- No `window.iaide`. `src/remote/conn.ts` (fetch + WebSocket, driven by `connReducer`, `backoffMs`), `List.tsx`, `Chat.tsx` (tabs Conversa/Terminal), `Conversation.tsx`, `Terminal.tsx` (`applyPatch`, `colorCss`, `white-space: pre-wrap; overflow-wrap: anywhere`), `InputBar.tsx` (prompt + `QUICK_KEYS`), `Pair.tsx`, `Resume.tsx`, `NewChat.tsx`. Tailwind, mobile-first, `viewport-fit=cover`, `env(safe-area-inset-*)` - RA-43. iPadOS reports "Macintosh": client sends `navigator.maxTouchPoints > 1` with the pair request.
+- Lives under the renderer root (`src/renderer/remote/`) so `npm run dev` serves it; added to `tsconfig.web.json`. No `window.iaide`. `src/renderer/remote/conn.ts` (fetch + WebSocket, driven by `connReducer`, `backoffMs`), `List.tsx`, `Chat.tsx` (tabs Conversa/Terminal), `Conversation.tsx`, `Terminal.tsx` (`applyPatch`, `colorCss`, `white-space: pre-wrap; overflow-wrap: anywhere`), `InputBar.tsx` (prompt + `QUICK_KEYS`), `Pair.tsx`, `Resume.tsx`, `NewChat.tsx`. Tailwind, mobile-first, `viewport-fit=cover`, `env(safe-area-inset-*)` - RA-43. iPadOS reports "Macintosh": client sends `navigator.maxTouchPoints > 1` with the pair request.
 
 ---
 

@@ -66,7 +66,7 @@ export interface RemoteServerDeps {
   mirror: Pick<TermMirror, 'subscribe'>
   /** A device connected or disconnected (the modal shows "Conectado agora"). */
   changed?: () => void
-  /** Files of the phone client, by URL path; null = not one of them. */
+  /** Files of the phone client, by URL path and query; null = not one of them. */
   staticFile: (path: string) => Promise<StaticFile | null>
   /** The CA the setup page and the profile hand out. */
   ca: () => { certPem: string; fingerprint: string }
@@ -279,9 +279,10 @@ export class RemoteServer {
   }
 
   private async route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
-    const path = new URL(req.url ?? '/', 'https://x').pathname
+    const url = new URL(req.url ?? '/', 'https://x')
+    const path = url.pathname
     if (!path.startsWith('/api/')) {
-      const file = req.method === 'GET' ? await this.d.staticFile(path === '/' || path === '/pair' ? '/remote.html' : path) : null
+      const file = req.method === 'GET' ? await this.d.staticFile(path === '/' || path === '/pair' ? '/remote.html' : path + url.search) : null
       if (!file) return void res.writeHead(404).end()
       res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }).end(file.body)
       return
