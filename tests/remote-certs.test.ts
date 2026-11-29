@@ -95,3 +95,13 @@ describe('certificates', () => {
     expect(mobileconfig(ca.certPem)).toBe(xml)
   })
 })
+
+describe('serials', () => {
+  it('RA-05 serials: every leaf parses, whatever random serial it drew', () => {
+    const c = certs()
+    for (let i = 0; i < 24; i++) {
+      const x = new X509Certificate(c.leaf([`192.168.0.${i + 1}`]).certPem)
+      expect(x.serialNumber).toMatch(/^[4-7][0-9A-F]{31}$/)
+    }
+  })
+})

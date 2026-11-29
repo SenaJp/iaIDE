@@ -35,8 +35,10 @@ function rsaKeys(): { keyPem: string; key: forge.pki.rsa.PrivateKey; pub: forge.
 function newCert(pub: forge.pki.rsa.PublicKey, from: number, days: number): forge.pki.Certificate {
   const c = forge.pki.createCertificate()
   c.publicKey = pub
-  // Positive serial: high bit cleared.
-  c.serialNumber = '00' + randomBytes(16).toString('hex')
+  // DER integer: positive (high bit clear) and minimal (no leading zero byte), or parsers reject the certificate.
+  const serial = randomBytes(16)
+  serial[0] = (serial[0] & 0x7f) | 0x40
+  c.serialNumber = serial.toString('hex')
   c.validity.notBefore = new Date(from)
   c.validity.notAfter = new Date(from + days * DAY)
   return c
