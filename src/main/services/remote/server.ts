@@ -1,9 +1,49 @@
 import http from 'node:http'
 import https from 'node:https'
 import type { AddressInfo, Socket } from 'node:net'
+import { PAIR_EXPIRED, deviceName, recentToResume } from '@shared/remote'
+import type { LiveStatus, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '@shared/types'
 import type { Leaf } from './certs'
+import type { DeviceStore } from './devices'
+import type { PairingTokens } from './tokens'
+
+export interface RemoteState {
+  ptys: PtyInfo[]
+  live: Record<string, LiveStatus>
+  projects: Project[]
+  worktrees: Record<string, Worktree[]>
+  /** The Mac's theme, so the phone reads like its terminal. */
+  theme: { ansi: string[]; ui: Record<string, string> }
+}
+
+export type OpenRequest = { mode: 'new'; cwd: string } | { mode: 'resume'; cwd: string; sessionId: string }
+
+/** What the phone may do: the same functions the desktop's IPC handlers run. */
+export interface RemoteApi {
+  state(): Promise<RemoteState>
+  timeline(sessionId: string): Promise<TimelineItem[]>
+  sessions(): Promise<SessionSummary[]>
+  /** Opens a chat as a Mac tab (without taking its focus). */
+  open(req: OpenRequest): Promise<PtyInfo>
+  write(ptyId: string, data: string): void
+}
+
+export interface StaticFile {
+  body: Buffer
+  type: string
+}
+
+export const COOKIE = 'iaide_device'
+/** 400 days, the longest a browser keeps a cookie. */
+const COOKIE_MAX_AGE = 34_560_000
+const BODY_MAX = 64 * 1024
 
 export interface RemoteServerDeps {
+  api: RemoteApi
+  devices: DeviceStore
+  tokens: PairingTokens
+  /** Files of the phone client, by URL path; null = not one of them. */
+  staticFile: (path: string) => Promise<StaticFile | null>
   /** The CA the setup page and the profile hand out. */
   ca: () => { certPem: string; fingerprint: string }
   /** iOS profile installing the CA (`mobileconfig`). */
@@ -103,9 +143,112 @@ export class RemoteServer {
     res.writeHead(404).end()
   }
 
-  protected handleHttps(_req: http.IncomingMessage, res: http.ServerResponse): void {
-    res.writeHead(404).end()
+  /** Swaps the certificate for new connections (the Mac's addresses changed). */
+  setLeaf(leaf: Leaf): void {
+    this.https?.setSecureContext({ key: leaf.keyPem, cert: leaf.certPem })
   }
+
+  private handleHttps(req: http.IncomingMessage, res: http.ServerResponse): void {
+    this.route(req, res).catch((e) => {
+      this.d.log(`[remote] error ${req.method} ${req.url}: ${(e as Error).message}`)
+      if (!res.headersSent) json(res, 500, { error: 'internal' })
+    })
+  }
+
+  private async route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const path = new URL(req.url ?? '/', 'https://x').pathname
+    if (!path.startsWith('/api/')) {
+      const file = req.method === 'GET' ? await this.d.staticFile(path === '/' || path === '/pair' ? '/remote.html' : path) : null
+      if (!file) return void res.writeHead(404).end()
+      res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }).end(file.body)
+      return
+    }
+    if (path === '/api/pair' && req.method === 'POST') return this.pair(req, res)
+    const device = this.device(req)
+    if (!device) return json(res, 401, { error: 'unpaired' })
+    if (path === '/api/state' && req.method === 'GET') return json(res, 200, await this.d.api.state())
+    if (path.startsWith('/api/timeline/') && req.method === 'GET') return json(res, 200, await this.d.api.timeline(decodeURIComponent(path.slice('/api/timeline/'.length))))
+    if (path === '/api/recent' && req.method === 'GET') {
+      const [sessions, state] = await Promise.all([this.d.api.sessions(), this.d.api.state()])
+      return json(res, 200, recentToResume(sessions, state.ptys.flatMap((p) => (p.sessionId ? [p.sessionId] : []))))
+    }
+    if (path === '/api/open' && req.method === 'POST') return this.open(req, res)
+    json(res, 404, { error: 'not found' })
+  }
+
+  private async pair(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const body = await readJson(req)
+    const ip = remoteIp(req)
+    const token = typeof body?.token === 'string' ? body.token : ''
+    const verdict = this.d.tokens.consume(token, ip)
+    if (verdict === 'limited') return json(res, 429, { error: PAIR_EXPIRED })
+    if (verdict === 'invalid') return json(res, 403, { error: PAIR_EXPIRED })
+    const name = deviceName(String(req.headers['user-agent'] ?? ''), typeof body?.touch === 'number' ? body.touch : 0)
+    const { id, cookie } = this.d.devices.add(name)
+    this.d.log(`[remote] pair ${id} ${ip}`)
+    res.setHeader('Set-Cookie', `${COOKIE}=${cookie}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${COOKIE_MAX_AGE}`)
+    json(res, 200, { name })
+  }
+
+  /** Only folders the Mac already lists, and only chats it knows: the phone picks, it does not type paths. */
+  private async open(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const body = await readJson(req)
+    if (body?.mode === 'new') {
+      const state = await this.d.api.state()
+      const folders = [...state.projects.map((p) => p.repoPath), ...Object.values(state.worktrees).flat().map((w) => w.path)]
+      if (typeof body.cwd !== 'string' || !folders.includes(body.cwd)) return json(res, 400, { error: 'unknown folder' })
+      return json(res, 200, await this.d.api.open({ mode: 'new', cwd: body.cwd }))
+    }
+    if (body?.mode === 'resume') {
+      const s = (await this.d.api.sessions()).find((x) => x.id === body.sessionId)
+      if (!s) return json(res, 400, { error: 'unknown chat' })
+      return json(res, 200, await this.d.api.open({ mode: 'resume', cwd: s.cwd, sessionId: s.id }))
+    }
+    json(res, 400, { error: 'bad request' })
+  }
+
+  protected device(req: http.IncomingMessage): ReturnType<DeviceStore['verify']> {
+    const cookie = cookieOf(req.headers.cookie)
+    return cookie ? this.d.devices.verify(cookie) : null
+  }
+}
+
+export function cookieOf(header: string | undefined): string | null {
+  for (const part of (header ?? '').split(';')) {
+    const [k, ...v] = part.trim().split('=')
+    if (k === COOKIE) return v.join('=') || null
+  }
+  return null
+}
+
+export const remoteIp = (req: http.IncomingMessage): string => (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
+
+function json(res: http.ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body))
+}
+
+/** Parsed JSON object of a request body; null when it is not one or exceeds 64 KB. */
+function readJson(req: http.IncomingMessage): Promise<Record<string, unknown> | null> {
+  return new Promise((resolve) => {
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', (c) => {
+      body += c
+      if (body.length > BODY_MAX) {
+        resolve(null)
+        req.destroy()
+      }
+    })
+    req.on('end', () => {
+      try {
+        const v = JSON.parse(body)
+        resolve(v && typeof v === 'object' && !Array.isArray(v) ? v : null)
+      } catch {
+        resolve(null)
+      }
+    })
+    req.on('error', () => resolve(null))
+  })
 }
 
 function bind(s: http.Server, port: number, host: string): Promise<void> {

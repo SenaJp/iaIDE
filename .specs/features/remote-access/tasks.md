@@ -254,7 +254,7 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T10: HTTPS routes and cookie auth
+### T10: HTTPS routes and cookie auth ✅
 
 **What**: HTTPS listener with static routes, `POST /api/pair`, cookie check, `/api/state`, `/api/timeline/:id`, `/api/recent`, `/api/open`, `setLeaf`.
 **Where**: `src/main/services/remote/server.ts`
@@ -264,8 +264,8 @@ T16 → T17 → T18 → T19 → T20
 
 **Done when**:
 
-- [ ] Tests `RA-15 pair`, `RA-16 pair`, `RA-17 pair`, `RA-19 api`, `RA-24 api`, `RA-44 api`, `RA-45 api`, `RA-06 server`, `RA-47 pair` pass with `fetch` trusting the test CA
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-15 pair`, `RA-16 pair`, `RA-17 pair`, `RA-19 api`, `RA-24 api`, `RA-44 api`, `RA-45 api`, `RA-06 server`, `RA-47 pair` pass with `fetch` trusting the test CA
+- [x] Gate check passes: `npm test`
 
 **Tests**: integration
 **Gate**: full
