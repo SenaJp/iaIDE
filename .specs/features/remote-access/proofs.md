@@ -1,6 +1,6 @@
 # remote-access proofs
 
-**HEAD**: edc719a
+**HEAD**: 298b6ed
 **Tree**: clean
 **Result**: 50 pass, 0 fail; mutations 0 killed, 0 not
 
