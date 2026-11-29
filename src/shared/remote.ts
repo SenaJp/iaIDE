@@ -196,3 +196,8 @@ export function recentToResume(sessions: SessionSummary[], openSessionIds: strin
     .sort((a, b) => b.lastAt - a.lastAt)
     .slice(0, limit)
 }
+
+/** Tabs focused per folder after a device opened `pty`: a folder that already shows a tab keeps it. */
+export function activeAfterRemoteOpen(activePty: Record<string, string | null>, pty: PtyInfo): Record<string, string | null> {
+  return activePty[pty.cwd] ? activePty : { ...activePty, [pty.cwd]: pty.ptyId }
+}

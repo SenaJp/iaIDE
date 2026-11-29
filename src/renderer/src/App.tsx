@@ -14,6 +14,7 @@ import { PreferencesView, toggleSidebar } from './features/settings/PreferencesV
 import { PricingView } from './features/settings/PricingView'
 import { Sidebar, reloadProjects, toggleAllCollapsed } from './features/sidebar/Sidebar'
 import { closeTerminals } from './features/terminal/actions'
+import { startRemoteStream } from './features/remote/actions'
 import { reloadTasks, startTaskStream } from './features/tasks/actions'
 import { TaskView } from './features/tasks/TaskView'
 import { clearScrollback, setTerminalTheme, startPtyStream, writeHeld } from './features/terminal/registry'
@@ -56,6 +57,7 @@ export function App(): ReactNode {
       .then((t) => t && openAttentionChat(t.sessionId, t.cwd))
     const offStream = startPtyStream((ptyId, code) => s.markExited(ptyId, code))
     const offTasks = startTaskStream()
+    const offRemote = startRemoteStream()
     const offLive = api.on('live:status', (l) => useStore.getState().setLive(l))
     const offSession = api.on('pty:session', ({ ptyId, sessionId, fresh }) => {
       // After /clear the tab becomes a new chat: previous conversation stays resumable from the sidebar.
@@ -86,6 +88,7 @@ export function App(): ReactNode {
     return () => {
       offStream()
       offTasks()
+      offRemote()
       offLive()
       offSession()
       offWorktrees()

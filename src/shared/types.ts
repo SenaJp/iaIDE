@@ -492,6 +492,11 @@ export interface IpcApi extends MarketIpcApi {
   'index:rebuild': () => void
 
   'live:list': () => LiveStatus[]
+
+  'remote:status': () => RemoteStatus
+  /** Turns "Acesso remoto" on or off and saves the result in the preferences (off again when a port is busy). */
+  'remote:setEnabled': (on: boolean) => RemoteStatus
+  'remote:revoke': (deviceId: string) => void
 }
 
 /** Push events: main -> renderer. */
@@ -516,6 +521,29 @@ export interface IpcEvents {
   'tasks:changed': { taskId: string | null }
   /** A task run opened a terminal; `focus` = show it ("Rodar agora"). */
   'tasks:run': { taskId: string; pty: PtyInfo; focus: boolean }
+  /** Remote access, its devices or their connections changed: read `remote:status` again. */
+  'remote:changed': { reason: 'access' | 'devices' | 'connections' }
+  /** A paired device opened a chat: it joins the tabs without taking the focus. */
+  'remote:opened': { pty: PtyInfo }
+}
+
+export interface RemoteDevice {
+  id: string
+  name: string
+  createdAt: number
+  lastSeen: number | null
+  connected: boolean
+}
+
+export interface RemoteStatus {
+  enabled: boolean
+  /** Why turning on failed ("Porta 47100 em uso"); null otherwise. */
+  error: string | null
+  addresses: string[]
+  /** SHA-256 of the iaIDE CA, `AB:CD:…`; null while remote access is off. */
+  fingerprint: string | null
+  token: { value: string; expiresAt: number } | null
+  devices: RemoteDevice[]
 }
 
 export type IpcChannel = keyof IpcApi

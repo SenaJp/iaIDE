@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, shell } from 'electron'
+import { BrowserWindow, Menu, Notification, app, clipboard, dialog, ipcMain, nativeTheme, net, protocol, safeStorage, shell } from 'electron'
 import { INBOX_MAX, attentionOf, routeAttention, type AttentionItem, type Pending } from '@shared/attention'
 import { type CleanupResult, pendingSessions } from '@shared/cleanup'
 import { cleanupMessage, sweepEveryMs } from '@shared/worktreeCleanup'
@@ -16,7 +16,7 @@ import { SKM_ERR, type CliResult } from '@shared/skillsMarket'
 import { SOUND_EXTENSIONS, SOUND_SCHEME } from '@shared/sounds'
 import { deleteConfirmMessage, isBusyState } from '@shared/tasks'
 import { themeById } from '@shared/themes'
-import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, UsageQuery } from '@shared/types'
+import type { IpcApi, IpcEventName, IpcEvents, Preferences, PricingTable, PtyInfo, RemoteStatus, UsageQuery } from '@shared/types'
 import { kvGet, kvSet, openDb } from './db'
 import { type ChatTarget, openFromNotification } from './services/notifyClick'
 import { HeldItems } from './services/heldItems'
@@ -32,6 +32,12 @@ import { StartupCleanup, startThenClean } from './services/startupCleanup'
 import { PluginCli, shellQuote } from './services/pluginCli'
 import { PtyService, cleanEnv } from './services/pty'
 import { PtyHold } from './services/ptyHold'
+import { RemoteAccess } from './services/remote/access'
+import { RemoteCerts, type StoredCa, mobileconfig } from './services/remote/certs'
+import { DeviceStore } from './services/remote/devices'
+import { TermMirror } from './services/remote/mirror'
+import { type RemoteApi, RemoteServer } from './services/remote/server'
+import { PairingTokens } from './services/remote/tokens'
 import { SchedulerService } from './services/scheduler'
 import { TaskStore, isDir } from './services/taskStore'
 import { Queries } from './services/queries'
@@ -267,7 +273,10 @@ app.whenReady().then(async () => {
   indexer.ensureVersion()
   const watcher = new TranscriptWatcher(
     indexer,
-    (sessionIds) => send('index:changed', { sessionIds }),
+    (sessionIds) => {
+      send('index:changed', { sessionIds })
+      remoteServer.broadcast({ t: 'index', sessionIds })
+    },
     (status) => send('index:status', status)
   )
 
@@ -278,8 +287,10 @@ app.whenReady().then(async () => {
     // /clear (or a resume that forks) starts a new session inside the same PTY.
     if (ev.ptyId && rebindsTab(ev) && ptys.bindSession(ev.ptyId, ev.sessionId)) {
       send('pty:session', { ptyId: ev.ptyId, sessionId: ev.sessionId, fresh: ev.source === 'clear' })
+      remoteTabs()
     }
     send('live:status', status)
+    remoteServer.broadcast({ t: 'live', status })
     const announce = attentionOf(ev, status)
     if (!announce) return
     const { kind, body } = announce
@@ -316,11 +327,19 @@ app.whenReady().then(async () => {
     .then(() => (bridgeReady = true))
     .catch((e) => console.error('[hooks] bridge failed', e))
 
+  // Headless copy of every terminal, for paired devices (remote access).
+  const mirror = new TermMirror()
   const ptys = new PtyService(() => (bridgeReady ? path.join(userData, 'hook-settings.json') : null), {
-    data: (ptyId, data) => ptyOutput.push(ptyId, data),
+    data: (ptyId, data) => {
+      ptyOutput.push(ptyId, data)
+      mirror.write(ptyId, data)
+    },
     exit: (ptyId, exitCode, cwd) => {
       ptyOutput.drop(ptyId)
+      mirror.drop(ptyId)
       send('pty:exit', { ptyId, exitCode })
+      remoteServer.broadcast({ t: 'exit', ptyId })
+      remoteTabs()
       // Closing the last terminal of an isolated demand is the cue that its work is done.
       void sweepWorktrees(cwd)
     }
@@ -373,7 +392,11 @@ app.whenReady().then(async () => {
     store: taskStore,
     dirExists: isDir,
     isBusy: (sessionId) => isBusyState(bridge.live.get(sessionId)?.state),
-    launch: (task) => ptys.spawn({ cwd: task.cwd, mode: 'new', prompt: task.prompt, skipPermissions: task.skipPermissions, cols: 120, rows: 32 }),
+    launch: (task) => {
+      const info = ptys.spawn({ cwd: task.cwd, mode: 'new', prompt: task.prompt, skipPermissions: task.skipPermissions, cols: 120, rows: 32 })
+      remoteTabs()
+      return info
+    },
     rename: (sessionId, title) => {
       queries.rename(sessionId, title)
       send('index:changed', { sessionIds: [sessionId] })
@@ -394,6 +417,78 @@ app.whenReady().then(async () => {
     emit: (taskId, pty, focus) => send('tasks:run', { taskId, pty, focus }),
     changed: () => send('tasks:changed', { taskId: null })
   })
+
+  // Remote access: paired phones and tablets see and drive the chats (src/main/services/remote).
+  const devices = new DeviceStore(db)
+  const tokens = new PairingTokens()
+  const certs = new RemoteCerts({
+    load: () => kvGet<StoredCa>(db, 'remote.ca'),
+    save: (ca) => kvSet(db, 'remote.ca', ca),
+    seal: (plain) => safeStorage.encryptString(plain).toString('base64'),
+    unseal: (sealed) => safeStorage.decryptString(Buffer.from(sealed, 'base64')),
+    now: () => Date.now(),
+    hostname: os.hostname().replace(/\.local$/, '')
+  })
+  /** A tab reads as its chat's title, as in the sidebar. */
+  const tabTitle = (t: PtyInfo): PtyInfo => {
+    const title = t.sessionId ? queries.getSession(t.sessionId)?.title : null
+    return title ? { ...t, title } : t
+  }
+  const remoteApi: RemoteApi = {
+    state: async () => {
+      const list = projects.list()
+      const wts = Object.fromEntries(await Promise.all(list.map(async (p) => [p.id, await worktrees.list(p.id)] as const)))
+      const theme = themeById(prefs().theme)
+      return { ptys: ptys.list().map(tabTitle), live: Object.fromEntries(bridge.live), projects: list, worktrees: wts, theme: { ansi: theme.ansi, ui: theme.ui } }
+    },
+    timeline: async (id) => queries.timeline(id),
+    sessions: async () => queries.listSessions(null, 200),
+    open: async (req) => {
+      const info = ptys.spawn({ cwd: req.cwd, mode: req.mode, sessionId: req.mode === 'resume' ? req.sessionId : undefined, cols: 120, rows: 32 })
+      send('remote:opened', { pty: info })
+      remoteTabs()
+      return info
+    },
+    write: (id, data) => ptys.write(id, data)
+  }
+  const remoteServer = new RemoteServer({
+    api: remoteApi,
+    devices,
+    tokens,
+    mirror,
+    staticFile: async () => null,
+    ca: () => certs.ca(),
+    profile: () => mobileconfig(certs.ca().certPem),
+    log: (line) => console.log(line),
+    changed: () => send('remote:changed', { reason: 'connections' })
+  })
+  const remoteTabs = (): void => remoteServer.broadcast({ t: 'ptys', ptys: ptys.list().map(tabTitle) })
+  const access = new RemoteAccess({
+    server: remoteServer,
+    certs,
+    interfaces: () => os.networkInterfaces(),
+    log: (line) => console.log(line),
+    changed: () => send('remote:changed', { reason: 'access' })
+  })
+  const remoteStatus = (): RemoteStatus => {
+    const a = access.status()
+    const connected = remoteServer.connected()
+    const token = a.enabled ? tokens.current() : null
+    return {
+      enabled: a.enabled,
+      error: a.error,
+      addresses: a.addresses,
+      fingerprint: a.enabled ? certs.ca().fingerprint : null,
+      token: token && { value: token.token, expiresAt: token.expiresAt },
+      devices: devices.list().map((d) => ({ ...d, connected: connected.has(d.id) }))
+    }
+  }
+  /** On at start when the preference says so; a busy port turns the preference off again. */
+  const applyRemote = async (on: boolean): Promise<RemoteStatus> => {
+    const st = await access.apply(on)
+    if (prefs().remoteAccess !== st.enabled) kvSet(db, 'preferences', { ...prefs(), remoteAccess: st.enabled })
+    return remoteStatus()
+  }
 
   await worktrees.refreshAll()
   await sweepWorktrees()
@@ -546,9 +641,16 @@ app.whenReady().then(async () => {
       if (isExternalUrl(url)) shell.openExternal(url)
     },
 
-    'pty:spawn': (req) => ptys.spawn(req),
+    'pty:spawn': (req) => {
+      const info = ptys.spawn(req)
+      remoteTabs()
+      return info
+    },
     'pty:write': (id, data) => ptys.write(id, data),
-    'pty:resize': (id, c, r) => ptys.resize(id, c, r),
+    'pty:resize': (id, c, r) => {
+      ptys.resize(id, c, r)
+      mirror.resize(id, c, r)
+    },
     'pty:kill': (id) => ptys.kill(id),
     'pty:list': () => ptys.list(),
     'pty:takeHeld': () => ptyOutput.take(),
@@ -653,7 +755,8 @@ app.whenReady().then(async () => {
       return { ...p, background: sanitizeBackground(p.background, (name) => userBackgrounds.exists(name)) }
     },
     'preferences:set': (p) => {
-      kvSet(db, 'preferences', p)
+      // Only `remote:setEnabled` changes remote access: a window's older copy must not undo it.
+      kvSet(db, 'preferences', { ...p, remoteAccess: prefs().remoteAccess })
       applyNativeTheme(p.theme)
       pomodoro.settingsChanged()
     },
@@ -705,6 +808,12 @@ app.whenReady().then(async () => {
     },
 
     'live:list': () => [...bridge.live.values()],
+    'remote:status': () => remoteStatus(),
+    'remote:setEnabled': (on) => applyRemote(on),
+    'remote:revoke': (id) => {
+      remoteServer.revoke(id)
+      send('remote:changed', { reason: 'devices' })
+    },
 
     'market:list': async (source, opts) => {
       if (source === 'plugins') return { items: (await pluginCli.available()).items, errors: [] }
@@ -769,6 +878,7 @@ app.whenReady().then(async () => {
   void startThenClean(() => watcher.start(), startupCleanup)
   // After the window exists: what came due while the app was closed runs once now.
   scheduler.start()
+  if (prefs().remoteAccess) applyRemote(true).catch((e) => console.error('[remote] start failed', e))
   if (process.env.IAIDE_DRIVER && win) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     require(process.env.IAIDE_DRIVER)({ win, app })
@@ -784,6 +894,7 @@ app.whenReady().then(async () => {
     scheduler.dispose()
     watcher.stop()
     bridge.stop()
+    void access.apply(false)
   })
 })
 

@@ -4,6 +4,7 @@ import { liveLabel } from '../src/shared/waitReason'
 import type { LiveStatus, Preferences, Project, PtyInfo, SessionSummary, TimelineItem, Worktree } from '../src/shared/types'
 import {
   CHAT_CLOSED,
+  activeAfterRemoteOpen,
   EMPTY_TABS,
   PROMPT_MAX,
   QUICK_KEYS,
@@ -255,5 +256,16 @@ describe('preference', () => {
     expect(withDefaults({ theme: 'iaide' }).remoteAccess).toBe(false)
     expect(withDefaults(JSON.parse(JSON.stringify({ ...DEFAULT_PREFERENCES, remoteAccess: true }))).remoteAccess).toBe(true)
     for (const bad of ['true', 1, null, {}]) expect(withDefaults({ remoteAccess: bad } as unknown as Partial<Preferences>).remoteAccess).toBe(false)
+  })
+})
+
+describe('mac tabs', () => {
+  it('RA-46 a chat opened by a device does not change the Mac\'s active tab', () => {
+    const t = { ptyId: 'p9', cwd: '/r/alfa', mode: 'new' as const, sessionId: null, title: 'novo' }
+    const active = { '/r/alfa': 'p1', '/r/beta': 'p2' }
+    expect(activeAfterRemoteOpen(active, t)).toEqual(active)
+    // A folder with no tab yet shows the new one (nothing else was on screen there).
+    expect(activeAfterRemoteOpen({ '/r/beta': 'p2' }, t)).toEqual({ '/r/beta': 'p2', '/r/alfa': 'p9' })
+    expect(activeAfterRemoteOpen({ '/r/alfa': null }, t)).toEqual({ '/r/alfa': 'p9' })
   })
 })

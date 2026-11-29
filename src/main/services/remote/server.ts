@@ -207,6 +207,14 @@ export class RemoteServer {
     for (const c of this.clients) if (c.deviceId === deviceId) c.ws.close(4401, 'unpaired')
   }
 
+  /** Unpairs a device: its cookie stops working and its open connections close at once. */
+  revoke(deviceId: string): void {
+    const ip = [...this.clients].find((c) => c.deviceId === deviceId)?.ip ?? '-'
+    this.d.devices.revoke(deviceId)
+    this.disconnect(deviceId)
+    this.d.log(`[remote] revoke ${deviceId} ${ip}`)
+  }
+
   private accept(ws: WebSocket, req: http.IncomingMessage): void {
     // Only the page this server served may open the socket: a cookie alone also rides along from other sites.
     if (req.headers.origin !== `https://${req.headers.host}`) return void ws.close(4403, 'origin')

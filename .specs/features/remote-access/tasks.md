@@ -314,20 +314,21 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T13: Main wiring and IPC
+### T13: Main wiring and IPC ✅
 
 **What**: Build `RemoteApi` from the handlers map, feed `TermMirror` from `ptyOutput` data and `pty:resize`, forward `live:status`/`index:changed`/`pty:exit`/tab changes, `remote:status`/`remote:revoke` handlers, `remote:changed`/`remote:opened` events, apply `remoteAccess` at startup and on `preferences:set`, renderer listener adding remote-opened tabs without focus.
-**Where**: `src/main/index.ts` (+ IPC types in `src/shared/types.ts`, listener in `src/renderer/src/features/remote/actions.ts`)
+**Where**: `src/main/index.ts` (+ IPC types in `src/shared/types.ts`, listener in `src/renderer/src/features/remote/actions.ts`, `addRemoteTerminal` in `store.ts`, rule `activeAfterRemoteOpen` in `src/shared/remote.ts`, `RemoteServer.revoke`)
 **Depends on**: None (Phase 3 complete)
 **Reuses**: `tasks:run` listener (`src/renderer/src/features/tasks/actions.ts:20`)
-**Requirement**: RA-02, RA-26, RA-46
+**Requirement**: RA-02, RA-26, RA-46, RA-47
 
 **Done when**:
 
-- [ ] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk: with the toggle set in the kv, app start listens on 47100/47101
+- [x] Test `RA-46` in `tests/remote-rules.test.ts` (`activeAfterRemoteOpen`) and `RA-47 revoke` in `tests/remote-server.test.ts` pass
+- [x] `npm run typecheck && npm test && npm run build` passes
+- [ ] Walk: with the toggle set in the kv, app start listens on 47100/47101 (deferred to the final walk)
 
-**Tests**: none
+**Tests**: unit
 **Gate**: build
 
 **Commit**: `feat(remote): wire remote access into main`
@@ -612,7 +613,7 @@ Proof: `npx vitest run tests/remote-rules.test.ts tests/remote-server.test.ts -t
 Proof: `npx vitest run tests/remote-server.test.ts -t "RA-45"`
 
 **C46** - A chat opened from the device becomes a Mac tab without changing the active tab (RA-46, AC 3)
-Proof: `walk - Novo chat on the phone adds a sidebar tab on the Mac while the previously active tab stays selected`
+Proof: `npx vitest run tests/remote-rules.test.ts -t "RA-46"`
 
 **C47** - Pair, connect, disconnect and revoke log `[remote] <event> <deviceId> <ip>` (RA-47, Edge Cases)
 Proof: `npx vitest run tests/remote-server.test.ts -t "RA-47"`
@@ -625,7 +626,7 @@ The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** Sub-agent offer made with the tasks; user answered only "Aprovado" (2026-11-29) - executing inline, no batch workers.
 **Dispatched:** none
-**Walked:** none
+**Walked:** none yet - T13's start-with-toggle walk deferred to the final walk with T14-T20.
 
 ---
 

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { type AttentionItem, type AttentionRoute, markAllRead, pushInbox, pushToast, readInbox, readInboxItem, seenOnLive } from '@shared/attention'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import type { PrincipalInfo } from '@shared/principalBranch'
+import { activeAfterRemoteOpen } from '@shared/remote'
 import type { ScheduledTask } from '@shared/tasks'
 import type { LiveStatus, Preferences, Project, PtyInfo, Worktree } from '@shared/types'
 import { backgroundOnly } from '@shared/waitReason'
@@ -55,6 +56,8 @@ interface State {
   setInspectorTab: (t: InspectorTab) => void
   setOpenSession: (wt: string, id: string | null) => void
   addTerminal: (t: PtyInfo) => void
+  /** A tab a paired device opened: joins the list, the folder's active tab stays. */
+  addRemoteTerminal: (t: PtyInfo) => void
   removeTerminal: (ptyId: string) => void
   /** Point a terminal at the session its claude switched to; `fresh` (after /clear) opens it as a new tab. */
   rebindTerminal: (ptyId: string, sessionId: string, fresh: boolean) => void
@@ -107,6 +110,8 @@ export const useStore = create<State>((set) => ({
   // A task run reaches the renderer twice (its `tasks:run` event and `pty:list` after a reload): one tab.
   addTerminal: (t) =>
     set((s) => ({ terminals: s.terminals.some((x) => x.ptyId === t.ptyId) ? s.terminals : [...s.terminals, t], activePty: { ...s.activePty, [t.cwd]: t.ptyId } })),
+  addRemoteTerminal: (t) =>
+    set((s) => ({ terminals: s.terminals.some((x) => x.ptyId === t.ptyId) ? s.terminals : [...s.terminals, t], activePty: activeAfterRemoteOpen(s.activePty, t) })),
   removeTerminal: (ptyId) =>
     set((s) => {
       const t = s.terminals.find((x) => x.ptyId === ptyId)

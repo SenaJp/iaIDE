@@ -467,9 +467,9 @@ describe('websocket', () => {
     const a = await connect({ cookie })
     const id = devices.list().find((d) => cookie.includes(d.id))!.id
     expect(s.connected()).toEqual(new Set(devices.list().map((d) => d.id)))
-    devices.revoke(id)
-    s.disconnect(id)
+    s.revoke(id)
     expect(await a.closed).toBe(4401)
+    expect(devices.list().map((d) => d.id)).not.toContain(id)
     expect((await get(api('/api/state'), { headers: { Cookie: cookie } })).status).toBe(401)
     expect(other.ws.readyState).toBe(WebSocket.OPEN)
   })
@@ -485,6 +485,19 @@ describe('websocket', () => {
     const mine = (): string[] => logs.filter((l) => l.includes(id))
     for (let i = 0; i < 20 && mine().length < 3; i++) await sleep(10)
     expect(mine()).toEqual([`[remote] pair ${id} 127.0.0.1`, `[remote] connect ${id} 127.0.0.1`, `[remote] disconnect ${id} 127.0.0.1`])
+  })
+
+  it('RA-47 revoke: revoking is logged with the device id and the IP it is connected from', async () => {
+    const s = await start()
+    const cookie = await paired()
+    const id = devices.list()[0].id
+    const a = await connect({ cookie })
+    s.revoke(id)
+    await a.closed
+    expect(logs).toContain(`[remote] revoke ${id} 127.0.0.1`)
+    const idle = devices.add('iPad').id
+    s.revoke(idle)
+    expect(logs).toContain(`[remote] revoke ${idle} -`)
   })
 
   it('RA-03 server: close ends every device socket', async () => {
