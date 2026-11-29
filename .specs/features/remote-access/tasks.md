@@ -194,18 +194,18 @@ T16 → T17 → T18 → T19 → T20
 
 ---
 
-### T7: Terminal mirror
+### T7: Terminal mirror ✅
 
-**What**: `TermMirror` (`@xterm/headless@6.0.0`, scrollback 5000, throttled patches while subscribed) and exported `reflow(buffer)`.
+**What**: `TermMirror` (`@xterm/headless@6.0.0`, scrollback 5000, throttled patches while subscribed) and exported `reflow(buffer)`; add `@xterm/headless@6.0.0` as devDependency.
 **Where**: `src/main/services/remote/mirror.ts`
 **Depends on**: T6
 **Reuses**: `diffLines` (T3)
-**Requirement**: RA-31, RA-32, RA-33
+**Requirement**: RA-31, RA-32
 
 **Done when**:
 
-- [ ] Tests `RA-31 reflow`, `RA-32 patch`, `RA-33` in `tests/remote-mirror.test.ts` pass
-- [ ] Gate check passes: `npm test`
+- [x] Tests `RA-31 reflow`, `RA-31 mirror`, `RA-32 patch` in `tests/remote-mirror.test.ts` pass (the mirror has no API that sizes the PTY; RA-33 is proven at the WS boundary in T11)
+- [x] Gate check passes: `npm test`
 
 **Tests**: unit
 **Gate**: quick
@@ -573,7 +573,7 @@ Proof: `npx vitest run tests/remote-mirror.test.ts tests/remote-term.test.ts -t 
 Proof: `npx vitest run tests/remote-mirror.test.ts tests/remote-term.test.ts tests/remote-server.test.ts -t "RA-32"`
 
 **C33** - No device message resizes the PTY (RA-33, AC 9)
-Proof: `npx vitest run tests/remote-mirror.test.ts tests/remote-server.test.ts -t "RA-33"`
+Proof: `npx vitest run tests/remote-server.test.ts -t "RA-33"`
 
 **C34** - A prompt is written as `ESC[200~` + text + `ESC[201~` + `\r` (RA-34, AC 10)
 Proof: `npx vitest run tests/remote-rules.test.ts tests/remote-server.test.ts -t "RA-34"`
