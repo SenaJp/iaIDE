@@ -1,8 +1,11 @@
 import { X509Certificate } from 'node:crypto'
 import type { NetworkInterfaceInfo } from 'node:os'
 import forge from 'node-forge'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RemoteCerts, type StoredCa, lanAddresses, mobileconfig } from '../src/main/services/remote/certs'
+
+// RSA keys are generated here: a loaded machine (the whole suite in parallel) needs more than the 5 s default.
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 })
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 29, 12, 0, 0)

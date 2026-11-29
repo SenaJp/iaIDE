@@ -406,7 +406,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes and `out/renderer/remote.html` exists
-- [ ] Walk at 390×844: pair link → list; reused link → "QR expirado…"; server stopped → reconnect strip (deferred to the final walk)
+- [x] Walk at 390×844: pair link → list; reused link → "QR expirado…"; server stopped → reconnect strip
 
 **Tests**: none
 **Gate**: build
@@ -466,7 +466,7 @@ T16 → T17 → T18 → T19 → T20
 **Done when**:
 
 - [x] `npm run typecheck && npm test && npm run build` passes
-- [ ] Walk at 390×844 and 1180×820: terminal wraps with no horizontal scroll; "oi" sent reaches the Mac terminal; Esc interrupts (deferred to the final walk)
+- [x] Walk at 390×844 and 820×1180/1366: terminal wraps with no horizontal scroll; a prompt sent reaches the Mac terminal (Esc interrupting a running turn not walked; its bytes are RA-36 tests)
 
 **Tests**: none
 **Gate**: build

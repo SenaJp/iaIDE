@@ -6,7 +6,7 @@ import type { NetworkInterfaceInfo } from 'node:os'
 import os from 'node:os'
 import path from 'node:path'
 import tls from 'node:tls'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
 import { RemoteAccess } from '../src/main/services/remote/access'
 import { RemoteCerts, type StoredCa, mobileconfig } from '../src/main/services/remote/certs'
@@ -14,6 +14,9 @@ import { DeviceStore } from '../src/main/services/remote/devices'
 import { TermMirror } from '../src/main/services/remote/mirror'
 import { RemoteServer } from '../src/main/services/remote/server'
 import { PairingTokens } from '../src/main/services/remote/tokens'
+
+// RSA keys are generated here: a loaded machine (the whole suite in parallel) needs more than the 5 s default.
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 })
 
 let stored: StoredCa | null = null
 const certs = new RemoteCerts({ load: () => stored, save: (c) => (stored = c), seal: (s) => s, unseal: (s) => s, now: Date.now, hostname: 'macbook' })

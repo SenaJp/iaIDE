@@ -5,7 +5,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import tls from 'node:tls'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb, type Db } from '../src/main/db'
 import { RemoteCerts, type StoredCa, mobileconfig } from '../src/main/services/remote/certs'
 import { WebSocket } from 'ws'
@@ -16,6 +16,9 @@ import { PairingTokens } from '../src/main/services/remote/tokens'
 import { PAIR_EXPIRED } from '../src/shared/remote'
 import { type Line, type Patch, applyPatch } from '../src/shared/remoteTerm'
 import type { PtyInfo, SessionSummary } from '../src/shared/types'
+
+// RSA keys are generated here: a loaded machine (the whole suite in parallel) needs more than the 5 s default.
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 })
 
 let stored: StoredCa | null = null
 const certs = new RemoteCerts({ load: () => stored, save: (c) => (stored = c), seal: (s) => s, unseal: (s) => s, now: Date.now, hostname: 'macbook' })
