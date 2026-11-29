@@ -621,6 +621,9 @@ Proof: `npx vitest run tests/remote-server.test.ts -t "RA-47"`
 **C48** - In `npm run dev`, `/remote.html` is the phone client's page, not the desktop's; each page stays frozen after edits (RA-48, Edge Cases)
 Proof: `npx vitest run tests/remote-dev.test.ts -t "RA-48"`
 
+**C49** - The CA carries a critical name-constraints extension (private IPv4 ranges + `.local`); a leaf it signs for 8.8.8.8 fails TLS with "permitted subtree violation" (RA-49, Edge Cases)
+Proof: `npx vitest run tests/remote-certs.test.ts -t "RA-49"`
+
 ---
 
 ## Handoff

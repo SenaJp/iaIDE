@@ -1,8 +1,10 @@
 import { X509Certificate } from 'node:crypto'
+import https from 'node:https'
+import type { AddressInfo } from 'node:net'
 import type { NetworkInterfaceInfo } from 'node:os'
 import forge from 'node-forge'
 import { describe, expect, it, vi } from 'vitest'
-import { RemoteCerts, type StoredCa, lanAddresses, mobileconfig } from '../src/main/services/remote/certs'
+import { CA_PERMITTED, RemoteCerts, type StoredCa, lanAddresses, mobileconfig } from '../src/main/services/remote/certs'
 
 // RSA keys are generated here: a loaded machine (the whole suite in parallel) needs more than the 5 s default.
 vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 })
@@ -103,5 +105,46 @@ describe('serials', () => {
       const x = new X509Certificate(c.leaf([`192.168.0.${i + 1}`]).certPem)
       expect(x.serialNumber).toMatch(/^[4-7][0-9A-F]{31}$/)
     }
+  })
+})
+
+describe('ca scope', () => {
+  const handshake = (c: RemoteCerts, ips: string[]): Promise<string> => {
+    const leaf = c.leaf(ips)
+    const server = https.createServer({ key: leaf.keyPem, cert: leaf.certPem }, (_q, r) => r.end('ok'))
+    return new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', () => {
+        const port = (server.address() as AddressInfo).port
+        const req = https.request({ host: '127.0.0.1', port, ca: c.ca().certPem, checkServerIdentity: () => undefined }, (res) => {
+          res.resume()
+          res.on('end', () => server.close(() => resolve('ok')))
+        })
+        req.on('error', (e: NodeJS.ErrnoException) => server.close(() => resolve(`${e.code} ${e.message}`)))
+        req.end()
+      })
+    })
+  }
+
+  it('RA-49 the CA carries critical name constraints: private IPv4 ranges and .local only', () => {
+    expect(CA_PERMITTED).toEqual({ ipv4: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '127.0.0.0/8'], dns: ['local'] })
+    const cert = forge.pki.certificateFromPem(certs().ca().certPem)
+    const ext = (cert.extensions as { id: string; critical: boolean; value: string }[]).find((e) => e.id === '2.5.29.30')
+    expect(ext?.critical).toBe(true)
+    const subtrees = (forge.asn1.fromDer(ext!.value).value as forge.asn1.Asn1[])[0].value as forge.asn1.Asn1[]
+    const names = subtrees.map((st) => {
+      const gn = (st.value as forge.asn1.Asn1[])[0]
+      const raw = gn.value as string
+      if (gn.type === 2) return 'dns:' + raw
+      const b = [...raw].map((ch) => ch.charCodeAt(0))
+      const bits = b.slice(4).reduce((n, x) => n + x.toString(2).replace(/0/g, '').length, 0)
+      return `ip:${b.slice(0, 4).join('.')}/${bits}`
+    })
+    expect(names).toEqual(['ip:10.0.0.0/8', 'ip:172.16.0.0/12', 'ip:192.168.0.0/16', 'ip:100.64.0.0/10', 'ip:127.0.0.0/8', 'dns:local'])
+  })
+
+  it('RA-49 a certificate the CA signs for a public address is refused by TLS; a private one is accepted', async () => {
+    const c = certs()
+    expect(await handshake(c, ['127.0.0.1', '192.168.0.10'])).toBe('ok')
+    expect(await handshake(c, ['8.8.8.8'])).toContain('permitted subtree violation')
   })
 })

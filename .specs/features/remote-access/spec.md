@@ -49,6 +49,7 @@ Os chats do Claude Code rodam no Mac, dentro do iaIDE. Longe da mesa, o usuário
 | Conversa | Mostra mensagens do usuário, respostas do assistente (markdown) e cada ferramenta como uma linha; thinking e resultado de ferramenta não aparecem | Tela pequena; o Terminal mostra o resto | n |
 | Prompt | Até 20000 caracteres, enviado como bracketed paste + Enter | Mesmo limite das tarefas agendadas; paste mantém quebras de linha sem enviar antes | n |
 | Status "Nova resposta" | O aparelho mostra o status ao vivo do chat (Rodando, aguardando, Parado, Encerrado) sem "Nova resposta" | "Nova resposta" depende do que a tela do Mac já leu; o aparelho não compartilha essa leitura | n |
+| Mac com IPv4 público direto na interface | O certificado cobre o endereço, mas a CA restrita (RA-49) não o valida; use a rede local ou a VPN | Restringir a CA vale mais que esse caso raro | n |
 | Firewall do macOS | Pode pedir para aceitar conexões de entrada na primeira vez | App não assinado; comportamento do sistema | n |
 
 **Open questions:** none - all resolved or logged above.
@@ -165,6 +166,7 @@ Implicit-requirement dimensions: validation (RA-35, RA-16), failure states (RA-0
 - WHEN o Mac reinicia o app com a chave ligada THEN aparelhos pareados reconectam sozinhos (RA-02, RA-24, RA-41).
 - The system SHALL registrar no console do processo principal `[remote] <pair|connect|disconnect|revoke> <deviceId> <ip>` a cada pareamento, conexão, desconexão e revogação. <!-- RA-47 -->
 - WHEN o app roda em `npm run dev` THEN the system SHALL servir em `/remote.html` a página do cliente do aparelho, e não a do desktop. <!-- RA-48 (added after the walk: the dev server answered every page with the desktop's index.html) -->
+- The system SHALL criar a CA com a extensão crítica `nameConstraints` permitindo apenas IPv4 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 e 127.0.0.0/8 e nomes `.local`, de modo que um certificado assinado por ela para outro endereço seja recusado. <!-- RA-49 (added after verification: the trusted root could vouch for any site) -->
 
 ---
 
@@ -220,8 +222,9 @@ Implicit-requirement dimensions: validation (RA-35, RA-16), failure states (RA-0
 | RA-46 | P2: Retomar e criar chat | Tasks | Implementing |
 | RA-47 | Edge Cases | Tasks | Implementing |
 | RA-48 | Edge Cases | Tasks | Implementing |
+| RA-49 | Edge Cases | Tasks | Implementing |
 
-**Coverage:** 48 total, 48 mapped to tasks
+**Coverage:** 49 total, 49 mapped to tasks
 
 ---
 
