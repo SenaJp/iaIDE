@@ -51,6 +51,12 @@ describe('project readme reader', () => {
     write('secret.md', 'outside', dir)
     fs.symlinkSync(path.join(dir, 'secret.md'), path.join(root, 'README.md'))
     expect(readProjectReadme(root)).toBe(null)
+    // A sibling folder whose name starts with the root's ("repo-evil" next to "repo") is outside too.
+    fs.rmSync(path.join(root, 'README.md'))
+    fs.mkdirSync(path.join(dir, 'repo-evil'))
+    write('README.md', 'sibling', path.join(dir, 'repo-evil'))
+    fs.symlinkSync(path.join(dir, 'repo-evil', 'README.md'), path.join(root, 'README.md'))
+    expect(readProjectReadme(root)).toBe(null)
     // A link to a file inside the project is fine.
     fs.rmSync(path.join(root, 'README.md'))
     fs.mkdirSync(path.join(root, 'docs'))

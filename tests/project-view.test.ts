@@ -134,6 +134,8 @@ describe('project chat groups', () => {
       chat({ sessionId: 'week', lastAt: at(23, 1) }),
       chat({ sessionId: 'tooOld', lastAt: at(22, 23) }),
       chat({ sessionId: 'yest', lastAt: at(28, 23) }),
+      chat({ sessionId: 'yestMidnight', lastAt: at(28, 0) }),
+      chat({ sessionId: 'weekMidnight', lastAt: at(23, 0) }),
       chat({ sessionId: 'today', lastAt: at(29, 0) }),
       chat({ sessionId: 'today2', lastAt: at(29, 14) }),
       chat({ sessionId: 'pinned', lastAt: at(29, 1), pinned: true }),
@@ -144,8 +146,8 @@ describe('project chat groups', () => {
     expect(groups.map((g) => [g.key, g.label, g.chats.map((c) => c.sessionId)])).toEqual([
       ['progress', 'Em andamento', ['wait', 'run']],
       ['today', 'Hoje', ['pinned', 'today2', 'today']],
-      ['yesterday', 'Ontem', ['yest']],
-      ['week', 'Últimos 7 dias', ['week']],
+      ['yesterday', 'Ontem', ['yest', 'yestMidnight']],
+      ['week', 'Últimos 7 dias', ['week', 'weekMidnight']],
       ['older', 'Anteriores', ['tooOld', 'old']]
     ])
     // Empty groups are left out.
@@ -298,13 +300,15 @@ describe('sidebar project row', () => {
         u: live('u', 'idle', { at: 200, cwd: OTHER }),
         r: live('r', 'running', { cwd: `${ROOT}/src` }),
         bg: live('bg', 'idle', { background: ['a'], at: 50 }),
+        // Background work left, but its turn ended unseen: pending, not running.
+        bgUnread: live('bgUnread', 'idle', { background: ['b'], at: 300, cwd: OTHER }),
         seenIdle: live('seenIdle', 'idle', { at: 50 }),
         away: live('away', 'running', { cwd: '/elsewhere' })
       },
-      { u: 100, bg: 60, seenIdle: 60 },
+      { u: 100, bg: 60, bgUnread: 100, seenIdle: 60 },
       paths
     )
-    expect(s).toEqual({ pending: 2, waiting: 1, running: 2 })
+    expect(s).toEqual({ pending: 3, waiting: 1, running: 2 })
     expect(projectSignals({}, {}, paths)).toEqual({ pending: 0, waiting: 0, running: 0 })
   })
 
